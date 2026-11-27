@@ -2837,16 +2837,18 @@
       : document.documentElement.getAttribute('data-theme') === 'dark';
     return {
       dark: dark,
-      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Khmer", sans-serif',
-      text: dark ? '#98989d' : '#6e6e73',
+      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Khmer", sans-serif',
+      text: dark ? '#98989d' : '#5e5e63',
       grid: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-      tooltipBg: dark ? 'rgba(28, 28, 32, 0.94)' : 'rgba(29, 29, 31, 0.92)',
-      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.10)',
-      blue: dark ? '#0a84ff' : '#007aff',
-      green: dark ? '#30d158' : '#34c759',
-      orange: dark ? '#ff9f0a' : '#ff9500',
-      red: dark ? '#ff453a' : '#ff3b30',
-      teal: dark ? '#40cbe0' : '#30b0c7',
+      tooltipBg: dark ? 'rgba(36, 36, 40, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)',
+      tooltipTitle: dark ? '#f5f5f7' : '#1d1d1f',
+      tooltipBody: dark ? '#d1d1d6' : '#48484c',
+      blue: dark ? '#0a84ff' : '#0067d6',
+      green: dark ? '#30d158' : '#248a3d',
+      orange: dark ? '#ff9f0a' : '#d9730d',
+      red: dark ? '#ff453a' : '#c4314b',
+      teal: dark ? '#40cbe0' : '#337ea9',
       neutral: dark ? '#636366' : '#8e8e93'
     };
   }
@@ -2868,19 +2870,19 @@
             boxWidth: 7,
             boxHeight: 7,
             padding: 14,
-            font: { family: p.font, size: 11.5, weight: '500' }
+            font: { family: p.font, size: 12, weight: '500' }
           }
         },
         tooltip: {
           backgroundColor: p.tooltipBg,
           borderColor: p.tooltipBorder,
           borderWidth: 1,
-          titleColor: '#f5f5f7',
-          bodyColor: '#f5f5f7',
-          padding: 11,
-          cornerRadius: 10,
-          titleFont: { family: p.font, size: 12, weight: '600' },
-          bodyFont: { family: p.font, size: 12 }
+          titleColor: p.tooltipTitle,
+          bodyColor: p.tooltipBody,
+          padding: 10,
+          cornerRadius: 12,
+          titleFont: { family: p.font, size: 11.5, weight: '600' },
+          bodyFont: { family: p.font, size: 12.5, weight: '500' }
         }
       }
     };

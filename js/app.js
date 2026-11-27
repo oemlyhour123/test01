@@ -261,6 +261,7 @@
     if (I18n.getLanguage() === lang) return;
     I18n.setLanguage(lang);
     updateLanguageUi();
+    syncNavTooltips();
     renderNotifications();
     updateUserUi();
     updateNavIndicator(true);
@@ -529,7 +530,16 @@
     });
   }
 
-  /* -------------------------------------- macOS Sidebar + Scroll Edge */
+  /* -------------------------------------- SingBuild Sidebar + Scroll Edge */
+  function syncNavTooltips() {
+    document.querySelectorAll('#sidebarNav .nav-item').forEach(function (item) {
+      var label = item.querySelector('.nav-text');
+      if (label && label.textContent) {
+        item.setAttribute('data-tooltip', label.textContent.trim());
+      }
+    });
+  }
+
   function updateNavIndicator(immediate) {
     if (sidebarIndicator) sidebarIndicator.update(!!immediate);
   }
@@ -544,21 +554,22 @@
     var stored = false;
     try { stored = window.localStorage.getItem(RRMS.Config.keys.sidebar) === '1'; } catch (err) { /* ignore */ }
     body.classList.toggle('sidebar-collapsed', stored);
+    syncNavTooltips();
 
     if (nav && Motion) {
       nav.classList.add('has-indicator');
       sidebarIndicator = Motion.attachSlidingIndicator(nav, '.nav-item', '.nav-item.is-active', {
         axis: 'y',
-        response: 0.30
+        response: 0.28
       });
     }
 
     if (sidebar && resizer && Motion) {
       Motion.attachResizableSidebar(sidebar, resizer, {
-        minExpanded: 224,
-        maxExpanded: 316,
-        defaultExpanded: 256,
-        collapsedWidth: 74
+        minExpanded: 204,
+        maxExpanded: 288,
+        defaultExpanded: 224,
+        collapsedWidth: 70
       });
     }
 
@@ -566,10 +577,10 @@
       toggle.addEventListener('click', function () {
         var collapsed = body.classList.toggle('sidebar-collapsed');
         try { window.localStorage.setItem(RRMS.Config.keys.sidebar, collapsed ? '1' : '0'); } catch (err) { /* ignore */ }
-        window.setTimeout(function () {
+        window.requestAnimationFrame(function () {
           updateNavIndicator(true);
           document.dispatchEvent(new CustomEvent('rrms:sidebar-toggle'));
-        }, 290);
+        });
       });
     }
 

@@ -3,24 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f5f7">
+  <meta name="theme-color" content="#ffffff">
   <title>ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/khmer-fonts.css">
   <style>
     :root {
-      --splash-bg: #f5f5f7;
+      --splash-bg: #ffffff;
       --splash-fg: #1d1d1f;
-      --splash-muted: #6e6e73;
-      --splash-accent: #007aff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --splash-bg: #141416;
-        --splash-fg: #f5f5f7;
-        --splash-muted: #98989d;
-        --splash-accent: #0a84ff;
-      }
+      --splash-muted: #5e5e63;
+      --splash-accent: #0071e3;
     }
     body {
       margin: 0;
@@ -29,25 +21,24 @@
       place-items: center;
       background: var(--splash-bg);
       color: var(--splash-fg);
-      font-family: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      font-family: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     .splash { text-align: center; line-height: 1.65; padding: 24px; }
     .splash-mark {
-      width: 60px;
-      height: 60px;
-      border-radius: 16px;
-      margin: 0 auto 20px;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      margin: 0 auto 18px;
       display: grid;
       place-items: center;
-      background: linear-gradient(180deg, #2196ff 0%, #007aff 100%);
-      color: #fff;
-      box-shadow: 0 12px 30px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: var(--splash-accent);
+      color: #ffffff;
     }
-    .splash h1 { margin: 0 0 6px; font-size: 20px; font-weight: 650; }
-    .splash p { margin: 4px 0; color: var(--splash-muted); font-size: 13.5px; }
-    .splash a { color: var(--splash-accent); text-decoration: none; font-weight: 500; }
-    .splash a:hover { text-decoration: underline; }
+    .splash h1 { margin: 0 0 6px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .splash p { margin: 4px 0; color: var(--splash-muted); font-size: 13px; }
+    .splash a { color: #0066cc; text-decoration: none; font-weight: 600; }
+    .splash a:hover { text-decoration: underline; text-underline-offset: 3px; }
   </style>
 </head>
 <body>

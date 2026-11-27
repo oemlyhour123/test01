@@ -134,26 +134,28 @@
       : document.documentElement.getAttribute('data-theme') === 'dark';
     return {
       dark: dark,
-      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Khmer", sans-serif',
-      text: dark ? '#98989d' : '#6e6e73',
-      muted: dark ? '#7d7d82' : '#8e8e93',
+      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Khmer", sans-serif',
+      text: dark ? '#98989d' : '#5e5e63',
+      muted: dark ? '#787880' : '#737378',
       grid: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-      tooltipBg: dark ? 'rgba(28, 28, 32, 0.94)' : 'rgba(29, 29, 31, 0.92)',
-      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.10)',
-      pointBorder: dark ? '#1c1c1e' : '#ffffff',
-      blue: dark ? '#0a84ff' : '#007aff',
-      blueHover: dark ? '#409cff' : '#0062d6',
-      green: dark ? '#30d158' : '#34c759',
-      greenHover: dark ? '#5de27e' : '#24a148',
-      orange: dark ? '#ff9f0a' : '#ff9500',
-      orangeFill: dark ? 'rgba(255, 159, 10, 0.16)' : 'rgba(255, 149, 0, 0.12)',
-      orangeHover: dark ? '#ffb340' : '#d97706',
-      teal: dark ? '#40cbe0' : '#30b0c7',
-      tealFill: dark ? 'rgba(64, 203, 224, 0.14)' : 'rgba(48, 176, 199, 0.11)',
-      red: dark ? '#ff453a' : '#ff3b30',
-      redHover: dark ? '#ff6961' : '#d72f25',
-      neutral: dark ? '#3a3a3c' : '#d1d1d6',
-      neutralHover: dark ? '#48484a' : '#aeaeb2'
+      tooltipBg: dark ? 'rgba(36, 36, 40, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)',
+      tooltipTitle: dark ? '#f5f5f7' : '#1d1d1f',
+      tooltipBody: dark ? '#d1d1d6' : '#48484c',
+      pointBorder: dark ? '#1e1e22' : '#ffffff',
+      blue: dark ? '#0a84ff' : '#0067d6',
+      blueHover: dark ? '#409cff' : '#0062c4',
+      green: dark ? '#30d158' : '#248a3d',
+      greenHover: dark ? '#5de27e' : '#1d7a36',
+      orange: dark ? '#ff9f0a' : '#d9730d',
+      orangeFill: dark ? 'rgba(255, 159, 10, 0.14)' : 'rgba(217, 115, 13, 0.10)',
+      orangeHover: dark ? '#ffb340' : '#b25000',
+      teal: dark ? '#40cbe0' : '#337ea9',
+      tealFill: dark ? 'rgba(64, 203, 224, 0.14)' : 'rgba(51, 126, 169, 0.10)',
+      red: dark ? '#ff453a' : '#c4314b',
+      redHover: dark ? '#ff6961' : '#a8233b',
+      neutral: dark ? '#3a3a3c' : '#e3e2e0',
+      neutralHover: dark ? '#48484a' : '#c7c7cc'
     };
   }
 
@@ -174,19 +176,19 @@
             boxWidth: 7,
             boxHeight: 7,
             padding: 16,
-            font: { family: p.font, size: 11.5, weight: '500' }
+            font: { family: p.font, size: 12, weight: '500' }
           }
         },
         tooltip: {
           backgroundColor: p.tooltipBg,
           borderColor: p.tooltipBorder,
           borderWidth: 1,
-          titleColor: '#f5f5f7',
-          bodyColor: '#f5f5f7',
-          padding: 11,
-          cornerRadius: 10,
-          titleFont: { family: p.font, size: 12, weight: '600' },
-          bodyFont: { family: p.font, size: 12 },
+          titleColor: p.tooltipTitle,
+          bodyColor: p.tooltipBody,
+          padding: 10,
+          cornerRadius: 12,
+          titleFont: { family: p.font, size: 11.5, weight: '600' },
+          bodyFont: { family: p.font, size: 12.5, weight: '500' },
           displayColors: true,
           boxPadding: 5
         }

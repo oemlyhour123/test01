@@ -507,10 +507,10 @@
   function attachResizableSidebar(sidebar, resizer, opts) {
     if (!sidebar || !resizer) return;
     var cfg = opts || {};
-    var minExpanded = cfg.minExpanded || 224;
-    var maxExpanded = cfg.maxExpanded || 316;
-    var defaultExpanded = cfg.defaultExpanded || 256;
-    var collapsedWidth = cfg.collapsedWidth || 74;
+    var minExpanded = cfg.minExpanded || 204;
+    var maxExpanded = cfg.maxExpanded || 288;
+    var defaultExpanded = cfg.defaultExpanded || 224;
+    var collapsedWidth = cfg.collapsedWidth || 70;
     var root = document.documentElement;
     var body = document.body;
 
@@ -682,10 +682,6 @@
       var stored = window.localStorage.getItem(RRMS.Config.keys.theme);
       if (stored === 'light' || stored === 'dark') return stored;
     } catch (err) { /* ignore */ }
-    if (typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
     return 'light';
   }
 
@@ -696,12 +692,12 @@
       root.classList.add('theme-transitioning');
       window.setTimeout(function () {
         root.classList.remove('theme-transitioning');
-      }, 360);
+      }, 280);
     }
     root.setAttribute('data-theme', currentTheme);
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', currentTheme === 'dark' ? '#141416' : '#f5f5f7');
+      metaTheme.setAttribute('content', currentTheme === 'dark' ? '#161618' : '#ffffff');
     }
     try {
       window.localStorage.setItem(RRMS.Config.keys.theme, currentTheme);

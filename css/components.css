@@ -1,27 +1,29 @@
 /* ==========================================================================
-   RRMS — Apple Desktop Shared Components
-   Cards, semantic pills, frosted modals, swipeable toasts, Spotlight search,
-   Notification Center popover, inset-grouped sheets & Apple Desktop login
+   RBMS — SingBuildWorkspace Shared Components
+   Flat white paper cards, quiet semantic status pills, opaque floating
+   modals/popovers/toasts with hairline shadow, Spotlight search, grouped
+   action sheets, and clean SingBuildWorkspace light split login screen.
    ========================================================================== */
 
 /* ------------------------------------------------------------------ cards */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  border: 0;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--specular);
+  box-shadow: var(--shadow-card);
 }
 
 .count-pill {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  height: 24px;
   padding: 0 10px;
-  border-radius: 99px;
-  background: var(--blue-050);
-  color: var(--blue-700);
-  font-size: 0.75rem;
+  border-radius: 999px;
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
+  font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -31,14 +33,14 @@
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 9px;
-  border-radius: 99px;
-  font-size: 0.72rem;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
-  background: var(--surface-muted);
-  color: var(--muted);
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
 }
 
 .status-dot {
@@ -52,50 +54,55 @@
 .status-active,
 .status-completed,
 .status-occupied {
-  background: rgba(52, 199, 89, 0.14);
-  color: var(--green-700);
+  background: var(--ap-green-fill);
+  color: var(--ap-green);
 }
 
 .status-partial,
 .status-pending,
 .status-reserved {
-  background: rgba(255, 149, 0, 0.14);
-  color: var(--orange-700);
+  background: var(--ap-orange-fill);
+  color: var(--ap-orange);
 }
 
 .status-unpaid,
 .status-vacant,
 .status-ended,
 .status-inactive {
-  background: var(--surface-muted);
-  color: var(--muted);
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
 }
 
 .status-overdue,
 .status-cancelled {
-  background: rgba(255, 59, 48, 0.13);
-  color: var(--red-700);
+  background: var(--ap-red-fill);
+  color: var(--ap-red);
 }
 
 .status-maintenance {
-  background: rgba(255, 149, 0, 0.16);
-  color: var(--orange-700);
+  background: var(--ap-orange-fill);
+  color: var(--ap-orange);
 }
 
 .status-draft,
 .status-finalized {
-  background: var(--blue-050);
-  color: var(--blue-700);
+  background: var(--ap-blue-fill);
+  color: var(--ap-blue-text);
 }
 
 .status-carried {
-  background: #f5f3ff;
-  color: #6d28d9;
+  background: #e8deee;
+  color: #6b4690;
+}
+
+:root[data-theme="dark"] .status-carried {
+  background: rgb(144 101 176 / 0.24);
+  color: #d6b6f2;
 }
 
 .status-void {
-  background: #fef2f2;
-  color: var(--red-700);
+  background: var(--ap-red-fill);
+  color: var(--ap-red);
 }
 
 /* ------------------------------------------------ role & import (settings) */
@@ -108,12 +115,12 @@
 .permission-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 8.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ap-fill-2);
+  border: 0;
+  color: var(--ap-label-2);
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -121,7 +128,7 @@
 .import-counts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin-top: 10px;
 }
 
@@ -130,28 +137,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
   background: var(--surface-soft);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .import-count strong {
-  color: var(--navy-900);
-  font-size: 11px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .import-errors {
   margin: 10px 0 0;
   padding-left: 18px;
-  color: var(--red-700);
-  font-size: 10px;
-  line-height: 1.7;
+  color: var(--ap-red);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .payment-row.is-voided {
-  background: #fafafa;
+  background: var(--pp-band);
   opacity: 0.72;
 }
 
@@ -160,8 +168,8 @@
 }
 
 .payment-row .void-note {
-  color: var(--red-700);
-  font-size: 8px;
+  color: var(--ap-red);
+  font-size: 11px;
 }
 
 /* ----------------------------------------------------------------- empty */
@@ -172,23 +180,23 @@
   justify-content: center;
   gap: 10px;
   padding: 40px 20px;
-  color: var(--muted);
+  color: var(--text-muted);
   text-align: center;
 }
 
 .empty-state p {
-  font-size: 0.84375rem;
+  font-size: 13.5px;
   line-height: 1.6;
 }
 
 .empty-inline {
   padding: 12px 0;
-  color: var(--muted);
-  font-size: 0.84375rem;
+  color: var(--text-muted);
+  font-size: 13.5px;
   line-height: 1.6;
 }
 
-/* -------------------------------------------------- Apple Fluid Modal/Sheet */
+/* ------------------------------------------- Opaque Flat Modal / Sheet (glass.css) */
 body.modal-open {
   overflow: hidden;
 }
@@ -200,25 +208,21 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px;
+  padding: 24px;
   background: var(--scrim);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .modal-dialog {
   position: relative;
   width: 100%;
-  max-width: 660px;
-  max-height: calc(100vh - 56px);
+  max-width: 640px;
+  max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
-  background: var(--surface-elevated);
-  backdrop-filter: blur(32px) saturate(190%);
-  -webkit-backdrop-filter: blur(32px) saturate(190%);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--specular);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
   will-change: transform, opacity;
 }
@@ -228,9 +232,9 @@ body.modal-open {
   cursor: grabbing;
 }
 
-.modal-sm { max-width: 480px; }
-.modal-md { max-width: 680px; }
-.modal-lg { max-width: 880px; }
+.modal-sm { max-width: 460px; }
+.modal-md { max-width: 660px; }
+.modal-lg { max-width: 860px; }
 
 .modal-header {
   position: relative;
@@ -238,23 +242,9 @@ body.modal-open {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 26px 14px;
+  padding: 20px 24px 14px;
   cursor: grab;
   touch-action: none;
-}
-
-/* Subtle Apple sheet grabber hint at top center */
-.modal-header::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 34px;
-  height: 4px;
-  border-radius: 99px;
-  background: var(--line-strong);
-  opacity: 0.65;
 }
 
 .modal-heading {
@@ -262,10 +252,10 @@ body.modal-open {
 }
 
 .modal-kicker {
-  color: var(--blue-600);
-  font-size: 0.6875rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
+  color: var(--ap-blue-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.4;
 }
@@ -273,42 +263,42 @@ body.modal-open {
 html[lang="km"] .modal-kicker {
   letter-spacing: 0;
   text-transform: none;
-  font-size: 0.75rem;
+  font-size: 12px;
 }
 
 .modal-title {
-  margin-top: 3px;
-  font-size: 1.25rem;
+  margin-top: 2px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
   line-height: 1.28;
   word-break: break-word;
 }
 
 .modal-subtitle {
   margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .modal-close {
   flex-shrink: 0;
   margin-top: 2px;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: var(--surface-muted);
-  color: var(--muted);
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
 }
 
 .modal-close:hover {
-  background: var(--surface-hover);
-  color: var(--text);
+  background: var(--ap-fill);
+  color: var(--ap-label);
 }
 
 .modal-body {
-  padding: 10px 26px 24px;
+  padding: 8px 24px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -317,14 +307,14 @@ html[lang="km"] .modal-kicker {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 9px;
-  padding: 14px 26px;
-  border-top: 1px solid var(--line);
-  background: var(--surface-soft);
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-raised);
 }
 
 .modal-sheet {
-  max-width: 480px;
+  max-width: 460px;
 }
 
 .sheet-overlay {
@@ -332,38 +322,38 @@ html[lang="km"] .modal-kicker {
 }
 
 .modal-lead {
-  color: var(--text-soft);
-  font-size: 0.875rem;
-  line-height: 1.65;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .modal-section-title {
-  margin-top: 22px;
+  margin-top: 20px;
   margin-bottom: 10px;
-  font-size: 0.9375rem;
+  font-size: 15px;
   font-weight: 650;
 }
 
 .modal-note {
   margin-top: 16px;
   padding: 11px 14px;
-  border-radius: 11px;
-  background: var(--surface-muted);
-  color: var(--muted);
-  font-size: 0.78125rem;
-  line-height: 1.6;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
 }
 
-/* ------------------------------------------- macOS Frosted Swipeable Toasts */
+/* ------------------------------------------- Flat Popover Toasts */
 .toast-stack {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 20px;
+  bottom: 20px;
   z-index: 200;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: min(380px, calc(100vw - 32px));
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
   pointer-events: none;
 }
 
@@ -371,21 +361,19 @@ html[lang="km"] .modal-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
   background: var(--popover-bg);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  box-shadow: var(--shadow-md), inset 0 1px 0 var(--specular);
-  font-size: 0.8125rem;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-popover);
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
   pointer-events: auto;
   cursor: grab;
   touch-action: pan-y;
-  animation: toastIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: toastIn 200ms var(--ease-out);
 }
 
 .toast.is-dragging {
@@ -394,24 +382,24 @@ html[lang="km"] .modal-kicker {
 }
 
 .toast-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: rgba(52, 199, 89, 0.15);
-  color: var(--green-700);
+  background: var(--ap-green-fill);
+  color: var(--ap-green);
 }
 
 .toast-error .toast-icon {
-  background: rgba(255, 59, 48, 0.14);
-  color: var(--red-700);
+  background: var(--ap-red-fill);
+  color: var(--ap-red);
 }
 
 .toast-info .toast-icon {
-  background: var(--blue-050);
-  color: var(--blue-600);
+  background: var(--ap-blue-fill);
+  color: var(--ap-blue-text);
 }
 
 .toast-message {
@@ -427,62 +415,55 @@ html[lang="km"] .modal-kicker {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-muted);
   border-radius: 6px;
   line-height: 0;
 }
 
 .toast-close:hover {
-  background: var(--surface-muted);
-  color: var(--text);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .toast-leaving {
   opacity: 0;
-  transform: translateY(8px) scale(0.97);
-  transition: opacity 180ms ease, transform 180ms ease;
+  transform: translateY(6px) scale(0.97);
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ------------------------------------------------- Spotlight Search Popover */
 .search-panel {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   z-index: 80;
-  max-height: min(480px, calc(100vh - 104px));
+  max-height: min(460px, calc(100vh - 96px));
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px;
   background: var(--popover-bg);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid var(--line-strong);
-  border-radius: 15px;
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--specular);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-popover);
 }
 
 .search-group + .search-group {
   margin-top: 4px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   padding-top: 4px;
 }
 
 .search-group-label {
-  padding: 6px 10px 4px;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-html[lang="km"] .search-group-label {
-  letter-spacing: 0;
+  padding: 6px 8px 4px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-transform: none;
 }
 
@@ -491,29 +472,30 @@ html[lang="km"] .search-group-label {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   text-align: left;
-  transition: background-color 120ms ease, transform 100ms ease;
+  transition: background-color var(--duration-instant) ease, transform 90ms ease;
 }
 
 .search-result:hover,
 .search-result:focus-visible {
-  background: var(--blue-050);
+  background: var(--bg-hover);
   outline: none;
+  box-shadow: none;
 }
 
 .search-result-icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 9px;
-  background: var(--blue-050);
-  color: var(--blue-600);
+  border-radius: 8px;
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
 }
 
 .search-result-copy {
@@ -525,17 +507,17 @@ html[lang="km"] .search-group-label {
 }
 
 .search-result-copy strong {
-  font-size: 0.84375rem;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .search-result-copy small {
-  font-size: 0.75rem;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -543,8 +525,8 @@ html[lang="km"] .search-group-label {
 
 .search-result-meta {
   flex-shrink: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -555,25 +537,23 @@ html[lang="km"] .search-group-label {
   justify-content: center;
   gap: 10px;
   padding: 24px 14px;
-  color: var(--muted);
-  font-size: 0.84375rem;
+  color: var(--text-muted);
+  font-size: 13px;
   line-height: 1.6;
 }
 
-/* -------------------------------------------- Notification Center Popover */
+/* -------------------------------------------- Notification Popover */
 .notif-panel {
   position: absolute;
   top: calc(100% + 6px);
   right: 28px;
   z-index: 75;
-  width: 390px;
+  width: 380px;
   max-width: calc(100vw - 32px);
   background: var(--popover-bg);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--specular);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-popover);
   overflow: hidden;
 }
 
@@ -582,30 +562,30 @@ html[lang="km"] .search-group-label {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 15px 18px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .notif-head h3 {
-  font-size: 0.9375rem;
+  font-size: 14.5px;
   font-weight: 650;
 }
 
 .notif-head p {
   margin-top: 2px;
-  color: var(--muted);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .notif-head .link-button {
-  font-size: 0.75rem;
+  font-size: 12px;
   margin-top: 2px;
   white-space: nowrap;
 }
 
 .notif-list {
-  max-height: 400px;
+  max-height: 390px;
   overflow-y: auto;
   padding: 6px;
 }
@@ -614,68 +594,68 @@ html[lang="km"] .search-group-label {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 10px 11px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 9px;
   background: transparent;
   text-align: left;
-  transition: background-color 120ms ease, transform 100ms ease;
+  transition: background-color var(--duration-instant) ease, transform 90ms ease;
 }
 
 .notif-item:hover {
-  background: var(--surface-muted);
+  background: var(--bg-hover);
 }
 
 .notif-item.is-read {
-  opacity: 0.56;
+  opacity: 0.54;
 }
 
 .notif-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--surface-muted);
-  color: var(--muted);
+  border-radius: 9px;
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
 }
 
-.notif-danger { background: rgba(255, 59, 48, 0.13); color: var(--red-700); }
-.notif-warning { background: rgba(255, 149, 0, 0.14); color: var(--orange-700); }
-.notif-info { background: var(--blue-050); color: var(--blue-600); }
+.notif-danger { background: var(--ap-red-fill); color: var(--ap-red); }
+.notif-warning { background: var(--ap-orange-fill); color: var(--ap-orange); }
+.notif-info { background: var(--ap-blue-fill); color: var(--ap-blue-text); }
 
 .notif-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding-right: 12px;
-  line-height: 1.45;
+  line-height: 1.42;
 }
 
 .notif-copy strong {
-  font-size: 0.8125rem;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .notif-copy small {
   margin-top: 2px;
-  color: var(--muted);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .notif-unread {
   position: absolute;
-  top: 16px;
-  right: 12px;
+  top: 15px;
+  right: 11px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--blue-600);
+  background: var(--ap-blue);
 }
 
 .notif-item.is-read .notif-unread {
@@ -688,50 +668,46 @@ html[lang="km"] .search-group-label {
   justify-content: center;
   gap: 9px;
   padding: 28px 16px;
-  color: var(--muted);
-  font-size: 0.84375rem;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
-/* ------------------------------------------- Inset-Grouped Action Sheets */
+/* ------------------------------------------- Grouped Action Sheets (apple-controls .nbc-gate-list style) */
 .sheet-section + .sheet-section {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .sheet-label {
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   padding-left: 4px;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-html[lang="km"] .sheet-label {
-  letter-spacing: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-transform: none;
 }
 
 .action-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 15px;
+  background: var(--surface-soft);
   overflow: hidden;
 }
 
 .action-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 11px 14px;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
   background: transparent;
   text-align: left;
-  transition: background-color 120ms ease, transform 100ms ease;
+  transition: background-color 120ms ease, transform 90ms ease;
 }
 
 .action-row:last-child {
@@ -739,18 +715,19 @@ html[lang="km"] .sheet-label {
 }
 
 .action-row:hover {
-  background: var(--surface-muted);
+  background: var(--bg-hover);
 }
 
 .action-icon {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: var(--blue-050);
-  color: var(--blue-600);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--ap-blue-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .action-copy {
@@ -758,47 +735,49 @@ html[lang="km"] .sheet-label {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  line-height: 1.4;
+  line-height: 1.38;
 }
 
 .action-copy strong {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text-primary);
 }
 
 .action-copy small {
-  color: var(--muted);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .action-tail {
-  color: var(--muted-light);
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 
 .action-danger .action-icon {
-  background: rgba(255, 59, 48, 0.12);
-  color: var(--red-700);
+  background: var(--ap-red-fill);
+  color: var(--ap-red);
+  box-shadow: none;
 }
 
 .action-danger .action-copy strong {
-  color: var(--red-700);
+  color: var(--ap-red);
 }
 
 .sheet-note {
-  margin-top: 16px;
+  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--muted-light);
-  font-size: 0.75rem;
-  line-height: 1.6;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.55;
   text-align: center;
 }
 
+/* ------------------------------------------- Roadmap & About badges */
 .roadmap {
   display: flex;
   flex-direction: column;
@@ -810,19 +789,17 @@ html[lang="km"] .sheet-label {
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  border: 0;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
 .roadmap-row.is-done {
-  background: rgba(52, 199, 89, 0.09);
-  border-color: rgba(52, 199, 89, 0.25);
+  background: var(--ap-green-fill);
 }
 
 .roadmap-row.is-target {
-  background: rgba(255, 149, 0, 0.10);
-  border-color: rgba(255, 149, 0, 0.28);
+  background: var(--ap-orange-fill);
 }
 
 .roadmap-num {
@@ -832,20 +809,20 @@ html[lang="km"] .sheet-label {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--surface-muted);
-  color: var(--muted);
-  font-size: 0.75rem;
+  background: var(--ap-fill-2);
+  color: var(--ap-label-2);
+  font-size: 12px;
   font-weight: 700;
 }
 
 .roadmap-row.is-done .roadmap-num {
-  background: rgba(52, 199, 89, 0.22);
-  color: var(--green-700);
+  background: var(--ap-green);
+  color: #ffffff;
 }
 
 .roadmap-row.is-target .roadmap-num {
-  background: rgba(255, 149, 0, 0.22);
-  color: var(--orange-700);
+  background: var(--ap-orange);
+  color: #ffffff;
 }
 
 .roadmap-copy {
@@ -856,46 +833,46 @@ html[lang="km"] .sheet-label {
 }
 
 .roadmap-copy strong {
-  font-size: 0.84375rem;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
 .roadmap-copy small {
-  color: var(--muted);
-  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-size: 11.5px;
 }
 
 .roadmap-state {
   flex-shrink: 0;
-  padding: 3px 8px;
-  border-radius: 99px;
-  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 .roadmap-state.is-done {
-  background: rgba(52, 199, 89, 0.18);
-  color: var(--green-700);
+  background: var(--bg-raised);
+  color: var(--ap-green);
 }
 
 .roadmap-state.is-target {
-  background: rgba(255, 149, 0, 0.18);
-  color: var(--orange-700);
+  background: var(--bg-raised);
+  color: var(--ap-orange);
 }
 
 .check-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .check-list li {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: var(--text-soft);
-  font-size: 0.84375rem;
+  color: var(--text-secondary);
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
@@ -906,8 +883,8 @@ html[lang="km"] .sheet-label {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(52, 199, 89, 0.16);
-  color: var(--green-700);
+  background: var(--ap-green-fill);
+  color: var(--ap-green);
   margin-top: 1px;
 }
 
@@ -915,27 +892,27 @@ html[lang="km"] .sheet-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 14px;
-  padding: 5px 11px;
-  border: 1px solid rgba(255, 149, 0, 0.30);
-  border-radius: 99px;
-  background: rgba(255, 149, 0, 0.10);
-  color: var(--orange-700);
-  font-size: 0.75rem;
+  margin-bottom: 12px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ap-orange-fill);
+  color: var(--ap-orange);
+  font-size: 12px;
   font-weight: 600;
 }
 
 .about-badge {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin-bottom: 12px;
   padding: 5px 12px;
-  border: 1px solid rgba(0, 122, 255, 0.24);
-  border-radius: 99px;
-  background: var(--blue-050);
-  color: var(--blue-600);
-  font-size: 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ap-blue-fill);
+  color: var(--ap-blue-text);
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -943,30 +920,28 @@ html[lang="km"] .sheet-label {
   margin-top: 16px;
 }
 
-/* --------------------------------------------- Apple Desktop Login Screen */
+/* --------------------------------- SingBuildWorkspace Clean Light Login Screen */
 .login-body {
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg-canvas);
 }
 
 .login-layout {
   display: grid;
-  grid-template-columns: minmax(460px, 48%) 1fr;
+  grid-template-columns: minmax(420px, 46%) 1fr;
   min-height: 100vh;
 }
 
+/* Left pane: Apple #f5f5f7 source-list tone with crisp #1d1d1f ink & white inset cards */
 .login-brand {
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 40px 52px 36px;
-  color: #f5f5f7;
-  background:
-    radial-gradient(640px 420px at 14% 12%, rgba(0, 122, 255, 0.36), transparent 62%),
-    radial-gradient(560px 460px at 88% 82%, rgba(88, 86, 214, 0.32), transparent 60%),
-    radial-gradient(460px 360px at 78% 18%, rgba(48, 176, 199, 0.22), transparent 62%),
-    linear-gradient(155deg, #10141f 0%, #161c2e 52%, #111521 100%);
+  padding: 36px 48px 32px;
+  color: var(--text-primary);
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .login-brand-top {
@@ -974,44 +949,53 @@ html[lang="km"] .sheet-label {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.login-brand-top .brand-text strong {
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.login-brand-top .brand-text small {
+  color: var(--text-muted);
 }
 
 .login-brand-copy {
   position: relative;
   z-index: 2;
   margin: auto 0;
-  max-width: 500px;
-  padding: 44px 0 32px;
+  max-width: 480px;
+  padding: 40px 0 28px;
 }
 
 .login-brand-copy h1 {
-  margin-top: 14px;
-  margin-bottom: 16px;
-  color: #ffffff;
-  font-size: clamp(1.875rem, 2.7vw, 2.625rem);
+  margin-top: 12px;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
   line-height: 1.18;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 
 html[lang="km"] .login-brand-copy h1 {
-  line-height: 1.45;
+  line-height: 1.46;
   letter-spacing: 0;
 }
 
 .login-brand-body {
-  max-width: 430px;
-  color: rgba(245, 245, 247, 0.74);
-  font-size: 0.9375rem;
-  line-height: 1.7;
+  max-width: 420px;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  line-height: 1.65;
 }
 
 .login-features {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 30px;
+  margin-top: 28px;
 }
 
 .login-features li {
@@ -1019,16 +1003,14 @@ html[lang="km"] .login-brand-copy h1 {
   align-items: center;
   gap: 12px;
   padding: 12px 15px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 0.875rem;
+  border-radius: 15px;
+  background: var(--bg-raised);
+  border: 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.48;
 }
 
 .login-feature-icon {
@@ -1037,10 +1019,9 @@ html[lang="km"] .login-brand-copy h1 {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: rgba(0, 122, 255, 0.24);
-  color: #8cc4ff;
-  border: 1px solid rgba(140, 196, 255, 0.25);
+  border-radius: 8px;
+  background: var(--ap-blue-fill);
+  color: var(--ap-blue-text);
 }
 
 .login-brand-footer {
@@ -1049,64 +1030,25 @@ html[lang="km"] .login-brand-copy h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(245, 245, 247, 0.60);
-  font-size: 0.78125rem;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
-.login-brand-glow {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  pointer-events: none;
-}
-
-.login-brand-glow-a {
-  width: 320px;
-  height: 320px;
-  top: -100px;
-  right: -80px;
-  background: rgba(0, 122, 255, 0.28);
-}
-
-.login-brand-glow-b {
-  width: 280px;
-  height: 280px;
-  bottom: -100px;
-  left: -70px;
-  background: rgba(88, 86, 214, 0.26);
-}
-
-.login-brand-glow-c {
-  width: 220px;
-  height: 220px;
-  top: 44%;
-  right: 12%;
-  background: rgba(48, 176, 199, 0.14);
-}
-
+/* Hide decorative glow/grid overlays to stay faithful to SingBuildWorkspace flat calm */
+.login-brand-glow,
 .login-grid-pattern {
-  position: absolute;
-  inset: 0;
-  opacity: 0.12;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 60% 42%, black, transparent 74%);
-  -webkit-mask-image: radial-gradient(circle at 60% 42%, black, transparent 74%);
-  pointer-events: none;
+  display: none;
 }
 
+/* Right pane: pure white canvas */
 .login-panel {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 28px 40px;
-  background:
-    radial-gradient(740px 460px at 95% 0%, var(--blue-050), transparent 62%),
-    var(--bg);
+  padding: 24px 36px;
+  background: var(--bg-canvas);
 }
 
 .login-panel-top {
@@ -1114,42 +1056,40 @@ html[lang="km"] .login-brand-copy h1 {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  min-height: 36px;
+  min-height: 34px;
 }
 
 .login-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
   margin: auto;
-  padding: 36px 36px 28px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--surface-elevated);
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--specular);
+  padding: 32px 32px 26px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 0.5px var(--border-subtle), 0 4px 20px rgb(0 0 0 / 0.06);
 }
 
 .login-mobile-brand {
   display: none;
   align-items: center;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .login-title {
   margin-top: 4px;
-  margin-bottom: 24px;
-  font-size: 1.5rem;
-  line-height: 1.25;
+  margin-bottom: 22px;
+  font-size: 24px;
+  line-height: 1.22;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.028em;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .login-form .button-block {
@@ -1159,12 +1099,12 @@ html[lang="km"] .login-brand-copy h1 {
 .button-arrow {
   margin-left: auto;
   display: inline-flex;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgb(255 255 255 / 0.85);
 }
 
 .login-card .button-block {
   justify-content: flex-start;
-  padding-left: 18px;
+  padding-inline: 18px;
 }
 
 .login-card .button-block .button-label {
@@ -1172,10 +1112,10 @@ html[lang="km"] .login-brand-copy h1 {
 }
 
 .demo-box {
-  margin-top: 22px;
+  margin-top: 20px;
   padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 15px;
   background: var(--surface-soft);
 }
 
@@ -1183,34 +1123,34 @@ html[lang="km"] .login-brand-copy h1 {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .demo-box-head strong {
-  font-size: 0.8125rem;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .demo-box-icon {
-  color: var(--blue-600);
+  color: var(--ap-blue-text);
 }
 
 .demo-tag {
   margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: var(--blue-050);
-  color: var(--blue-600);
-  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ap-blue-fill);
+  color: var(--ap-blue-text);
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 .demo-box p {
   margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.78125rem;
-  line-height: 1.55;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .demo-credentials {
@@ -1219,39 +1159,44 @@ html[lang="km"] .login-brand-copy h1 {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
-  color: var(--muted);
-  font-size: 0.78125rem;
+  color: var(--text-muted);
+  font-size: 12.5px;
 }
 
 .demo-credentials code {
   padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--text);
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 0.5px var(--border-subtle);
+  color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.78125rem;
+  font-size: 12px;
 }
 
 .demo-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 11px;
+  margin-top: 12px;
+}
+
+.demo-actions .button-secondary {
+  background: var(--bg-raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 0.5px var(--border-subtle);
 }
 
 .demo-actions .button-ghost {
-  border-color: var(--line-strong);
-  background: var(--surface);
-  color: var(--text-soft);
+  background: var(--ap-fill-2);
+  color: var(--ap-blue-text);
 }
 
 .login-footer {
-  margin-top: 20px;
+  margin-top: 18px;
   text-align: center;
-  color: var(--muted-light);
-  font-size: 0.75rem;
-  line-height: 1.6;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 /* ------------------------------------------------------- small responsive */
@@ -1266,7 +1211,7 @@ html[lang="km"] .login-brand-copy h1 {
 
   .login-panel {
     min-height: 100vh;
-    padding: 22px;
+    padding: 20px;
     justify-content: center;
   }
 
@@ -1285,12 +1230,12 @@ html[lang="km"] .login-brand-copy h1 {
   }
 
   .login-card {
-    padding: 26px 20px 22px;
+    padding: 24px 20px 20px;
     border-radius: 20px;
   }
 
   .login-title {
-    font-size: 1.25rem;
+    font-size: 20px;
   }
 
   .modal-overlay {
@@ -1301,15 +1246,15 @@ html[lang="km"] .login-brand-copy h1 {
   .modal-dialog {
     max-width: 100%;
     max-height: 92vh;
-    border-radius: 22px 22px 0 0;
+    border-radius: 18px 18px 0 0;
   }
 
   .modal-header {
-    padding: 22px 18px 12px;
+    padding: 18px 18px 12px;
   }
 
   .modal-body {
-    padding: 8px 18px 18px;
+    padding: 6px 18px 18px;
   }
 
   .modal-footer {
