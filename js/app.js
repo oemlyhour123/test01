@@ -1,13 +1,14 @@
 /* ==========================================================================
-   RRMS — Application shell controller
-   Sidebar, topbar, global search, notifications, language switch, quick
-   actions and the mobile navigation. Page modules live in their own files.
+   RRMS — Application shell controller (Apple Desktop UX)
+   Translucent resizable sidebar with spring nav pill, unified toolbar with
+   scroll-edge effect, zero-latency Spotlight search (⌘K / /), origin-anchored
+   popovers, adaptive Light/Dark appearance, language switch & quick actions.
    ========================================================================== */
 (function () {
   'use strict';
 
   window.RRMS = window.RRMS || {};
-  var I18n, UI, Store, Auth, Icons, F;
+  var I18n, UI, Store, Auth, Icons, F, Motion;
 
   var MODULE_ICONS = {
     locations: 'building',
@@ -35,6 +36,7 @@
 
   var readNotifications = {};
   var session = null;
+  var sidebarIndicator = null;
 
   function t(key, params) { return I18n.t(key, params); }
 
@@ -44,6 +46,15 @@
 
   function moduleSubtitle(moduleKey) {
     return t(MODULE_SUBTITLES[moduleKey] || 'app.tagline');
+  }
+
+  function setPopover(panel, open, trigger) {
+    if (!panel) return;
+    if (Motion && typeof Motion.setPopoverOpen === 'function') {
+      Motion.setPopoverOpen(panel, open, trigger);
+    } else {
+      panel.hidden = !open;
+    }
   }
 
   function openAboutModal() {
@@ -83,10 +94,10 @@
     var moduleSections = groups.map(function (group) {
       var rows = group.keys.map(function (key) {
         return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
-          '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 20) + '</span>' +
+          '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 18) + '</span>' +
           '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
           '<small>' + UI.esc(moduleSubtitle(key)) + '</small></span>' +
-          '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
+          '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
           '</button>';
       }).join('');
       return '<div class="sheet-section">' +
@@ -96,28 +107,40 @@
     }).join('');
 
     var lang = I18n.getLanguage();
+    var theme = Motion ? Motion.getTheme() : 'light';
     var body =
       moduleSections +
       '<div class="sheet-section">' +
+        '<p class="sheet-label">' + UI.esc(t('theme.appearance')) + '</p>' +
+        '<div class="lang-segment lang-segment-wide" data-theme-segment role="group" aria-label="' + UI.esc(t('theme.appearance')) + '">' +
+          '<button type="button" data-set-theme="light" class="' + (theme === 'light' ? 'is-active' : '') + '">' +
+            UI.esc(t('theme.light')) + '</button>' +
+          '<button type="button" data-set-theme="dark" class="' + (theme === 'dark' ? 'is-active' : '') + '">' +
+            UI.esc(t('theme.dark')) + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sheet-section">' +
         '<p class="sheet-label">' + UI.esc(t('more.preferences')) + '</p>' +
-        '<div class="lang-segment lang-segment-wide" role="group" aria-label="' + UI.esc(t('nav.language')) + '">' +
+        '<div class="lang-segment lang-segment-wide" data-lang-segment role="group" aria-label="' + UI.esc(t('nav.language')) + '">' +
           '<button type="button" data-set-lang="km" class="' + (lang === 'km' ? 'is-active' : '') + '">' +
             UI.esc(t('lang.km')) + '</button>' +
           '<button type="button" data-set-lang="en" class="' + (lang === 'en' ? 'is-active' : '') + '">' +
             UI.esc(t('lang.en')) + '</button>' +
         '</div>' +
-        '<button type="button" class="action-row" data-more-about="true">' +
-          '<span class="action-icon">' + Icons.svg('info', 20) + '</span>' +
-          '<span class="action-copy"><strong>' + UI.esc(t('more.about')) + '</strong>' +
-          '<small>' + UI.esc(t('more.aboutHint')) + '</small></span>' +
-          '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
-        '</button>' +
-        '<button type="button" class="action-row action-danger" data-more-signout="true">' +
-          '<span class="action-icon">' + Icons.svg('logout', 20) + '</span>' +
-          '<span class="action-copy"><strong>' + UI.esc(t('nav.logout')) + '</strong>' +
-          '<small>' + UI.esc(session && session.user ? session.user.email : '') + '</small></span>' +
-          '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
-        '</button>' +
+        '<div class="action-list">' +
+          '<button type="button" class="action-row" data-more-about="true">' +
+            '<span class="action-icon">' + Icons.svg('info', 18) + '</span>' +
+            '<span class="action-copy"><strong>' + UI.esc(t('more.about')) + '</strong>' +
+            '<small>' + UI.esc(t('more.aboutHint')) + '</small></span>' +
+            '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
+          '</button>' +
+          '<button type="button" class="action-row action-danger" data-more-signout="true">' +
+            '<span class="action-icon">' + Icons.svg('logout', 18) + '</span>' +
+            '<span class="action-copy"><strong>' + UI.esc(t('nav.logout')) + '</strong>' +
+            '<small>' + UI.esc(session && session.user ? session.user.email : '') + '</small></span>' +
+            '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
+          '</button>' +
+        '</div>' +
       '</div>';
 
     var handle = UI.modal({
@@ -128,6 +151,28 @@
       size: 'sm'
     });
 
+    if (Motion) {
+      var tSeg = handle.dialog.querySelector('[data-theme-segment]');
+      var tInd = tSeg ? Motion.attachSlidingIndicator(tSeg, 'button', '.is-active', { axis: 'x', response: 0.28 }) : null;
+      if (tSeg) tSeg.classList.add('has-indicator');
+      handle.dialog.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.getAttribute('data-set-theme');
+          Motion.setTheme(next, true);
+          handle.dialog.querySelectorAll('[data-set-theme]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-set-theme') === next);
+          });
+          if (tInd) tInd.update(false);
+        });
+      });
+
+      var lSeg = handle.dialog.querySelector('[data-lang-segment]');
+      if (lSeg) {
+        lSeg.classList.add('has-indicator');
+        Motion.attachSlidingIndicator(lSeg, 'button', '.is-active', { axis: 'x', response: 0.28 });
+      }
+    }
+
     handle.dialog.querySelectorAll('[data-more-nav]').forEach(function (button) {
       button.addEventListener('click', function () {
         var key = button.getAttribute('data-more-nav');
@@ -135,28 +180,28 @@
         window.setTimeout(function () {
           if (RRMS.Manager) RRMS.Manager.navigate(key);
           else window.location.hash = '#/' + key;
-        }, 180);
+        }, 160);
       });
     });
     handle.dialog.querySelectorAll('[data-set-lang]').forEach(function (button) {
       button.addEventListener('click', function () {
         var langValue = button.getAttribute('data-set-lang');
         UI.closeModal();
-        window.setTimeout(function () { switchLanguage(langValue); }, 180);
+        window.setTimeout(function () { switchLanguage(langValue); }, 160);
       });
     });
     var about = handle.dialog.querySelector('[data-more-about]');
     if (about) {
       about.addEventListener('click', function () {
         UI.closeModal();
-        window.setTimeout(openAboutModal, 180);
+        window.setTimeout(openAboutModal, 160);
       });
     }
     var signout = handle.dialog.querySelector('[data-more-signout]');
     if (signout) {
       signout.addEventListener('click', function () {
         UI.closeModal();
-        window.setTimeout(signOut, 180);
+        window.setTimeout(signOut, 160);
       });
     }
   }
@@ -170,10 +215,10 @@
     ];
     var body = '<div class="action-list">' + actions.map(function (action) {
       return '<button type="button" class="action-row" data-fab-action="' + action.module + '">' +
-        '<span class="action-icon">' + Icons.svg(action.icon, 20) + '</span>' +
+        '<span class="action-icon">' + Icons.svg(action.icon, 19) + '</span>' +
         '<span class="action-copy"><strong>' + UI.esc(t('fab.' + action.key)) + '</strong>' +
         '<small>' + UI.esc(moduleSubtitle(action.module)) + '</small></span>' +
-        '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
+        '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
         '</button>';
     }).join('') + '</div>';
 
@@ -191,7 +236,7 @@
         window.setTimeout(function () {
           if (RRMS.Manager) RRMS.Manager.openCreate(module);
           else window.location.hash = '#/' + module;
-        }, 180);
+        }, 160);
       });
     });
   }
@@ -218,6 +263,7 @@
     updateLanguageUi();
     renderNotifications();
     updateUserUi();
+    updateNavIndicator(true);
     document.title = t('app.documentTitle');
     UI.toast(lang === 'km' ? t('lang.switchedKm') : t('lang.switchedEn'), 'success');
   }
@@ -248,7 +294,7 @@
     window.location.replace('../login.html');
   }
 
-  /* ----------------------------------------------------------- search */
+  /* ---------------------------------------- Zero-latency Spotlight Search */
   function initSearch() {
     var input = document.getElementById('globalSearch');
     var panel = document.getElementById('searchPanel');
@@ -257,8 +303,7 @@
     if (!input || !panel) return;
 
     function closePanel() {
-      panel.hidden = true;
-      panel.innerHTML = '';
+      setPopover(panel, false, input);
       input.setAttribute('aria-expanded', 'false');
     }
 
@@ -271,7 +316,7 @@
         '<span class="search-result-icon">' + Icons.svg(
           result.type === 'tenant' ? 'user' :
             result.type === 'room' ? 'door' :
-              result.type === 'invoice' ? 'receipt' : 'building', 18
+              result.type === 'invoice' ? 'receipt' : 'building', 17
         ) + '</span>' +
         '<span class="search-result-copy"><strong>' + UI.esc(title) + '</strong>' +
         '<small>' + UI.esc(subtitle) + '</small></span>' +
@@ -291,7 +336,7 @@
       var results = Store.search(query);
       var html = '';
       if (!results.total) {
-        html = '<div class="search-empty">' + Icons.svg('search', 22) +
+        html = '<div class="search-empty">' + Icons.svg('search', 20) +
           '<span>' + UI.esc(t('search.noResults', { query: query })) + '</span></div>';
       } else {
         html += groupMarkup('search.tenants', results.tenants);
@@ -300,12 +345,12 @@
         html += groupMarkup('search.locations', results.locations);
       }
       panel.innerHTML = html;
-      panel.hidden = false;
+      setPopover(panel, true, input);
       input.setAttribute('aria-expanded', 'true');
     }
 
-    var debounced = UI.debounce(runSearch, 170);
-    input.addEventListener('input', debounced);
+    // Zero artificial debounce on synchronous in-memory Store.search (§1)
+    input.addEventListener('input', runSearch);
     input.addEventListener('focus', function () { if (input.value.trim()) runSearch(); });
 
     input.addEventListener('keydown', function (event) {
@@ -317,6 +362,23 @@
       if (event.key === 'Enter') {
         var firstResult = panel.querySelector('.search-result');
         if (firstResult) { event.preventDefault(); firstResult.click(); }
+      }
+    });
+
+    panel.addEventListener('keydown', function (event) {
+      var items = Array.prototype.slice.call(panel.querySelectorAll('.search-result'));
+      var idx = items.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown' && idx >= 0) {
+        event.preventDefault();
+        (items[idx + 1] || items[0]).focus();
+      } else if (event.key === 'ArrowUp' && idx >= 0) {
+        event.preventDefault();
+        if (idx === 0) input.focus();
+        else items[idx - 1].focus();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closePanel();
+        input.focus();
       }
     });
 
@@ -334,30 +396,31 @@
     document.addEventListener('click', function (event) {
       if (!panel.hidden && !panel.contains(event.target) && event.target !== input) closePanel();
       var langMenu = document.getElementById('langMenu');
+      var langBtn = document.getElementById('langButton');
       if (langMenu && !langMenu.hidden && !event.target.closest('#langSwitch')) {
-        langMenu.hidden = true;
+        setPopover(langMenu, false, langBtn);
       }
       var notifPanel = document.getElementById('notifPanel');
+      var notifBtn = document.getElementById('notifButton');
       if (notifPanel && !notifPanel.hidden &&
         !event.target.closest('#notifPanel') && !event.target.closest('#notifButton')) {
-        notifPanel.hidden = true;
+        setPopover(notifPanel, false, notifBtn);
       }
     });
 
     document.addEventListener('keydown', function (event) {
       var tag = (document.activeElement && document.activeElement.tagName) || '';
       var typing = /INPUT|TEXTAREA|SELECT/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
-      if (event.key === '/' && !typing) {
+      if ((event.key === '/' && !typing) || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
         event.preventDefault();
         if (topbar) topbar.classList.add('search-open');
         input.focus();
+        input.select();
       }
       if (event.key === 'Escape') {
         closePanel();
-        var notifPanel = document.getElementById('notifPanel');
-        if (notifPanel) notifPanel.hidden = true;
-        var langMenu = document.getElementById('langMenu');
-        if (langMenu) langMenu.hidden = true;
+        setPopover(document.getElementById('notifPanel'), false, document.getElementById('notifButton'));
+        setPopover(document.getElementById('langMenu'), false, document.getElementById('langButton'));
       }
     });
 
@@ -407,13 +470,13 @@
           (notification.invoiceId ? ' data-notif-invoice="' + UI.esc(notification.invoiceId) + '"' : '') +
           (notification.roomId ? ' data-notif-room="' + UI.esc(notification.roomId) + '"' : '') + '>' +
           '<span class="notif-icon notif-' + UI.esc(notification.severity) + '">' +
-            Icons.svg(notification.icon, 18) + '</span>' +
+            Icons.svg(notification.icon, 17) + '</span>' +
           '<span class="notif-copy"><strong>' + UI.esc(text.title) + '</strong>' +
             '<small>' + UI.esc(text.body) + '</small></span>' +
           '<span class="notif-unread"></span>' +
           '</button>';
       }).join('')
-      : '<div class="notif-empty">' + Icons.svg('checkout', 22) +
+      : '<div class="notif-empty">' + Icons.svg('checkout', 20) +
         '<span>' + UI.esc(t('reminders.empty')) + '</span></div>';
 
     panel.innerHTML =
@@ -431,7 +494,7 @@
       button.addEventListener('click', function () {
         readNotifications[button.getAttribute('data-notif-id')] = true;
         button.classList.add('is-read');
-        panel.hidden = true;
+        setPopover(panel, false, document.getElementById('notifButton'));
         updateNotifDot();
         var invoiceId = button.getAttribute('data-notif-invoice');
         var roomId = button.getAttribute('data-notif-room');
@@ -457,29 +520,79 @@
     renderNotifications();
     button.addEventListener('click', function (event) {
       event.stopPropagation();
-      var isOpening = panel.hidden;
-      panel.hidden = !isOpening;
-      if (isOpening) renderNotifications();
+      var isOpening = panel.hidden || !panel.classList.contains('is-open');
+      if (isOpening) {
+        setPopover(document.getElementById('langMenu'), false, document.getElementById('langButton'));
+        renderNotifications();
+      }
+      setPopover(panel, isOpening, button);
     });
   }
 
-  /* ------------------------------------------------------------ sidebar */
+  /* -------------------------------------- macOS Sidebar + Scroll Edge */
+  function updateNavIndicator(immediate) {
+    if (sidebarIndicator) sidebarIndicator.update(!!immediate);
+  }
+
   function initSidebar() {
     var body = document.body;
+    var sidebar = document.getElementById('sidebar');
+    var nav = document.getElementById('sidebarNav');
+    var resizer = document.getElementById('sidebarResizer');
     var toggle = document.getElementById('sidebarToggle');
+
     var stored = false;
     try { stored = window.localStorage.getItem(RRMS.Config.keys.sidebar) === '1'; } catch (err) { /* ignore */ }
     body.classList.toggle('sidebar-collapsed', stored);
+
+    if (nav && Motion) {
+      nav.classList.add('has-indicator');
+      sidebarIndicator = Motion.attachSlidingIndicator(nav, '.nav-item', '.nav-item.is-active', {
+        axis: 'y',
+        response: 0.30
+      });
+    }
+
+    if (sidebar && resizer && Motion) {
+      Motion.attachResizableSidebar(sidebar, resizer, {
+        minExpanded: 224,
+        maxExpanded: 316,
+        defaultExpanded: 256,
+        collapsedWidth: 74
+      });
+    }
 
     if (toggle) {
       toggle.addEventListener('click', function () {
         var collapsed = body.classList.toggle('sidebar-collapsed');
         try { window.localStorage.setItem(RRMS.Config.keys.sidebar, collapsed ? '1' : '0'); } catch (err) { /* ignore */ }
         window.setTimeout(function () {
+          updateNavIndicator(true);
           document.dispatchEvent(new CustomEvent('rrms:sidebar-toggle'));
-        }, 180);
+        }, 290);
       });
     }
+
+    document.addEventListener('rrms:sidebar-toggle', function () {
+      updateNavIndicator(true);
+    });
+  }
+
+  function initScrollEdge() {
+    var topbar = document.getElementById('topbar');
+    if (!topbar) return;
+    var ticking = false;
+    function sync() {
+      ticking = false;
+      topbar.setAttribute('data-scrolled', window.scrollY > 4 ? 'true' : 'false');
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(sync);
+      }
+    }, { passive: true });
+    sync();
   }
 
   function bindNavigation() {
@@ -506,11 +619,23 @@
     var fab = document.getElementById('fabButton');
     if (fab) fab.addEventListener('click', openQuickActions);
 
+    var quickAdd = document.getElementById('desktopQuickAddBtn');
+    if (quickAdd) quickAdd.addEventListener('click', openQuickActions);
+
     var more = document.querySelector('[data-more-button]');
     if (more) more.addEventListener('click', openMoreSheet);
 
     var avatar = document.getElementById('avatarButton');
     if (avatar) avatar.addEventListener('click', openMoreSheet);
+    var sidebarUser = document.getElementById('sidebarUserBtn');
+    if (sidebarUser) sidebarUser.addEventListener('click', openMoreSheet);
+
+    var themeBtn = document.getElementById('themeToggleBtn');
+    if (themeBtn && Motion) {
+      themeBtn.addEventListener('click', function () {
+        Motion.toggleTheme();
+      });
+    }
   }
 
   function initLanguage() {
@@ -520,11 +645,15 @@
     if (button && menu) {
       button.addEventListener('click', function (event) {
         event.stopPropagation();
-        menu.hidden = !menu.hidden;
+        var isOpening = menu.hidden || !menu.classList.contains('is-open');
+        if (isOpening) {
+          setPopover(document.getElementById('notifPanel'), false, document.getElementById('notifButton'));
+        }
+        setPopover(menu, isOpening, button);
       });
       menu.querySelectorAll('[data-set-lang]').forEach(function (item) {
         item.addEventListener('click', function () {
-          menu.hidden = true;
+          setPopover(menu, false, button);
           switchLanguage(item.getAttribute('data-set-lang'));
         });
       });
@@ -548,6 +677,12 @@
     Auth = RRMS.Auth;
     Icons = RRMS.Icons;
     F = RRMS.Format;
+    Motion = RRMS.Motion;
+
+    if (Motion) {
+      Motion.initTheme();
+      Motion.initPressFeedback();
+    }
 
     I18n.init();
     Icons.hydrate(document);
@@ -562,6 +697,7 @@
     updateUserUi();
     updateLanguageUi();
     initSidebar();
+    initScrollEdge();
     bindNavigation();
     initLanguage();
     initNotifications();
@@ -575,6 +711,7 @@
       renderNotifications();
     });
     if (RRMS.Manager) RRMS.Manager.init();
+    updateNavIndicator(true);
 
     document.body.classList.add('is-ready');
   }
@@ -583,7 +720,8 @@
     start: start,
     openMoreSheet: openMoreSheet,
     openAboutModal: openAboutModal,
-    openDemoModal: openAboutModal
+    openDemoModal: openAboutModal,
+    updateNavIndicator: updateNavIndicator
   };
 
   document.addEventListener('DOMContentLoaded', function () {

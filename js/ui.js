@@ -1,5 +1,6 @@
 /* ==========================================================================
-   RRMS — UI primitives: escaping, toasts, accessible modals, copy helpers
+   RRMS — UI primitives: escaping, swipeable frosted toasts, fluid spring
+   modals with header drag-to-dismiss, accessible focus trap & copy helpers
    ========================================================================== */
 (function () {
   'use strict';
@@ -38,20 +39,36 @@
     node.className = 'toast toast-' + variant;
     node.setAttribute('role', 'status');
     var iconName = variant === 'success' ? 'checkout' : variant === 'error' ? 'warning' : 'info';
-    node.innerHTML = '<span class="toast-icon">' + RRMS.Icons.svg(iconName, 20) + '</span>' +
+    node.innerHTML = '<span class="toast-icon">' + RRMS.Icons.svg(iconName, 18) + '</span>' +
       '<span class="toast-message">' + esc(message) + '</span>' +
-      '<button type="button" class="toast-close" aria-label="Close">' + RRMS.Icons.svg('x', 16) + '</button>';
+      '<button type="button" class="toast-close" aria-label="Close">' + RRMS.Icons.svg('x', 15) + '</button>';
     stack.appendChild(node);
-    var timeout = window.setTimeout(remove, duration || 3600);
+
+    var dismissed = false;
+    var timeout = window.setTimeout(remove, duration || 3800);
+
+    function removeImmediate() {
+      if (dismissed) return;
+      dismissed = true;
+      window.clearTimeout(timeout);
+      if (node.parentNode) node.parentNode.removeChild(node);
+    }
+
     function remove() {
+      if (dismissed) return;
+      dismissed = true;
       window.clearTimeout(timeout);
       if (!node.parentNode) return;
       node.classList.add('toast-leaving');
       window.setTimeout(function () {
         if (node.parentNode) node.parentNode.removeChild(node);
-      }, 180);
+      }, 190);
     }
+
     node.querySelector('.toast-close').addEventListener('click', remove);
+    if (RRMS.Motion && typeof RRMS.Motion.makeSwipeableToast === 'function') {
+      RRMS.Motion.makeSwipeableToast(node, removeImmediate);
+    }
     return remove;
   }
 
@@ -75,16 +92,24 @@
     }
   }
 
-  function closeModal() {
+  function closeModal(releaseVelocity) {
     if (!activeModal) return;
     var modal = activeModal;
     activeModal = null;
     document.removeEventListener('keydown', modal.onKeydown);
-    modal.overlay.classList.add('is-closing');
-    window.setTimeout(function () {
-      if (modal.overlay.parentNode) modal.overlay.parentNode.removeChild(modal.overlay);
-    }, 160);
     document.body.classList.remove('modal-open');
+
+    var finalize = function () {
+      if (modal.overlay.parentNode) modal.overlay.parentNode.removeChild(modal.overlay);
+    };
+
+    if (modal.motion && typeof modal.motion.close === 'function') {
+      modal.motion.close(finalize, releaseVelocity);
+    } else {
+      modal.overlay.classList.add('is-closing');
+      window.setTimeout(finalize, 160);
+    }
+
     if (lastFocused && lastFocused.focus) lastFocused.focus();
     lastFocused = null;
     if (typeof modal.onClose === 'function') modal.onClose();
@@ -116,7 +141,7 @@
           subtitle +
         '</div>' +
         '<button type="button" class="icon-button modal-close" aria-label="Close">' +
-          RRMS.Icons.svg('x', 20) +
+          RRMS.Icons.svg('x', 18) +
         '</button>' +
       '</div>' +
       '<div class="modal-body">' + (opts.body || '') + '</div>' +
@@ -139,11 +164,16 @@
     overlay.addEventListener('mousedown', function (event) {
       if (event.target === overlay) closeModal();
     });
-    dialog.querySelector('.modal-close').addEventListener('click', closeModal);
+    dialog.querySelector('.modal-close').addEventListener('click', function () { closeModal(); });
+
+    var motion = RRMS.Motion && typeof RRMS.Motion.attachFluidModal === 'function'
+      ? RRMS.Motion.attachFluidModal(overlay, dialog, function (vy) { closeModal(vy); })
+      : null;
 
     activeModal = {
       overlay: overlay,
       dialog: dialog,
+      motion: motion,
       onKeydown: onKeydown,
       onClose: opts.onClose
     };

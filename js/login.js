@@ -1,10 +1,11 @@
 /* ==========================================================================
-   RRMS — Login page controller
+   RRMS — Login page controller (Apple Desktop UX)
    ========================================================================== */
 (function () {
   'use strict';
 
-  var I18n, Auth, UI, Icons, Config;
+  var I18n, Auth, UI, Icons, Config, Motion;
+  var langIndicator = null;
 
   function t(key, params) { return I18n.t(key, params); }
 
@@ -25,6 +26,8 @@
     if (!button) return;
     button.disabled = loading;
     button.classList.toggle('is-loading', loading);
+    var spinner = button.querySelector('.spinner');
+    if (spinner) spinner.hidden = !loading;
     var label = button.querySelector('.button-label');
     if (label) label.textContent = loading ? t('login.signingIn') : t('login.signIn');
   }
@@ -39,14 +42,15 @@
     if (!input || !button) return;
     var visible = input.type === 'text';
     button.setAttribute('aria-label', visible ? t('login.hidePassword') : t('login.showPassword'));
-    button.innerHTML = Icons.svg(visible ? 'eyeOff' : 'eye', 20);
+    button.innerHTML = Icons.svg(visible ? 'eyeOff' : 'eye', 18);
   }
 
-  function updateLanguageButtons() {
+  function updateLanguageButtons(immediate) {
     var lang = I18n.getLanguage();
     document.querySelectorAll('[data-lang-inline]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-lang-inline') === lang);
     });
+    if (langIndicator) langIndicator.update(!!immediate);
     document.title = t('login.documentTitle');
     updatePasswordToggle();
     var label = document.querySelector('#submitButton .button-label');
@@ -59,15 +63,34 @@
     UI = RRMS.UI;
     Icons = RRMS.Icons;
     Config = RRMS.Config;
+    Motion = RRMS.Motion;
+
+    if (Motion) {
+      Motion.initTheme();
+      Motion.initPressFeedback();
+    }
 
     I18n.init();
     Icons.hydrate(document);
     document.title = t('login.documentTitle');
-    updateLanguageButtons();
+
+    var seg = document.getElementById('loginLangSegment');
+    if (seg && Motion) {
+      seg.classList.add('has-indicator');
+      langIndicator = Motion.attachSlidingIndicator(seg, 'button', '.is-active', { axis: 'x', response: 0.28 });
+    }
+    updateLanguageButtons(true);
 
     if (Auth.getSession()) {
       goDashboard();
       return;
+    }
+
+    var themeBtn = document.getElementById('themeToggleBtn');
+    if (themeBtn && Motion) {
+      themeBtn.addEventListener('click', function () {
+        Motion.toggleTheme();
+      });
     }
 
     var form = document.getElementById('loginForm');
@@ -81,7 +104,7 @@
       button.addEventListener('click', function () {
         I18n.setLanguage(button.getAttribute('data-lang-inline'));
         I18n.apply(document);
-        updateLanguageButtons();
+        updateLanguageButtons(false);
       });
     });
 
@@ -145,7 +168,7 @@
     if (email) email.focus();
 
     document.addEventListener('rrms:language', function () {
-      updateLanguageButtons();
+      updateLanguageButtons(false);
     });
   }
 

@@ -17,6 +17,7 @@
   var initialized = false;
   var pendingAfter = null;
   var charts = {};
+  var segmentIndicators = [];
 
   var ROUTES = {
     locations: { group: 'nav.portfolio', icon: 'building' },
@@ -537,6 +538,13 @@
     renderModule(route);
   }
 
+  function destroySegmentIndicators() {
+    while (segmentIndicators.length) {
+      var item = segmentIndicators.pop();
+      if (item && typeof item.destroy === 'function') item.destroy();
+    }
+  }
+
   function updateNav(route) {
     var key = route === 'meters' ? 'meterReadings' : route;
     document.querySelectorAll('[data-nav]').forEach(function (button) {
@@ -545,11 +553,15 @@
     document.querySelectorAll('[data-more-nav]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-more-nav') === key);
     });
+    if (RRMS.App && typeof RRMS.App.updateNavIndicator === 'function') {
+      RRMS.App.updateNavIndicator(false);
+    }
   }
 
   function renderModule(route) {
     if (!moduleEl) return;
     destroyCharts();
+    destroySegmentIndicators();
     var meta = ROUTES[route];
     var body;
     if (route === 'locations') body = viewLocations();
@@ -627,7 +639,19 @@
       var first = moduleEl.querySelector('[data-reading]');
       if (first) first.focus();
     }
-    if (route === 'settings') wireSettingsDirty();
+    if (route === 'settings') {
+      wireSettingsDirty();
+      if (RRMS.Motion && typeof RRMS.Motion.attachSlidingIndicator === 'function') {
+        moduleEl.querySelectorAll('.lang-segment').forEach(function (segment) {
+          segment.classList.add('has-indicator');
+          var ctrl = RRMS.Motion.attachSlidingIndicator(segment, 'button', '.is-active', {
+            axis: 'x',
+            response: 0.28
+          });
+          if (ctrl) segmentIndicators.push(ctrl);
+        });
+      }
+    }
   }
 
   /* ------------------------------------------------------------ locations */
@@ -2807,7 +2831,28 @@
       '</div>';
   }
 
-  function chartDefaults() {
+  function reportChartPalette() {
+    var dark = RRMS.Motion && typeof RRMS.Motion.getTheme === 'function'
+      ? RRMS.Motion.getTheme() === 'dark'
+      : document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      dark: dark,
+      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Khmer", sans-serif',
+      text: dark ? '#98989d' : '#6e6e73',
+      grid: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+      tooltipBg: dark ? 'rgba(28, 28, 32, 0.94)' : 'rgba(29, 29, 31, 0.92)',
+      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.10)',
+      blue: dark ? '#0a84ff' : '#007aff',
+      green: dark ? '#30d158' : '#34c759',
+      orange: dark ? '#ff9f0a' : '#ff9500',
+      red: dark ? '#ff453a' : '#ff3b30',
+      teal: dark ? '#40cbe0' : '#30b0c7',
+      neutral: dark ? '#636366' : '#8e8e93'
+    };
+  }
+
+  function chartDefaults(palette) {
+    var p = palette || reportChartPalette();
     return {
       responsive: true,
       maintainAspectRatio: false,
@@ -2817,20 +2862,25 @@
           position: 'top',
           align: 'end',
           labels: {
+            color: p.text,
             usePointStyle: true,
             pointStyle: 'circle',
-            boxWidth: 8,
-            boxHeight: 8,
+            boxWidth: 7,
+            boxHeight: 7,
             padding: 14,
-            font: { family: "'Noto Sans Khmer', sans-serif", size: 11.5 }
+            font: { family: p.font, size: 11.5, weight: '500' }
           }
         },
         tooltip: {
-          backgroundColor: '#0f2743',
+          backgroundColor: p.tooltipBg,
+          borderColor: p.tooltipBorder,
+          borderWidth: 1,
+          titleColor: '#f5f5f7',
+          bodyColor: '#f5f5f7',
           padding: 11,
-          cornerRadius: 9,
-          titleFont: { family: "'Noto Sans Khmer', sans-serif", size: 12 },
-          bodyFont: { family: "'Noto Sans Khmer', sans-serif", size: 12 }
+          cornerRadius: 10,
+          titleFont: { family: p.font, size: 12, weight: '600' },
+          bodyFont: { family: p.font, size: 12 }
         }
       }
     };
@@ -2840,24 +2890,28 @@
     if (typeof window.Chart !== 'function' || !state.reportData) return;
     destroyCharts();
     var data = state.reportData;
-    var textColor = '#64748b';
-    Chart.defaults.font.family = "'Noto Sans Khmer', 'Segoe UI', sans-serif";
+    var p = reportChartPalette();
+    Chart.defaults.font.family = p.font;
     Chart.defaults.font.size = 11.5;
-    Chart.defaults.color = textColor;
+    Chart.defaults.color = p.text;
 
     var revenueCanvas = document.getElementById('reportRevenueChart');
     if (revenueCanvas) {
-      var options = chartDefaults();
+      var options = chartDefaults(p);
       options.plugins.tooltip.callbacks = {
         label: function (context) { return ' ' + context.dataset.label + ': ' + money(context.parsed.y); }
       };
       options.scales = {
-        x: { grid: { display: false }, border: { display: false } },
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
+        },
         y: {
           beginAtZero: true,
-          grid: { color: '#eef2f8' },
+          grid: { color: p.grid },
           border: { display: false },
-          ticks: { callback: function (value) { return F.compactMoney(value); } }
+          ticks: { color: p.text, callback: function (value) { return F.compactMoney(value); } }
         }
       };
       charts.revenue = new Chart(revenueCanvas, {
@@ -2868,16 +2922,16 @@
             {
               label: t('reports.billedShort'),
               data: data.revenueSeries.map(function (item) { return item.billed; }),
-              backgroundColor: '#1d4ed8',
-              borderRadius: 6,
-              maxBarThickness: 26
+              backgroundColor: p.blue,
+              borderRadius: 7,
+              maxBarThickness: 24
             },
             {
               label: t('reports.collectedShort'),
               data: data.revenueSeries.map(function (item) { return item.collected; }),
-              backgroundColor: '#0f9d76',
-              borderRadius: 6,
-              maxBarThickness: 26
+              backgroundColor: p.green,
+              borderRadius: 7,
+              maxBarThickness: 24
             }
           ]
         },
@@ -2890,8 +2944,10 @@
       var methods = Object.keys(data.methodTotals);
       var values = methods.map(function (method) { return data.methodTotals[method]; });
       if (methods.length) {
-        var methodOptions = chartDefaults();
+        var methodOptions = chartDefaults(p);
         methodOptions.plugins.legend.position = 'bottom';
+        methodOptions.plugins.legend.align = 'center';
+        methodOptions.cutout = '72%';
         methodOptions.plugins.tooltip.callbacks = {
           label: function (context) { return ' ' + context.label + ': ' + money(context.parsed); }
         };
@@ -2901,9 +2957,9 @@
             labels: methods.map(function (method) { return t('method.' + method); }),
             datasets: [{
               data: values,
-              backgroundColor: ['#0f9d76', '#1d4ed8', '#f59e0b', '#e11d48', '#64748b'],
+              backgroundColor: [p.green, p.blue, p.orange, p.teal, p.neutral],
               borderWidth: 0,
-              hoverOffset: 6
+              hoverOffset: 5
             }]
           },
           options: methodOptions
@@ -2916,8 +2972,10 @@
       var keys = ['paid', 'partial', 'unpaid', 'overdue'];
       var counts = keys.map(function (key) { return data.statusCounts[key] || 0; });
       if (counts.some(function (value) { return value > 0; })) {
-        var statusOptions = chartDefaults();
+        var statusOptions = chartDefaults(p);
         statusOptions.plugins.legend.position = 'bottom';
+        statusOptions.plugins.legend.align = 'center';
+        statusOptions.cutout = '72%';
         statusOptions.plugins.tooltip.callbacks = {
           label: function (context) { return ' ' + context.label + ': ' + context.parsed; }
         };
@@ -2927,9 +2985,9 @@
             labels: keys.map(function (key) { return t('status.' + key); }),
             datasets: [{
               data: counts,
-              backgroundColor: ['#0f9d76', '#f59e0b', '#64748b', '#e11d48'],
+              backgroundColor: [p.green, p.orange, p.neutral, p.red],
               borderWidth: 0,
-              hoverOffset: 6
+              hoverOffset: 5
             }]
           },
           options: statusOptions
@@ -3075,11 +3133,24 @@
         formField(t('settings.dueDay'), numberInput('invoiceDueDay', settings.invoiceDueDay, '1', 1), '', true) +
       '</div>';
 
+    var currentTheme = RRMS.Motion && typeof RRMS.Motion.getTheme === 'function'
+      ? RRMS.Motion.getTheme()
+      : (document.documentElement.getAttribute('data-theme') || 'light');
+
     var language =
       '<div class="form-grid" data-settings-language data-settings-scope>' +
         formField(t('settings.defaultLanguage'), selectInput('defaultLanguage',
           option('km', t('lang.km'), settings.defaultLanguage) +
           option('en', t('lang.en'), settings.defaultLanguage)), t('settings.languageHint')) +
+        '<div class="mgmt-field mgmt-field-wide">' +
+          '<span class="field-label">' + esc(t('theme.appearance')) + '</span>' +
+          '<div class="lang-segment lang-segment-wide" role="group" data-settings-theme-segment>' +
+            '<button type="button" data-mgmt="settings-theme" data-id="light"' +
+              (currentTheme === 'light' ? ' class="is-active"' : '') + '>' + esc(t('theme.light')) + '</button>' +
+            '<button type="button" data-mgmt="settings-theme" data-id="dark"' +
+              (currentTheme === 'dark' ? ' class="is-active"' : '') + '>' + esc(t('theme.dark')) + '</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
 
     var backup = Store.getBackupInfo();
@@ -3389,6 +3460,12 @@
     if (action === 'settings-restore') return confirmRestoreBackup();
     if (action === 'settings-lang') {
       if (I18n.getLanguage() !== id) I18n.setLanguage(id);
+      return;
+    }
+    if (action === 'settings-theme') {
+      if (RRMS.Motion && typeof RRMS.Motion.setTheme === 'function') {
+        RRMS.Motion.setTheme(id);
+      }
       return;
     }
   }
@@ -3713,6 +3790,21 @@
     document.addEventListener('rrms:language', function () {
       if (state.route === 'dashboard') return;
       renderModule(state.route);
+    });
+
+    document.addEventListener('rrms:theme', function (event) {
+      if (state.route === 'reports') {
+        buildReportCharts();
+      } else if (state.route === 'settings' && moduleEl) {
+        var nextTheme = (event && event.detail && event.detail.theme) ||
+          (RRMS.Motion && RRMS.Motion.getTheme ? RRMS.Motion.getTheme() : 'light');
+        moduleEl.querySelectorAll('[data-mgmt="settings-theme"]').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-id') === nextTheme);
+        });
+        segmentIndicators.forEach(function (ctrl) {
+          if (ctrl && typeof ctrl.update === 'function') ctrl.update(false);
+        });
+      }
     });
   }
 

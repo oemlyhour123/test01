@@ -362,7 +362,12 @@
     'toast.langChanged': { km: 'បានផ្លាស់ប្តូរភាសាដោយជោគជ័យ។', en: 'Language changed.' },
     'toast.markedRead': { km: 'បានសម្គាល់ការជូនដំណឹងទាំងអស់ថាបានអាន។', en: 'All notifications marked as read.' },
     'toast.filtered': { km: 'បានត្រងទិន្នន័យតាមទីតាំង {location}។', en: 'Filtered to {location}.' },
-    'print.title': { km: 'របាយការណ៍ផ្ទាំងគ្រប់គ្រង', en: 'Dashboard report' }
+    'print.title': { km: 'របាយការណ៍ផ្ទាំងគ្រប់គ្រង', en: 'Dashboard report' },
+    'theme.appearance': { km: 'រូបរាងអេក្រង់', en: 'Appearance' },
+    'theme.light': { km: 'ភ្លឺ', en: 'Light' },
+    'theme.dark': { km: 'ងងឹត', en: 'Dark' },
+    'theme.toggle': { km: 'ប្តូររូបរាងភ្លឺ ឬងងឹត', en: 'Switch appearance' },
+    'topbar.quickAdd': { km: 'បន្ថែមថ្មី', en: 'Quick add' }
   };
 
   RRMS.Translations = dictionary;

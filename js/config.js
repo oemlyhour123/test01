@@ -43,6 +43,8 @@
       language: 'rrms.lang',
       session: 'rrms.session',
       sidebar: 'rrms.sidebar.collapsed',
+      sidebarWidth: 'rrms.sidebar.width',
+      theme: 'rrms.theme',
       demoData: 'rrms.demo.v2'
     },
 

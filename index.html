@@ -3,22 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b1f36">
+  <meta name="theme-color" content="#f5f5f7">
   <title>ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/khmer-fonts.css">
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1f36; color: #dbeafe; font-family: "Noto Sans Khmer", sans-serif; }
-    .splash { text-align: center; line-height: 1.8; }
-    .splash-mark { width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 18px; display: grid; place-items: center; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font-size: 24px; }
-    .splash a { color: #93c5fd; }
+    :root {
+      --splash-bg: #f5f5f7;
+      --splash-fg: #1d1d1f;
+      --splash-muted: #6e6e73;
+      --splash-accent: #007aff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --splash-bg: #141416;
+        --splash-fg: #f5f5f7;
+        --splash-muted: #98989d;
+        --splash-accent: #0a84ff;
+      }
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--splash-bg);
+      color: var(--splash-fg);
+      font-family: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .splash { text-align: center; line-height: 1.65; padding: 24px; }
+    .splash-mark {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      margin: 0 auto 20px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #2196ff 0%, #007aff 100%);
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .splash h1 { margin: 0 0 6px; font-size: 20px; font-weight: 650; }
+    .splash p { margin: 4px 0; color: var(--splash-muted); font-size: 13.5px; }
+    .splash a { color: var(--splash-accent); text-decoration: none; font-weight: 500; }
+    .splash a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="splash">
-    <div class="splash-mark">🏢</div>
+    <div class="splash-mark" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>
+        <path d="M16 9h2a2 2 0 0 1 2 2v10"/>
+        <path d="M2 21h20"/>
+        <path d="M8 7h4M8 11h4M8 15h4M8 19h4"/>
+      </svg>
+    </div>
     <h1>ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់</h1>
-    <p>កំពុងបើកប្រព័ន្ធ... / Opening RBMS...</p>
+    <p>កំពុងបើកប្រព័ន្ធ... · Opening RBMS...</p>
     <p><a href="login.html" id="fallbackLink">ចូលប្រើប្រាស់</a></p>
   </div>
   <script src="js/config.js"></script>

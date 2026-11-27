@@ -12,6 +12,7 @@
   var state = { period: null, locationId: 'all' };
   var charts = {};
   var latest = null;
+  var quickFilterIndicator = null;
 
   function t(key, params) { return I18n.t(key, params); }
   function langPick(km, en) { return I18n.getLanguage() === 'en' ? en : km; }
@@ -127,7 +128,37 @@
     });
   }
 
-  function chartBaseOptions() {
+  function chartPalette() {
+    var dark = RRMS.Motion && typeof RRMS.Motion.getTheme === 'function'
+      ? RRMS.Motion.getTheme() === 'dark'
+      : document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      dark: dark,
+      font: '"RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Khmer", sans-serif',
+      text: dark ? '#98989d' : '#6e6e73',
+      muted: dark ? '#7d7d82' : '#8e8e93',
+      grid: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+      tooltipBg: dark ? 'rgba(28, 28, 32, 0.94)' : 'rgba(29, 29, 31, 0.92)',
+      tooltipBorder: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.10)',
+      pointBorder: dark ? '#1c1c1e' : '#ffffff',
+      blue: dark ? '#0a84ff' : '#007aff',
+      blueHover: dark ? '#409cff' : '#0062d6',
+      green: dark ? '#30d158' : '#34c759',
+      greenHover: dark ? '#5de27e' : '#24a148',
+      orange: dark ? '#ff9f0a' : '#ff9500',
+      orangeFill: dark ? 'rgba(255, 159, 10, 0.16)' : 'rgba(255, 149, 0, 0.12)',
+      orangeHover: dark ? '#ffb340' : '#d97706',
+      teal: dark ? '#40cbe0' : '#30b0c7',
+      tealFill: dark ? 'rgba(64, 203, 224, 0.14)' : 'rgba(48, 176, 199, 0.11)',
+      red: dark ? '#ff453a' : '#ff3b30',
+      redHover: dark ? '#ff6961' : '#d72f25',
+      neutral: dark ? '#3a3a3c' : '#d1d1d6',
+      neutralHover: dark ? '#48484a' : '#aeaeb2'
+    };
+  }
+
+  function chartBaseOptions(palette) {
+    var p = palette || chartPalette();
     return {
       responsive: true,
       maintainAspectRatio: false,
@@ -137,22 +168,27 @@
           position: 'top',
           align: 'end',
           labels: {
+            color: p.text,
             usePointStyle: true,
             pointStyle: 'circle',
-            boxWidth: 8,
-            boxHeight: 8,
+            boxWidth: 7,
+            boxHeight: 7,
             padding: 16,
-            font: { family: "'Noto Sans Khmer', sans-serif", size: 11.5 }
+            font: { family: p.font, size: 11.5, weight: '500' }
           }
         },
         tooltip: {
-          backgroundColor: '#0f2743',
+          backgroundColor: p.tooltipBg,
+          borderColor: p.tooltipBorder,
+          borderWidth: 1,
+          titleColor: '#f5f5f7',
+          bodyColor: '#f5f5f7',
           padding: 11,
-          cornerRadius: 9,
-          titleFont: { family: "'Noto Sans Khmer', sans-serif", size: 12 },
-          bodyFont: { family: "'Noto Sans Khmer', sans-serif", size: 12 },
+          cornerRadius: 10,
+          titleFont: { family: p.font, size: 12, weight: '600' },
+          bodyFont: { family: p.font, size: 12 },
           displayColors: true,
-          boxPadding: 4
+          boxPadding: 5
         }
       }
     };
@@ -162,15 +198,16 @@
     if (!latest || typeof window.Chart !== 'function') return;
     destroyCharts();
 
+    var p = chartPalette();
     var labels = latest.chartPeriods.map(function (period) { return F.monthShort(period); });
     var lang = I18n.getLanguage();
-    Chart.defaults.font.family = "'Noto Sans Khmer', 'Segoe UI', sans-serif";
+    Chart.defaults.font.family = p.font;
     Chart.defaults.font.size = 11.5;
-    Chart.defaults.color = '#64748b';
+    Chart.defaults.color = p.text;
 
     var revenueCanvas = document.getElementById('revenueChart');
     if (revenueCanvas) {
-      var revenueOptions = chartBaseOptions();
+      var revenueOptions = chartBaseOptions(p);
       revenueOptions.plugins.tooltip.callbacks = {
         label: function (context) {
           return ' ' + context.dataset.label + ': ' + F.money(context.parsed.y);
@@ -180,13 +217,13 @@
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { font: { family: "'Noto Sans Khmer', sans-serif", size: 10.5 } }
+          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
         },
         y: {
           beginAtZero: true,
-          grid: { color: '#eef2f8' },
+          grid: { color: p.grid },
           border: { display: false },
-          ticks: { callback: function (value) { return F.compactMoney(value); } }
+          ticks: { color: p.text, callback: function (value) { return F.compactMoney(value); } }
         }
       };
       charts.revenue = new Chart(revenueCanvas, {
@@ -197,18 +234,18 @@
             {
               label: t('charts.billed'),
               data: latest.revenueSeries.map(function (item) { return item.billed; }),
-              backgroundColor: '#1d4ed8',
-              hoverBackgroundColor: '#1e40af',
+              backgroundColor: p.blue,
+              hoverBackgroundColor: p.blueHover,
               borderRadius: 7,
-              maxBarThickness: 26
+              maxBarThickness: 24
             },
             {
               label: t('charts.collected'),
               data: latest.revenueSeries.map(function (item) { return item.collected; }),
-              backgroundColor: '#34d399',
-              hoverBackgroundColor: '#10b981',
+              backgroundColor: p.green,
+              hoverBackgroundColor: p.greenHover,
               borderRadius: 7,
-              maxBarThickness: 26
+              maxBarThickness: 24
             }
           ]
         },
@@ -218,7 +255,7 @@
 
     var utilityCanvas = document.getElementById('utilityChart');
     if (utilityCanvas) {
-      var utilityOptions = chartBaseOptions();
+      var utilityOptions = chartBaseOptions(p);
       utilityOptions.plugins.tooltip.callbacks = {
         label: function (context) {
           var unit = context.dataset.yAxisID === 'y1' ? t('common.m3') : t('common.kwh');
@@ -229,20 +266,20 @@
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { font: { family: "'Noto Sans Khmer', sans-serif", size: 10.5 } }
+          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
         },
         y: {
           beginAtZero: true,
           position: 'left',
-          grid: { color: '#eef2f8' },
+          grid: { color: p.grid },
           border: { display: false },
           title: {
             display: true,
             text: t('charts.electricity') + ' (' + t('common.kwh') + ')',
-            font: { family: "'Noto Sans Khmer', sans-serif", size: 10.5 },
-            color: '#94a3b8'
+            font: { family: p.font, size: 10.5 },
+            color: p.muted
           },
-          ticks: { callback: function (value) { return F.number(value, 0); } }
+          ticks: { color: p.text, callback: function (value) { return F.number(value, 0); } }
         },
         y1: {
           beginAtZero: true,
@@ -252,10 +289,10 @@
           title: {
             display: true,
             text: t('charts.water') + ' (' + t('common.m3') + ')',
-            font: { family: "'Noto Sans Khmer', sans-serif", size: 10.5 },
-            color: '#94a3b8'
+            font: { family: p.font, size: 10.5 },
+            color: p.muted
           },
-          ticks: { callback: function (value) { return F.number(value, 0); } }
+          ticks: { color: p.text, callback: function (value) { return F.number(value, 0); } }
         }
       };
       charts.utility = new Chart(utilityCanvas, {
@@ -266,10 +303,10 @@
             {
               label: t('charts.electricity'),
               data: latest.utilitySeries.map(function (item) { return item.electricity; }),
-              borderColor: '#f59e0b',
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-              pointBackgroundColor: '#f59e0b',
-              pointBorderColor: '#ffffff',
+              borderColor: p.orange,
+              backgroundColor: p.orangeFill,
+              pointBackgroundColor: p.orange,
+              pointBorderColor: p.pointBorder,
               pointBorderWidth: 1.5,
               pointRadius: 3,
               pointHoverRadius: 5,
@@ -281,10 +318,10 @@
             {
               label: t('charts.water'),
               data: latest.utilitySeries.map(function (item) { return item.water; }),
-              borderColor: '#0ea5e9',
-              backgroundColor: 'rgba(14, 165, 233, 0.10)',
-              pointBackgroundColor: '#0ea5e9',
-              pointBorderColor: '#ffffff',
+              borderColor: p.teal,
+              backgroundColor: p.tealFill,
+              pointBackgroundColor: p.teal,
+              pointBorderColor: p.pointBorder,
               pointBorderWidth: 1.5,
               pointRadius: 3,
               pointHoverRadius: 5,
@@ -301,7 +338,7 @@
 
     var occupancyCanvas = document.getElementById('occupancyChart');
     if (occupancyCanvas) {
-      var occupancyOptions = chartBaseOptions();
+      var occupancyOptions = chartBaseOptions(p);
       occupancyOptions.plugins.legend.position = 'bottom';
       occupancyOptions.plugins.legend.align = 'center';
       occupancyOptions.plugins.tooltip.callbacks = {
@@ -309,15 +346,15 @@
           return ' ' + context.label + ': ' + F.number(context.parsed, 0) + ' ' + t('common.rooms');
         }
       };
-      occupancyOptions.cutout = '73%';
+      occupancyOptions.cutout = '75%';
       charts.occupancy = new Chart(occupancyCanvas, {
         type: 'doughnut',
         data: {
           labels: [t('charts.occupied'), t('charts.vacant'), t('charts.otherStatuses')],
           datasets: [{
             data: [latest.occupancy.occupied, latest.occupancy.vacant, latest.occupancy.other],
-            backgroundColor: ['#10b981', '#cbd5e1', '#f59e0b'],
-            hoverBackgroundColor: ['#059669', '#94a3b8', '#d97706'],
+            backgroundColor: [p.green, p.neutral, p.orange],
+            hoverBackgroundColor: [p.greenHover, p.neutralHover, p.orangeHover],
             borderWidth: 0,
             hoverOffset: 4
           }]
@@ -328,7 +365,7 @@
 
     var outstandingCanvas = document.getElementById('outstandingChart');
     if (outstandingCanvas) {
-      var outstandingOptions = chartBaseOptions();
+      var outstandingOptions = chartBaseOptions(p);
       outstandingOptions.plugins.legend.display = false;
       outstandingOptions.plugins.tooltip.callbacks = {
         label: function (context) { return ' ' + F.money(context.parsed.y); }
@@ -337,13 +374,13 @@
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { font: { family: "'Noto Sans Khmer', sans-serif", size: 10.5 } }
+          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
         },
         y: {
           beginAtZero: true,
-          grid: { color: '#eef2f8' },
+          grid: { color: p.grid },
           border: { display: false },
-          ticks: { callback: function (value) { return F.compactMoney(value); } }
+          ticks: { color: p.text, callback: function (value) { return F.compactMoney(value); } }
         }
       };
       charts.outstanding = new Chart(outstandingCanvas, {
@@ -353,10 +390,10 @@
           datasets: [{
             label: t('charts.outstanding'),
             data: latest.outstandingSeries.map(function (item) { return item.amount; }),
-            backgroundColor: '#f87171',
-            hoverBackgroundColor: '#ef4444',
+            backgroundColor: p.red,
+            hoverBackgroundColor: p.redHover,
             borderRadius: 7,
-            maxBarThickness: 26
+            maxBarThickness: 24
           }]
         },
         options: outstandingOptions
@@ -854,6 +891,23 @@
     document.addEventListener('rrms:language', function () {
       buildFilters();
       render();
+      if (quickFilterIndicator) quickFilterIndicator.update(true);
+    });
+    document.addEventListener('rrms:theme', function () {
+      if (!latest) return;
+      var view = document.getElementById('dashboardView');
+      if (view && view.hidden) return;
+      renderCharts();
+    });
+  }
+
+  function initQuickFilterIndicator() {
+    var quickFilters = document.getElementById('quickFilters');
+    if (!quickFilters || !RRMS.Motion || typeof RRMS.Motion.attachSlidingIndicator !== 'function') return;
+    quickFilters.classList.add('has-indicator');
+    quickFilterIndicator = RRMS.Motion.attachSlidingIndicator(quickFilters, '.chip', '.is-active', {
+      axis: 'x',
+      response: 0.28
     });
   }
 
@@ -870,7 +924,9 @@
     state.locationId = 'all';
     buildFilters();
     bindEvents();
+    initQuickFilterIndicator();
     render();
+    if (quickFilterIndicator) quickFilterIndicator.update(true);
     document.body.classList.add('dashboard-ready');
   }
 
@@ -883,6 +939,7 @@
       if (!Store) return;
       buildFilters();
       render();
+      if (quickFilterIndicator) quickFilterIndicator.update(true);
     }
   };
 
