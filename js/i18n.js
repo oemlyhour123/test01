@@ -18,6 +18,15 @@
       var value = window.localStorage.getItem(Config.keys.language);
       if (Config.languages.indexOf(value) !== -1) return value;
     } catch (err) { /* storage can be unavailable */ }
+    // A first visit follows the workspace default configured in Settings.
+    try {
+      if (RRMS.Store && typeof RRMS.Store.getSettings === 'function') {
+        var settings = RRMS.Store.getSettings();
+        if (settings && Config.languages.indexOf(settings.defaultLanguage) !== -1) {
+          return settings.defaultLanguage;
+        }
+      }
+    } catch (err) { /* keep the config default */ }
     return Config.defaultLanguage;
   }
 

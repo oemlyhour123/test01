@@ -276,15 +276,17 @@ The modules follow the same order in demo mode and in the future live adapter:
    Overlapping active tenancies are rejected.
 5. **Meter readings** — enter the current reading for each utility before billing. Usage
    and amount calculate live from the previous reading and the location rate.
-6. **Invoices** — generate the month's invoices for a property. Rent comes from the
+6. **Invoices** — generate the month's draft invoices for a property. Rent comes from the
    tenancy; utilities come from saved readings. Missing readings are reported, not
-   invented.
-7. **Payments** — open an invoice and record a payment. The invoice balance and status
-   update immediately.
+   invented. Review and edit drafts, then finalize them; finalized invoices are immutable.
+   Unpaid balances can be carried into a new invoice with the opt-in checkbox.
+7. **Payments** — open a finalized invoice and record a payment. The invoice balance and
+   status update immediately. A payment is voided (with a reason), never deleted.
 8. **Reports** — review billed, collected, outstanding, occupancy and utility trends for
    the month.
-9. **Settings** — adjust company details, currency display and invoice defaults; reset demo
-   data when you want a clean slate.
+9. **Settings** — adjust company details, currency display and invoice defaults; review
+   roles and the audit trail; export/import validated JSON (the app keeps an automatic
+   pre-import backup that can be restored); reset demo data when you want a clean slate.
 
 Deleting a location, room, tenant or tenancy is rejected while dependent financial or
 occupancy records exist. End a tenancy instead of deleting it to preserve history.

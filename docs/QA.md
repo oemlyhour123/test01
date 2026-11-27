@@ -37,25 +37,51 @@ Covered:
 
 ```powershell
 npm run test:phases
-# Management tests passed: 184 assertions.
+# Management tests passed: 325 assertions.
 ```
 
 Covered:
 
 - location create/update/delete, validation and dependent-record rejection;
-- room create/update/delete, automatic electricity + water meters, rent inheritance;
+- room create/update/delete, automatic electricity + water meters, rent inheritance and
+  room-status preservation across tenancy changes;
 - tenant create/update/delete and search;
-- tenancy assignment, overlap rejection (`roomOccupied`, `tenantOccupied`), rent and
-  deposit defaults, ending a tenancy releases the room for the current month;
-- meter reading save/update/delete, consumption and amount math, rate inheritance;
-- invoice generation from tenancies + saved readings, missing-reading reporting, totals
-  and balances;
-- payment recording, overpayment rejection, settlement, deletion reopening the balance;
+- tenancy assignment and edit-time overlap rejection (`roomOccupied`, `tenantOccupied`),
+  rent and deposit defaults, ending a tenancy releases the room for the current month;
+- meter reading save/update/delete, consumption and amount math, rate inheritance and
+  locks/cascade once a finalized invoice uses the reading;
+- invoice draft creation and generation from tenancies + saved readings, missing-reading
+  reporting, totals and balances, finalization, cancellation and immutable finalized rows;
+- opt-in carry-forward of unpaid balances, including release when the receiving invoice is
+  cancelled or deleted;
+- payment recording, overpayment rejection, settlement and voiding with a reason (never
+  hard deletion);
 - report totals (billed, collected, outstanding, method totals, top outstanding, property
   `collected` values) and their reconciliation with the dashboard;
-- settings persistence and demo reset;
+- role permissions and audit entries for management writes;
+- validated JSON import previews, automatic pre-import backup and restore;
+- settings persistence and validation, settings-aware money/date/due-date formatting, and
+  demo reset;
 - payment numbers follow `PAY-YYYY-NNNN`;
 - payments-page monthly totals equal the dashboard collection figure.
+
+### Foundation (R1 + R2)
+
+```powershell
+npm run test:foundation
+# Foundation tests passed: 143 assertions.
+```
+
+Covered:
+
+- `RRMS.Validation` predicates (`isEmpty`, `isDate` including leap-year checks, `isEmail`) and
+  `validate()` rules (`required`, `number`, `integer`, `min`, `max`, `date`, `email`, `phone`,
+  cross-field `minField`, conditional `when`, custom `validate`, and `messageKey`);
+- `RRMS.TableKit` pure helpers (`normalize`, `parseNumber`, `filterRows`, natural/numeric/date
+  `sortRows` with tie stability and immutability, and `paginate` boundary clamping);
+- km/en dictionary parity across all 807 translation keys;
+- static R1/R2 shell invariants (RBMS branding, no legacy `PHASE 1` / demo banner / dashboard
+  quick-filter chips, grouped sidebar with Tenancies, and script load order).
 
 ### Database schema, triggers and RLS
 
@@ -254,13 +280,13 @@ Screenshots are stored in [`docs/screenshots/`](screenshots/):
 | Chart.js charts | Dashboard (4) + reports (3), self-hosted | Met |
 | Noto Sans Khmer | Self-hosted woff2, Khmer/Latin subsets | Met |
 | Mobile-first responsive app | 360–1440 px checks, bottom nav, cards, sheets | Met |
-| Financial totals derived, not hardcoded | Store calculations; 121 + 184 assertions | Met |
+| Financial totals derived, not hardcoded | Store calculations; 121 + 325 assertions | Met |
 | No dead buttons | All nine modules open working views | Met |
 | Phase 2: locations, rooms, tenants, tenancies | CRUD screens + tests | Met |
 | Phase 3: meter readings | Live usage/amount, save, edit, delete | Met |
-| Phase 5: invoices and payments | Generate, view, pay, settle, delete payment | Met |
+| Phase 5: invoices and payments | Generate drafts, finalize, carry forward, pay, void payment | Met |
 | Phase 6: reports | KPIs, 3 charts, property performance, top outstanding | Met |
-| Phase 7: settings | Company profile, defaults, demo reset, About/version | Met |
+| Phase 7: settings | Company profile, defaults, roles/audit, validated import/export, demo reset | Met |
 | Architecture diagram | `docs/ARCHITECTURE.md` Mermaid diagrams | Met |
 | ERD | `docs/ERD.md` Mermaid ER diagram + dictionary | Met |
 | PostgreSQL schema | `database/schema.sql`, 17 tables, RLS, triggers | Met |
@@ -284,7 +310,8 @@ Screenshots are stored in [`docs/screenshots/`](screenshots/):
   SQL demo dates also use `current_date`.
 - Audit log retention, PITR and backup restore are documented but not rehearsed against a
   live Supabase project.
-- Reports and invoice lists are screen/print only; CSV/PDF export is deferred.
+- Reports export a summary CSV and invoice lists print through the browser dialog; full
+  ledger/Excel export and a native Khmer PDF engine are deferred.
 - Demo writes are browser-local and not multi-user; two devices do not share records.
 
 ---

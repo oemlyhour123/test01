@@ -8,7 +8,12 @@ RRMS is deliberately split into two deliverables that can evolve independently:
 
 The browser currently reads deterministic demo records, persists demo edits locally and
 reports every figure from those records. The schema is not yet wired to the application;
-the `Store` module is the seam where that integration will happen.
+the `Store` module is the seam where that integration will happen. Until then, `Store`
+enforces the same high-level controls that matter for daily operation: a draft → finalized
+→ cancelled invoice lifecycle, immutable finalized invoices, voided rather than deleted
+payments, tenancy overlap validation, role checks, an audit trail and validated JSON
+imports with automatic backups. The SQL schema remains the durable target and adds
+line-item and payment-allocation ledgers that the demo does not yet model.
 
 All seven delivery phases are implemented. The interface is one shell with two view
 stacks: the dashboard (`#/dashboard`) and the management modules (`#/locations`,
@@ -77,6 +82,7 @@ Runtime rules:
 | Presentation shell | `js/app.js`, `js/ui.js`, `js/icons.js` | Sidebar/top bar, hash routing, search, notifications, modals, toasts |
 | Localization | `js/translations.js`, `js/translations-extended.js`, `js/i18n.js`, `js/format.js` | Central dictionaries (merged at load), DOM binding, language state, money/date/period formats |
 | Dashboard | `js/dashboard.js` | Filters, KPIs, property cards, four charts, invoice table, reminders, detail views |
+| Shared UI kits | `js/validation.js`, `js/table-kit.js` | Pure field-level validation rules (blur + submit) and progressive table enhancement (sort, pagination, sticky header, no-results state, row overflow menus) |
 | Management modules | `js/manager.js` | Locations, rooms, tenants, tenancies, readings, invoices, payments, reports, settings |
 | Domain/data | `js/store.js` | Joins, totals, balances, occupancy, search, CRUD, local persistence, reminder derivation |
 | Demo source | `js/demo-data.js` | Seeded 12-month record generator (seed `20261112`) |
@@ -171,14 +177,23 @@ createRoom / updateRoom / deleteRoom
 createTenant / updateTenant / deleteTenant
 assignTenant / endTenancy / updateTenancy / deleteTenancy
 saveReading / deleteReading
-generateInvoices / updateInvoice / deleteInvoice
-recordPayment / deletePayment
+generateInvoices / createInvoice / updateInvoice
+finalizeInvoice / finalizeInvoices / cancelInvoice / voidInvoice / deleteInvoice
+recordPayment / voidPayment / deletePayment (compatibility alias)
 updateSettings / resetDemoData
+previewImport / importData / restoreBackup
+
+-- Phase 7 helpers
+can(permission)               getRole()               getRoleMatrix()
+getAuditLog(limit)            hasBackup()             getBackupInfo()
 ```
 
 Domain validation lives in `Store` (for example `roomOccupied`, `tenantOccupied`,
-`invoiceHasPayments`, `locationHasRooms`). Views translate the returned `code`; they do not
-re-implement the rule.
+`invoiceHasPayments`, `locationHasRooms`, `invoiceDraft`, `invoiceFinalized`,
+`paymentVoided`). Views translate the returned `code`; they do not re-implement the rule.
+Every write also records an audit entry with the acting role. Permission failures return
+`permissionDenied` with the missing permission; without a loaded `Auth` session the demo
+defaults to `admin` so the offline app and Node tests remain usable.
 
 ### Responsive behaviour
 

@@ -42,16 +42,6 @@
     locationSelect.value = state.locationId;
   }
 
-  function updateQuickFilters(currentPeriod) {
-    var previous = F.addMonths(currentPeriod, -1);
-    document.querySelectorAll('[data-quick]').forEach(function (button) {
-      var quick = button.getAttribute('data-quick');
-      button.classList.toggle('is-active',
-        (quick === 'current' && state.period === currentPeriod) ||
-        (quick === 'last' && state.period === previous));
-    });
-  }
-
   function trendMarkup(trend) {
     if (!trend || trend.direction === 'flat') {
       return '<span class="stat-trend is-flat">' + esc(t('stats.noChange')) + '</span>';
@@ -470,7 +460,6 @@
     renderCharts();
     renderInvoices();
     renderReminders();
-    updateQuickFilters(Store.getMeta().currentPeriod);
   }
 
   /* ------------------------------------------------------------ details */
@@ -797,17 +786,6 @@
         render();
       });
     }
-
-    document.querySelectorAll('[data-quick]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var quick = button.getAttribute('data-quick');
-        state.period = quick === 'last'
-          ? F.addMonths(Store.getMeta().currentPeriod, -1)
-          : Store.getMeta().currentPeriod;
-        if (monthSelect) monthSelect.value = state.period;
-        render();
-      });
-    });
 
     var propertyGrid = document.getElementById('propertyGrid');
     if (propertyGrid) {

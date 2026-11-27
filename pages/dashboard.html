@@ -24,7 +24,7 @@
           <span class="brand-mark" data-icon="building" data-size="22"></span>
           <span class="brand-text">
             <strong data-i18n="app.title"></strong>
-            <small>RRMS • PHASE 7</small>
+            <small>RBMS</small>
           </span>
         </a>
         <button type="button" class="icon-button sidebar-toggle" id="sidebarToggle"
@@ -34,10 +34,16 @@
       </div>
 
       <nav class="sidebar-nav">
-        <p class="nav-label" data-i18n="nav.mainMenu"></p>
+        <p class="nav-label" data-i18n="nav.overview"></p>
         <button type="button" class="nav-item is-active" data-nav="dashboard">
           <span class="nav-icon" data-icon="dashboard" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.dashboard"></span>
+        </button>
+
+        <p class="nav-label" data-i18n="nav.portfolio"></p>
+        <button type="button" class="nav-item" data-nav="locations">
+          <span class="nav-icon" data-icon="building" data-size="20"></span>
+          <span class="nav-text" data-i18n="nav.locations"></span>
         </button>
         <button type="button" class="nav-item" data-nav="rooms">
           <span class="nav-icon" data-icon="door" data-size="20"></span>
@@ -47,28 +53,32 @@
           <span class="nav-icon" data-icon="users" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.tenants"></span>
         </button>
-        <button type="button" class="nav-item" data-nav="invoices">
-          <span class="nav-icon" data-icon="receipt" data-size="20"></span>
-          <span class="nav-text" data-i18n="nav.invoices"></span>
+        <button type="button" class="nav-item" data-nav="tenancies">
+          <span class="nav-icon" data-icon="key" data-size="20"></span>
+          <span class="nav-text" data-i18n="nav.tenancies"></span>
         </button>
 
-        <p class="nav-label" data-i18n="nav.management"></p>
-        <button type="button" class="nav-item" data-nav="locations">
-          <span class="nav-icon" data-icon="building" data-size="20"></span>
-          <span class="nav-text" data-i18n="nav.locations"></span>
-        </button>
+        <p class="nav-label" data-i18n="nav.billing"></p>
         <button type="button" class="nav-item" data-nav="meterReadings">
           <span class="nav-icon" data-icon="gauge" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.meterReadings"></span>
+        </button>
+        <button type="button" class="nav-item" data-nav="invoices">
+          <span class="nav-icon" data-icon="receipt" data-size="20"></span>
+          <span class="nav-text" data-i18n="nav.invoices"></span>
         </button>
         <button type="button" class="nav-item" data-nav="payments">
           <span class="nav-icon" data-icon="wallet" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.payments"></span>
         </button>
+
+        <p class="nav-label" data-i18n="nav.finance"></p>
         <button type="button" class="nav-item" data-nav="reports">
           <span class="nav-icon" data-icon="chart" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.reports"></span>
         </button>
+
+        <p class="nav-label" data-i18n="nav.administration"></p>
         <button type="button" class="nav-item" data-nav="settings">
           <span class="nav-icon" data-icon="settings" data-size="20"></span>
           <span class="nav-text" data-i18n="nav.settings"></span>
@@ -84,7 +94,6 @@
           </span>
           <span class="sidebar-user-dot" aria-hidden="true"></span>
         </div>
-        <p class="sidebar-note" data-i18n="more.demoNote"></p>
       </div>
     </aside>
 
@@ -111,11 +120,6 @@
         </div>
 
         <div class="topbar-actions">
-          <button type="button" class="demo-pill" id="demoAboutBtn" title="អំពីគំរូនេះ" data-i18n-title="demo.about">
-            <span class="demo-dot" aria-hidden="true"></span>
-            <span data-i18n="topbar.demoPill"></span>
-          </button>
-
           <div class="lang-switch" id="langSwitch">
             <button type="button" class="lang-button" id="langButton" aria-haspopup="true">
               <span data-icon="globe" data-size="17"></span>
@@ -166,12 +170,6 @@
           </div>
         </div>
 
-        <div class="demo-banner" id="demoBanner">
-          <span class="demo-banner-icon" data-icon="info" data-size="18"></span>
-          <p data-i18n="demo.notice"></p>
-          <button type="button" class="link-button" id="demoAboutLink" data-i18n="demo.about"></button>
-        </div>
-
         <section class="filter-bar" aria-label="តម្រងទិន្នន័យ" data-i18n-aria-label="dashboard.filters">
           <div class="filter-field">
             <label for="monthFilter" data-i18n="dashboard.selectMonth"></label>
@@ -188,10 +186,6 @@
               <select id="locationFilter"></select>
               <span class="select-chevron" data-icon="chevronDown" data-size="14"></span>
             </div>
-          </div>
-          <div class="quick-filters" role="group" aria-label="រយៈពេលរហ័ស">
-            <button type="button" class="chip-button" data-quick="current" data-i18n="dashboard.currentMonth"></button>
-            <button type="button" class="chip-button" data-quick="last" data-i18n="dashboard.lastMonth"></button>
           </div>
           <button type="button" class="button button-ghost button-small reset-button" id="resetFilters">
             <span data-icon="refresh" data-size="15"></span>
@@ -317,7 +311,7 @@
         <footer class="page-footer">
           <span data-i18n="app.title"></span>
           <span class="page-footer-dot" aria-hidden="true">•</span>
-          <span data-app-version>Phase 7 · v0.7.0</span>
+          <span data-app-version>v0.7.0</span>
         </footer>
         </div>
 
@@ -365,6 +359,8 @@
   <script src="../js/store.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/table-kit.js"></script>
   <script src="../js/app.js"></script>
   <script src="../assets/vendor/chart.umd.min.js"></script>
   <script src="../js/dashboard.js"></script>

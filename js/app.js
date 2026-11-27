@@ -9,15 +9,28 @@
   window.RRMS = window.RRMS || {};
   var I18n, UI, Store, Auth, Icons, F;
 
-  var MODULE_PHASES = {
-    locations: 2,
-    rooms: 2,
-    tenants: 2,
-    meterReadings: 3,
-    invoices: 5,
-    payments: 5,
-    reports: 6,
-    settings: 7
+  var MODULE_ICONS = {
+    locations: 'building',
+    rooms: 'door',
+    tenants: 'users',
+    tenancies: 'key',
+    meterReadings: 'gauge',
+    invoices: 'receipt',
+    payments: 'wallet',
+    reports: 'chart',
+    settings: 'settings'
+  };
+
+  var MODULE_SUBTITLES = {
+    locations: 'locations.subtitle',
+    rooms: 'rooms.subtitle',
+    tenants: 'tenants.subtitle',
+    tenancies: 'tenancies.subtitle',
+    meterReadings: 'meters.subtitle',
+    invoices: 'invoices.subtitle',
+    payments: 'payments.subtitle',
+    reports: 'reports.subtitle',
+    settings: 'settings.subtitle'
   };
 
   var readNotifications = {};
@@ -29,89 +42,62 @@
     return I18n.getLanguage() === 'en' ? en : km;
   }
 
-  function phaseLabel(phase) {
-    return t('comingSoon.phaseLabel', { phase: phase });
+  function moduleSubtitle(moduleKey) {
+    return t(MODULE_SUBTITLES[moduleKey] || 'app.tagline');
   }
 
-  function roadmapBody(moduleKey) {
-    var targetPhase = MODULE_PHASES[moduleKey] || 7;
-    var rows = [1, 2, 3, 4, 5, 6, 7].map(function (phase) {
-      var state = phase === 1 ? 'done' : phase === targetPhase ? 'target' : '';
-      var badge = phase === 1
-        ? '<span class="roadmap-state is-done">' + UI.esc(t('comingSoon.current')) + '</span>'
-        : phase === targetPhase
-          ? '<span class="roadmap-state is-target">' + UI.esc(phaseLabel(phase)) + '</span>'
-          : '';
-      return '<div class="roadmap-row ' + state + '">' +
-        '<span class="roadmap-num">' + phase + '</span>' +
-        '<div class="roadmap-copy"><strong>' + UI.esc(t('phase.' + phase)) + '</strong>' +
-        '<small>' + UI.esc(phaseLabel(phase)) + '</small></div>' +
-        badge +
-        '</div>';
-    }).join('');
-
-    return '<p class="modal-lead">' + UI.esc(t('comingSoon.body', {
-      module: t('nav.' + moduleKey),
-      phase: targetPhase
-    })) + '</p>' +
-      '<h3 class="modal-section-title">' + UI.esc(t('comingSoon.roadmap')) + '</h3>' +
-      '<div class="roadmap">' + rows + '</div>';
-  }
-
-  function openComingSoon(moduleKey) {
+  function openAboutModal() {
+    var language = I18n.getLanguage() === 'km' ? t('lang.km') : t('lang.en');
     UI.modal({
-      title: t('comingSoon.title'),
-      kicker: t('nav.' + moduleKey),
-      body: roadmapBody(moduleKey),
+      title: t('about.title'),
+      kicker: 'RBMS',
       size: 'sm',
+      body:
+        '<div class="about-badge">' + Icons.svg('info', 18) + '<span>' +
+          UI.esc(t('about.title')) + '</span></div>' +
+        '<p class="modal-lead">' + UI.esc(t('about.body')) + '</p>' +
+        '<div class="detail-meta-grid about-meta">' +
+          '<div class="detail-item"><span>' + UI.esc(t('settings.version')) + '</span><strong>v' +
+            UI.esc(RRMS.Config.version) + '</strong></div>' +
+          '<div class="detail-item"><span>' + UI.esc(t('settings.dataSource')) + '</span><strong>' +
+            UI.esc(t('settings.dataSourceLocal')) + '</strong></div>' +
+          '<div class="detail-item"><span>' + UI.esc(t('nav.language')) + '</span><strong>' +
+            UI.esc(language) + '</strong></div>' +
+        '</div>' +
+        '<p class="modal-note">' + UI.esc(t('about.dataNote')) + '</p>',
       footer: '<button type="button" class="button button-primary" data-close-modal>' +
-        UI.esc(t('comingSoon.understood')) + '</button>'
+        UI.esc(t('common.close')) + '</button>',
+      onOpen: function (dialog) {
+        dialog.querySelector('[data-close-modal]').addEventListener('click', UI.closeModal);
+      }
     });
-    var close = document.querySelector('.modal-footer [data-close-modal]');
-    if (close) close.addEventListener('click', UI.closeModal);
-  }
-
-  function openDemoModal() {
-    var list = ['demo.list1', 'demo.list2', 'demo.list3', 'demo.list4'].map(function (key) {
-      return '<li><span class="check-icon">' + Icons.svg('check', 16) + '</span><span>' +
-        UI.esc(t(key)) + '</span></li>';
-    }).join('');
-
-    UI.modal({
-      title: t('demo.title'),
-      kicker: 'RRMS • ' + phaseLabel(RRMS.Config.phase),
-      body: '<div class="demo-modal-badge">' + Icons.svg('info', 18) + '<span>' +
-          UI.esc(t('topbar.demoPill')) + '</span></div>' +
-        '<p class="modal-lead">' + UI.esc(t('demo.body')) + '</p>' +
-        '<ul class="check-list">' + list + '</ul>' +
-        '<p class="modal-note">' + UI.esc(t('demo.note')) + '</p>',
-      footer: '<button type="button" class="button button-primary" data-close-modal>' +
-        UI.esc(t('comingSoon.understood')) + '</button>'
-    });
-    var close = document.querySelector('.modal-footer [data-close-modal]');
-    if (close) close.addEventListener('click', UI.closeModal);
   }
 
   function openMoreSheet() {
-    var moduleRows = ['locations', 'meterReadings', 'payments', 'reports', 'settings'].map(function (key) {
-      var icons = {
-        locations: 'building', meterReadings: 'gauge', payments: 'wallet',
-        reports: 'chart', settings: 'settings'
-      };
-      return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
-        '<span class="action-icon">' + Icons.svg(icons[key], 20) + '</span>' +
-        '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
-        '<small>' + UI.esc(phaseLabel(MODULE_PHASES[key])) + '</small></span>' +
-        '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
-        '</button>';
+    var groups = [
+      { label: 'nav.portfolio', keys: ['locations', 'tenancies'] },
+      { label: 'nav.billing', keys: ['meterReadings', 'payments'] },
+      { label: 'nav.finance', keys: ['reports'] },
+      { label: 'nav.administration', keys: ['settings'] }
+    ];
+    var moduleSections = groups.map(function (group) {
+      var rows = group.keys.map(function (key) {
+        return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
+          '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 20) + '</span>' +
+          '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
+          '<small>' + UI.esc(moduleSubtitle(key)) + '</small></span>' +
+          '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
+          '</button>';
+      }).join('');
+      return '<div class="sheet-section">' +
+        '<p class="sheet-label">' + UI.esc(t(group.label)) + '</p>' +
+        '<div class="action-list">' + rows + '</div>' +
+      '</div>';
     }).join('');
 
     var lang = I18n.getLanguage();
     var body =
-      '<div class="sheet-section">' +
-        '<p class="sheet-label">' + UI.esc(t('more.modules')) + '</p>' +
-        '<div class="action-list">' + moduleRows + '</div>' +
-      '</div>' +
+      moduleSections +
       '<div class="sheet-section">' +
         '<p class="sheet-label">' + UI.esc(t('more.preferences')) + '</p>' +
         '<div class="lang-segment lang-segment-wide" role="group" aria-label="' + UI.esc(t('nav.language')) + '">' +
@@ -123,7 +109,7 @@
         '<button type="button" class="action-row" data-more-about="true">' +
           '<span class="action-icon">' + Icons.svg('info', 20) + '</span>' +
           '<span class="action-copy"><strong>' + UI.esc(t('more.about')) + '</strong>' +
-          '<small>' + UI.esc(t('more.demoNote')) + '</small></span>' +
+          '<small>' + UI.esc(t('more.aboutHint')) + '</small></span>' +
           '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
         '</button>' +
         '<button type="button" class="action-row action-danger" data-more-signout="true">' +
@@ -132,8 +118,7 @@
           '<small>' + UI.esc(session && session.user ? session.user.email : '') + '</small></span>' +
           '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
         '</button>' +
-      '</div>' +
-      '<p class="sheet-note">' + UI.esc(t('more.demoNote')) + '</p>';
+      '</div>';
 
     var handle = UI.modal({
       title: t('more.title'),
@@ -149,7 +134,7 @@
         UI.closeModal();
         window.setTimeout(function () {
           if (RRMS.Manager) RRMS.Manager.navigate(key);
-          else openComingSoon(key);
+          else window.location.hash = '#/' + key;
         }, 180);
       });
     });
@@ -164,7 +149,7 @@
     if (about) {
       about.addEventListener('click', function () {
         UI.closeModal();
-        window.setTimeout(openDemoModal, 180);
+        window.setTimeout(openAboutModal, 180);
       });
     }
     var signout = handle.dialog.querySelector('[data-more-signout]');
@@ -187,7 +172,7 @@
       return '<button type="button" class="action-row" data-fab-action="' + action.module + '">' +
         '<span class="action-icon">' + Icons.svg(action.icon, 20) + '</span>' +
         '<span class="action-copy"><strong>' + UI.esc(t('fab.' + action.key)) + '</strong>' +
-        '<small>' + UI.esc(phaseLabel(MODULE_PHASES[action.module])) + '</small></span>' +
+        '<small>' + UI.esc(moduleSubtitle(action.module)) + '</small></span>' +
         '<span class="action-tail">' + Icons.svg('chevronRight', 18) + '</span>' +
         '</button>';
     }).join('') + '</div>';
@@ -205,7 +190,7 @@
         UI.closeModal();
         window.setTimeout(function () {
           if (RRMS.Manager) RRMS.Manager.openCreate(module);
-          else openComingSoon(module);
+          else window.location.hash = '#/' + module;
         }, 180);
       });
     });
@@ -256,15 +241,6 @@
     document.querySelectorAll('[data-user-avatar]').forEach(function (node) {
       node.textContent = avatar;
     });
-  }
-
-  function applyDemoVisibility() {
-    var isDemo = !!RRMS.Config.demoMode;
-    document.querySelectorAll('.demo-pill').forEach(function (node) {
-      node.classList.toggle('hidden', !isDemo);
-    });
-    var banner = document.getElementById('demoBanner');
-    if (banner) banner.classList.toggle('hidden', !isDemo);
   }
 
   async function signOut() {
@@ -519,11 +495,11 @@
           }
           return;
         }
-        if (RRMS.Manager && MODULE_PHASES[key]) {
+        if (RRMS.Manager) {
           RRMS.Manager.navigate(key);
           return;
         }
-        openComingSoon(key);
+        window.location.hash = '#/' + key;
       });
     });
 
@@ -535,11 +511,6 @@
 
     var avatar = document.getElementById('avatarButton');
     if (avatar) avatar.addEventListener('click', openMoreSheet);
-
-    ['demoAboutBtn', 'demoAboutLink'].forEach(function (id) {
-      var button = document.getElementById(id);
-      if (button) button.addEventListener('click', openDemoModal);
-    });
   }
 
   function initLanguage() {
@@ -590,7 +561,6 @@
 
     updateUserUi();
     updateLanguageUi();
-    applyDemoVisibility();
     initSidebar();
     bindNavigation();
     initLanguage();
@@ -599,7 +569,7 @@
     initPrint();
 
     document.querySelectorAll('[data-app-version]').forEach(function (node) {
-      node.textContent = t('mgmt.phase', { phase: RRMS.Config.phase }) + ' · v' + RRMS.Config.version;
+      node.textContent = 'v' + RRMS.Config.version;
     });
     document.addEventListener('rrms:data-change', function () {
       renderNotifications();
@@ -609,7 +579,12 @@
     document.body.classList.add('is-ready');
   }
 
-  RRMS.App = { start: start, openMoreSheet: openMoreSheet, openDemoModal: openDemoModal };
+  RRMS.App = {
+    start: start,
+    openMoreSheet: openMoreSheet,
+    openAboutModal: openAboutModal,
+    openDemoModal: openAboutModal
+  };
 
   document.addEventListener('DOMContentLoaded', function () {
     if (document.body.getAttribute('data-page') === 'dashboard') {

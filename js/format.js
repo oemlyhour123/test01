@@ -32,11 +32,35 @@
     }).format(value);
   }
 
+  function storeSettings() {
+    try {
+      return RRMS.Store && typeof RRMS.Store.getSettings === 'function'
+        ? RRMS.Store.getSettings()
+        : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function primaryCurrency() {
+    var settings = storeSettings();
+    return (settings && settings.currency) || Config.currency || 'USD';
+  }
+
+  function usdToKhr() {
+    var settings = storeSettings();
+    var rate = settings ? Number(settings.exchangeRateKhr) : 0;
+    return rate > 0 ? rate : Number(Config.usdToKhr) || 4100;
+  }
+
   function money(value, options) {
     var opts = options || {};
     var amount = Number(value) || 0;
-    if (opts.currency === 'KHR') {
-      return number(amount, 0) + ' ៛';
+    // Explicit currency means the value is already in that currency.
+    if (opts.currency === 'KHR') return number(amount, 0) + ' ៛';
+    if (opts.currency === 'USD') return '$' + number(amount, 2);
+    if (primaryCurrency() === 'KHR') {
+      return number(amount * usdToKhr(), 0) + ' ៛';
     }
     return '$' + number(amount, 2);
   }
@@ -54,8 +78,10 @@
 
   function compactMoney(value) {
     var amount = Number(value) || 0;
-    if (Math.abs(amount) >= 1000) {
-      return '$' + number(amount / 1000, 1) + 'K';
+    var khr = primaryCurrency() === 'KHR';
+    var converted = khr ? amount * usdToKhr() : amount;
+    if (Math.abs(converted) >= 1000) {
+      return (khr ? '៛' : '$') + number(converted / 1000, 1) + 'K';
     }
     return money(amount);
   }
@@ -98,10 +124,17 @@
     if (isNaN(d.getTime())) return '—';
     var day = d.getDate();
     var year = d.getFullYear();
+    var month = d.getMonth();
+    var settings = storeSettings();
+    var pattern = opts.dateFormat || (settings && settings.dateFormat) || 'DD MMMM YYYY';
+    var mm = String(month + 1).padStart(2, '0');
+    var dd = String(day).padStart(2, '0');
+    if (pattern === 'YYYY-MM-DD') return year + '-' + mm + '-' + dd;
+    if (pattern === 'DD/MM/YYYY') return dd + '/' + mm + '/' + year;
     if (lang() === 'en') {
-      return monthName(d.getMonth()) + ' ' + day + ', ' + year;
+      return monthName(month) + ' ' + day + ', ' + year;
     }
-    return day + ' ' + monthName(d.getMonth()) + ' ' + year;
+    return day + ' ' + monthName(month) + ' ' + year;
   }
 
   function shortDate(value) {

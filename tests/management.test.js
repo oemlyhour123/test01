@@ -245,13 +245,23 @@ check(!!testInvoice, 'Generated invoice appears in the list');
 near(testInvoice.total, 252, 'Invoice total is rent plus utilities');
 near(testInvoice.balance, 252, 'New invoice balance equals its total');
 near(testInvoice.paid, 0, 'New invoice has no payments');
-equal(testInvoice.displayStatus, 'unpaid', 'New invoice is unpaid');
+equal(testInvoice.displayStatus, 'draft', 'Generated invoice starts as a draft');
 equal(Store.getInvoiceDetails(testInvoice.id).items.length, 3, 'Invoice breakdown lists rent, electricity and water');
 
+failWith(Store.recordPayment({ invoiceId: testInvoice.id, amount: 50 }), 'invoiceDraft',
+  'Draft invoices cannot take payments');
 const updatedInvoice = Store.updateInvoice(testInvoice.id, { otherCharges: 8, discount: 2 });
-check(updatedInvoice.ok, 'Invoice can be updated');
+check(updatedInvoice.ok, 'Draft invoice can be updated');
 near(Store.getInvoice(testInvoice.id).total, 258, 'Charges and discounts recalculate the total');
 Store.updateInvoice(testInvoice.id, { otherCharges: 0, discount: 0 });
+
+const finalized = Store.finalizeInvoice(testInvoice.id);
+check(finalized.ok, 'Draft invoice can be finalized');
+equal(Store.getInvoice(testInvoice.id).status, 'finalized', 'Finalized status is stored');
+equal(Store.getInvoice(testInvoice.id).displayStatus, 'unpaid', 'Finalized invoice is unpaid');
+failWith(Store.finalizeInvoice(testInvoice.id), 'invoiceAlreadyFinalized', 'Finalizing twice fails');
+failWith(Store.updateInvoice(testInvoice.id, { otherCharges: 3 }), 'invoiceFinalized',
+  'Finalized invoices are immutable');
 
 /* --------------------------------------------------------------- payments */
 failWith(Store.recordPayment({ invoiceId: testInvoice.id, amount: 999 }), 'paymentTooLarge',
@@ -279,12 +289,18 @@ check(secondPayment.ok, 'Remaining balance can be paid');
 near(Store.getInvoice(testInvoice.id).balance, 0, 'Invoice is settled');
 equal(Store.getInvoice(testInvoice.id).displayStatus, 'paid', 'Invoice is fully paid');
 equal(Store.getPaymentsForInvoice(testInvoice.id).length, 2, 'Both payments are attached to the invoice');
-failWith(Store.deleteInvoice(testInvoice.id), 'invoiceHasPayments', 'Invoice with payments cannot be deleted');
+failWith(Store.deleteInvoice(testInvoice.id), 'invoiceFinalized', 'Finalized invoices cannot be hard-deleted');
 
-check(Store.deletePayment(secondPayment.record.id).ok, 'Second payment can be deleted');
-near(Store.getInvoice(testInvoice.id).balance, 152, 'Deleting a payment restores the balance');
-check(Store.deletePayment(firstPayment.record.id).ok, 'First payment can be deleted');
-near(Store.getInvoice(testInvoice.id).paid, 0, 'All payments removed');
+failWith(Store.voidPayment(secondPayment.record.id, ''), 'voidReasonRequired',
+  'Voiding a payment requires a reason');
+check(Store.voidPayment(secondPayment.record.id, 'Bank transfer reversed').ok, 'Second payment can be voided');
+near(Store.getInvoice(testInvoice.id).balance, 152, 'Voiding a payment restores the balance');
+equal(Store.getPaymentsForInvoice(testInvoice.id).filter((payment) => payment.status === 'completed').length, 1,
+  'Voided payment remains in the ledger but is no longer completed');
+check(Store.deletePayment(firstPayment.record.id).ok, 'Legacy delete action voids the first payment');
+near(Store.getInvoice(testInvoice.id).paid, 0, 'All payments voided');
+failWith(Store.deletePayment(firstPayment.record.id), 'paymentVoided', 'A payment cannot be voided twice');
+equal(Store.getPaymentsForInvoice(testInvoice.id).length, 2, 'Voiding never hard-deletes payment records');
 
 /* ----------------------------------------------------------------- guards */
 failWith(Store.deleteTenancy(testTenancy.id), 'tenancyHasInvoices', 'Tenancy with invoices cannot be deleted');
@@ -294,27 +310,26 @@ failWith(Store.deleteLocation('loc-1'), 'locationHasRooms', 'Location with rooms
 failWith(Store.deleteLocation(testLocation.id), 'locationHasRooms', 'Test location still owns a room');
 
 /* ------------------------------------------------------------ close-out */
-check(Store.deleteInvoice(testInvoice.id).ok, 'Invoice without payments can be deleted');
+failWith(Store.deleteInvoice(testInvoice.id), 'invoiceFinalized',
+  'Finalized invoices cannot be hard-deleted');
+check(Store.cancelInvoice(testInvoice.id, 'Test cleanup').ok, 'Invoice with only voided payments can be cancelled');
+equal(Store.getInvoice(testInvoice.id).voidReason, 'Test cleanup', 'Cancellation reason is stored');
+failWith(Store.deleteInvoice(testInvoice.id), 'invoiceHasPayments',
+  'Cancelled invoices keep their payment history and cannot be hard-deleted');
 const ended = Store.endTenancy(testTenancy.id, { endDate: current + '-15' });
 check(ended.ok, 'Tenancy can be ended');
 equal(Store.getTenancies().find((item) => item.id === testTenancy.id).status, 'ended', 'Tenancy status is ended');
 equal(Store.getRoom(testRoom.id).status, 'vacant', 'Room is released after move-out');
 equal(Store.tenancyForRoom(testRoom.id, current), null, 'Ended tenancy no longer occupies the room');
 failWith(Store.endTenancy(testTenancy.id), 'tenancyNotActive', 'Ending an ended tenancy fails');
-
-check(Store.deleteTenancy(testTenancy.id).ok, 'Tenancy without invoices can be deleted');
-check(!Store.getReadings().some((reading) => reading.roomId === testRoom.id && reading.period === current &&
-  reading.utility === 'electricity') || Store.deleteReading(
-  Store.getReadings().find((reading) => reading.roomId === testRoom.id && reading.utility === 'electricity').id
-).ok, 'Electricity reading can be deleted after the invoice is gone');
-const waterReading = Store.getReadings().find((reading) => reading.roomId === testRoom.id && reading.utility === 'water');
-if (waterReading) check(Store.deleteReading(waterReading.id).ok, 'Water reading can be deleted');
-check(Store.deleteRoom(testRoom.id).ok, 'Room can be deleted once history is gone');
-check(Store.deleteTenant(testTenant.id).ok, 'Tenant can be deleted once history is gone');
-check(Store.deleteLocation(testLocation.id).ok, 'Location can be deleted once it is empty');
-equal(Store.getLocationList().length, 2, 'Demo dataset is back to two locations');
+failWith(Store.deleteTenancy(testTenancy.id), 'tenancyHasInvoices',
+  'Cancelled invoices still preserve the tenancy history');
+failWith(Store.deleteRoom(testRoom.id), 'roomHasHistory', 'Invoice history still protects the room');
+failWith(Store.deleteLocation(testLocation.id), 'locationHasRooms', 'Test location still owns a room');
 
 /* ------------------------------------------------------------ persistence */
+Store.resetDemoData();
+check(Store.updateSettings({ companyNameEn: 'Persistence Test' }).ok, 'Persistence probe setting saved');
 check(Store.hasLocalChanges(), 'Demo edits are persisted locally');
 const snapshot = JSON.parse(localStorage.getItem(RRMS.Config.keys.demoData));
 equal(snapshot.seedDate, meta.seedDate, 'Snapshot is tied to the demo seed date');
@@ -465,6 +480,204 @@ equal(batchRes.result.created, 1, 'Batch generate creates invoice for unbilled r
 const batchInv = Store.getInvoiceList({ period: current, roomId: batchRoom.id })[0];
 // 120 rent + (40 * 0.25 = 10) + (10 * 0.5 = 5) = 135
 near(batchInv.total, 135, 'Batch generated invoice includes inline electricity and water charges');
+
+/* ----------------------------------------- tenancy edit overlap & room status */
+Store.resetDemoData();
+const activeTenancies = Store.getTenancies().filter((tenancy) => tenancy.status === 'active');
+const tenancyA = activeTenancies[0];
+const tenancyB = activeTenancies.find((tenancy) => tenancy.id !== tenancyA.id);
+const overlapEdit = Store.updateTenancy(tenancyA.id, {
+  roomId: tenancyB.roomId,
+  startDate: tenancyB.startDate,
+  endDate: null
+});
+failWith(overlapEdit, 'roomOccupied', 'Editing a tenancy into another active contract is rejected');
+equal(Store.getTenancies().find((tenancy) => tenancy.id === tenancyA.id).roomId, tenancyA.roomId,
+  'Rejected tenancy edit does not change the room');
+
+const overlapLocation = Store.createLocation({
+  nameKm: 'ផ្ទះសាកល្បង ត្រួតគ្នា', nameEn: 'Overlap Site'
+}).record;
+const overlapRoomA = Store.createRoom({ locationId: overlapLocation.id, number: 'OA-1', monthlyRent: 100 }).record;
+const overlapRoomB = Store.createRoom({ locationId: overlapLocation.id, number: 'OA-2', monthlyRent: 100 }).record;
+const overlapTenant = Store.createTenant({
+  nameKm: 'អ្នកជួល ត្រួតគ្នា', nameEn: 'Overlap Tenant', phone: '010111222'
+}).record;
+const overlapFirst = Store.assignTenant({
+  tenantId: overlapTenant.id, roomId: overlapRoomA.id, startDate: current + '-01'
+}).record;
+check(Store.endTenancy(overlapFirst.id, { endDate: current + '-10' }).ok, 'First overlap tenancy can end');
+const overlapSecond = Store.assignTenant({
+  tenantId: overlapTenant.id, roomId: overlapRoomB.id, startDate: current + '-11'
+}).record;
+failWith(Store.updateTenancy(overlapFirst.id, { status: 'active', endDate: null }), 'tenantOccupied',
+  'Editing a tenancy into the same tenant active contract is rejected');
+equal(Store.getRoom(overlapRoomA.id).status, 'vacant', 'Rejected edit keeps the old room vacant');
+
+const maintenanceRoom = Store.createRoom({
+  locationId: overlapLocation.id, number: 'OA-3', monthlyRent: 100, status: 'maintenance'
+}).record;
+const maintenanceTenant = Store.createTenant({
+  nameKm: 'អ្នកជួល ជួសជុល', nameEn: 'Maintenance Tenant', phone: '010222333'
+}).record;
+failWith(Store.assignTenant({
+  tenantId: maintenanceTenant.id, roomId: maintenanceRoom.id, startDate: current + '-01'
+}), 'roomUnavailable', 'Assigning a room under maintenance is rejected');
+Store.updateRoom(maintenanceRoom.id, { status: 'vacant' });
+const maintenanceTenancy = Store.assignTenant({
+  tenantId: maintenanceTenant.id, roomId: maintenanceRoom.id, startDate: current + '-01'
+}).record;
+check(!!maintenanceTenancy.id, 'Maintenance room can be assigned after being released');
+Store.endTenancy(maintenanceTenancy.id, { endDate: current + '-05' });
+equal(Store.getRoom(maintenanceRoom.id).status, 'vacant', 'Ended tenancy releases its own room');
+Store.updateRoom(maintenanceRoom.id, { status: 'reserved' });
+Store.endTenancy(overlapSecond.id, { endDate: current + '-20' });
+equal(Store.getRoom(maintenanceRoom.id).status, 'reserved',
+  'Ending a different tenancy does not overwrite a manual reserved status');
+equal(Store.getRoom(overlapRoomB.id).status, 'vacant', 'Ending a tenancy releases the room it occupied');
+
+/* ------------------------------------------------------ reading locks & cascade */
+const lockRoom = Store.createRoom({ locationId: overlapLocation.id, number: 'LK-1', monthlyRent: 100 }).record;
+const lockTenant = Store.createTenant({
+  nameKm: 'អ្នកជួល ម៉ែត្រ', nameEn: 'Lock Tenant', phone: '010333444'
+}).record;
+const lockTenancy = Store.assignTenant({
+  tenantId: lockTenant.id, roomId: lockRoom.id, startDate: prevPeriod + '-01'
+}).record;
+check(Store.saveReading({
+  roomId: lockRoom.id, utility: 'electricity', period: prevPeriod, current: 10
+}).ok, 'Prior electricity reading saved for lock test');
+check(Store.saveReading({
+  roomId: lockRoom.id, utility: 'water', period: prevPeriod, current: 5
+}).ok, 'Prior water reading saved for lock test');
+const lockInvoice = Store.createInvoice({
+  period: current,
+  tenancyId: lockTenancy.id,
+  roomId: lockRoom.id,
+  electricityCurrent: 20,
+  waterCurrent: 8
+}).record;
+check(Store.finalizeInvoice(lockInvoice.id).ok, 'Lock test invoice finalized');
+failWith(Store.saveReading({
+  roomId: lockRoom.id, utility: 'electricity', period: current, current: 25
+}), 'invoiceFinalized', 'Finalized invoice locks its meter reading');
+failWith(Store.saveReading({
+  roomId: lockRoom.id, utility: 'electricity', period: prevPeriod, current: 15
+}), 'readingLocked', 'Changing an earlier reading is blocked by a later finalized invoice');
+
+/* --------------------------------------------------------------- carry forward */
+const carryRoom = Store.createRoom({ locationId: overlapLocation.id, number: 'CF-1', monthlyRent: 100 }).record;
+const carryTenant = Store.createTenant({
+  nameKm: 'អ្នកជួល ផ្ទេរប្រាក់', nameEn: 'Carry Tenant', phone: '010555666'
+}).record;
+const carryTenancy = Store.assignTenant({
+  tenantId: carryTenant.id, roomId: carryRoom.id, startDate: prevPeriod + '-01'
+}).record;
+Store.saveReading({ roomId: carryRoom.id, utility: 'electricity', period: prevPeriod, current: 10 });
+Store.saveReading({ roomId: carryRoom.id, utility: 'water', period: prevPeriod, current: 5 });
+const sourceInvoice = Store.createInvoice({
+  period: prevPeriod,
+  tenancyId: carryTenancy.id,
+  roomId: carryRoom.id,
+  rent: 100,
+  electricityCurrent: 20,
+  waterCurrent: 8
+}).record;
+check(Store.finalizeInvoice(sourceInvoice.id).ok, 'Carry source invoice finalized');
+check(Store.recordPayment({ invoiceId: sourceInvoice.id, amount: 40, method: 'cash' }).ok,
+  'Source invoice takes a partial payment');
+const sourceBalance = Store.getInvoice(sourceInvoice.id).balance;
+check(sourceBalance > 0.005, 'Source invoice keeps an outstanding balance');
+const carryInvoice = Store.createInvoice({
+  period: current,
+  tenancyId: carryTenancy.id,
+  roomId: carryRoom.id,
+  rent: 100,
+  carryForward: true
+}).record;
+near(carryInvoice.previousBalance, sourceBalance, 'Carry-forward copies the outstanding balance');
+near(carryInvoice.total, roundTest(100 + sourceBalance), 'Carry-forward adds the balance to the new total');
+equal(Store.getInvoice(sourceInvoice.id).carriedForwardTo, carryInvoice.id,
+  'Source invoice records where the balance was carried');
+equal(Store.getInvoiceList({ period: prevPeriod, status: 'carried' })
+  .some((invoice) => invoice.id === sourceInvoice.id), true, 'Carried invoice has the carried display status');
+failWith(Store.recordPayment({ invoiceId: sourceInvoice.id, amount: 1 }), 'invoiceCarried',
+  'Carried invoices can no longer take payments');
+const carriedInvoiceCount = Store.getInvoices().filter((invoice) => invoice.carriedForwardTo).length;
+check(carriedInvoiceCount >= 1, 'Carry-forward marks source invoices for reporting');
+check(Store.updateInvoice(carryInvoice.id, { previousBalance: 0 }).ok,
+  'Draft carry invoice can clear its previous balance');
+equal(Store.getInvoice(sourceInvoice.id).carriedForwardTo, null,
+  'Clearing the previous balance releases the carried source');
+check(Store.deleteInvoice(carryInvoice.id).ok, 'Draft carry invoice can be deleted');
+const carryInvoice2 = Store.createInvoice({
+  period: current,
+  tenancyId: carryTenancy.id,
+  roomId: carryRoom.id,
+  rent: 100,
+  carryForward: true
+}).record;
+equal(Store.getInvoice(sourceInvoice.id).carriedForwardTo, carryInvoice2.id,
+  'Carry can be re-applied after deleting the draft');
+const carryPayment = Store.getPaymentsForInvoice(sourceInvoice.id)
+  .find((payment) => payment.status === 'completed');
+check(Store.voidPayment(carryPayment.id, 'Audit probe').ok, 'Carry test payment can be voided');
+check(Store.cancelInvoice(carryInvoice2.id, 'Carry test cancelled').ok, 'Carry receiving invoice can be cancelled');
+equal(Store.getInvoice(sourceInvoice.id).carriedForwardTo, null,
+  'Cancelling a carry invoice releases the source balance');
+
+function roundTest(value) { return Math.round((Number(value) + Number.EPSILON) * 100) / 100; }
+
+/* ----------------------------------------------------------- roles and audit */
+equal(Store.getRole(), 'admin', 'Node tests use the demo admin role');
+check(Store.can('invoices.manage'), 'Admin can manage invoices');
+equal(Store.getRoleMatrix().length, 4, 'Role matrix exposes four roles');
+const auditLog = Store.getAuditLog(100);
+check(auditLog.length > 0, 'Audit trail records changes');
+check(auditLog.every((entry) => !!entry.role && !!entry.at), 'Audit entries record role and time');
+check(auditLog.some((entry) => entry.action === 'invoice.finalize'), 'Audit trail includes invoice finalization');
+check(auditLog.some((entry) => entry.action === 'payment.void'), 'Audit trail includes payment voids');
+
+/* ------------------------------------------------- import validation & backup */
+Store.resetDemoData();
+const exportText = Store.exportData();
+const importPreview = Store.previewImport(exportText);
+check(importPreview.ok, 'Exported data passes import preview');
+equal(importPreview.counts.rooms, Store.getRooms().length, 'Import preview counts rooms');
+equal(importPreview.counts.invoices, Store.getInvoices().length, 'Import preview counts invoices');
+check(!Store.previewImport('not json').ok, 'Import preview rejects invalid JSON');
+const brokenBundle = JSON.parse(exportText);
+brokenBundle.data.rooms[0].locationId = 'loc-missing';
+const brokenPreview = Store.previewImport(JSON.stringify(brokenBundle));
+check(!brokenPreview.ok && brokenPreview.errors.some((message) => message.indexOf('missing location') !== -1),
+  'Import preview reports broken references');
+const locationsBeforeImport = Store.getLocations().length;
+check(Store.importData(exportText).ok, 'Validated export can be imported');
+check(Store.hasBackup(), 'Import writes a restore backup');
+Store.createLocation({ nameKm: 'ផ្ទះសាកល្បង បម្រុង', nameEn: 'Backup Probe' });
+equal(Store.getLocations().length, locationsBeforeImport + 1, 'Probe location created after import');
+check(Store.restoreBackup().ok, 'Backup can be restored');
+equal(Store.getLocations().length, locationsBeforeImport, 'Restore returns to the imported dataset');
+
+/* ------------------------------------------------------------ settings guards */
+const settingsSnapshot = Object.assign({}, Store.getSettings());
+failWith(Store.updateSettings({ currency: 'EUR' }), 'settingsCurrency', 'Invalid currency is rejected');
+failWith(Store.updateSettings({ dateFormat: 'MM-DD-YY' }), 'settingsDateFormat', 'Invalid date format is rejected');
+failWith(Store.updateSettings({ invoiceDueDay: 31 }), 'settingsDueDay', 'Invalid due day is rejected');
+failWith(Store.updateSettings({ exchangeRateKhr: 0 }), 'settingsExchangeRate', 'Zero exchange rate is rejected');
+failWith(Store.updateSettings({ defaultLanguage: 'fr' }), 'settingsLanguage', 'Invalid default language is rejected');
+check(Store.updateSettings({ invoiceDueDay: 12 }).ok, 'Valid due day is accepted');
+equal(Store.getDueDate(current), F.addMonths(current, 1) + '-12', 'Due date uses the configured due day');
+check(Store.updateSettings({ currency: 'KHR' }).ok, 'Primary currency can switch to KHR');
+check(F.money(1).indexOf('៛') !== -1, 'Money formatting follows the primary currency');
+check(Store.updateSettings({ currency: settingsSnapshot.currency }).ok, 'Primary currency restored');
+check(Store.updateSettings({ dateFormat: 'YYYY-MM-DD' }).ok, 'Date format can switch to ISO');
+equal(F.date('2026-11-10'), '2026-11-10', 'Date formatting follows the configured pattern');
+check(Store.updateSettings({
+  dateFormat: settingsSnapshot.dateFormat,
+  invoiceDueDay: settingsSnapshot.invoiceDueDay,
+  exchangeRateKhr: settingsSnapshot.exchangeRateKhr
+}).ok, 'Settings restored after validation checks');
 
 Store.resetDemoData();
 console.log('Management tests passed: ' + checks + ' assertions.');

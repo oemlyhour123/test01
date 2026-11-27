@@ -10,8 +10,9 @@
     "serve": "node scripts/serve.js 8765",
     "test": "node tests/store.test.js",
     "test:phases": "node tests/management.test.js",
+    "test:foundation": "node tests/foundation.test.js",
     "test:db": "node tests/database/schema.test.js && node tests/database/demo.test.js",
-    "test:all": "npm test && npm run test:phases && npm run test:db"
+    "test:all": "npm test && npm run test:phases && npm run test:foundation && npm run test:db"
   },
   "keywords": [
     "rental-management",

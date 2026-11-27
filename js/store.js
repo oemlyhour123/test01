@@ -36,6 +36,79 @@
 
   function fail(code, params) { return { ok: false, code: code, params: params || null }; }
 
+  /* Phase 7: a small role matrix and append-only audit trail. The Store is the
+     single seam for both the demo adapter and a future server adapter, so the
+     checks live here rather than only in the UI. Demo sessions default to
+     admin when Auth is not loaded (for example in the Node contract tests). */
+  var DATE_FORMATS = ['DD MMMM YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY'];
+  var CURRENCIES = ['USD', 'KHR'];
+
+  var ROLES = {
+    admin: ['*'],
+    manager: [
+      'locations.manage', 'rooms.manage', 'tenants.manage', 'tenancies.manage',
+      'readings.manage', 'invoices.manage', 'payments.manage', 'audit.view'
+    ],
+    accountant: ['readings.manage', 'invoices.manage', 'payments.manage', 'audit.view'],
+    viewer: []
+  };
+
+  function currentRole() {
+    try {
+      if (RRMS.Auth && typeof RRMS.Auth.getSession === 'function') {
+        var session = RRMS.Auth.getSession();
+        if (session && session.user && session.user.role) return session.user.role;
+      }
+    } catch (err) { /* fall through to the demo admin role */ }
+    return 'admin';
+  }
+
+  function can(permission) {
+    var granted = ROLES[currentRole()] || [];
+    return granted.indexOf('*') !== -1 || granted.indexOf(permission) !== -1;
+  }
+
+  function requirePermission(permission) {
+    return can(permission) ? null : fail('permissionDenied', { permission: permission });
+  }
+
+  function auditTrail() {
+    var current = load();
+    if (!Array.isArray(current.audit)) current.audit = [];
+    return current.audit;
+  }
+
+  function audit(action, entity, entityId, details) {
+    var entry = {
+      id: nextNumberId('audit-', auditTrail(), 4),
+      action: action,
+      entity: entity || null,
+      entityId: entityId || null,
+      role: currentRole(),
+      at: nowIso(),
+      details: details || null
+    };
+    auditTrail().unshift(entry);
+    // Keep the browser demo log bounded; a server adapter would paginate.
+    if (auditTrail().length > 500) auditTrail().length = 500;
+    return entry;
+  }
+
+  function getAuditLog(limit) {
+    var max = typeof limit === 'number' && limit > 0 ? limit : 100;
+    return auditTrail().slice(0, max);
+  }
+
+  function invoiceDueDay() {
+    var day = parseInt(getSettings().invoiceDueDay, 10);
+    if (!isFinite(day)) day = Config.invoiceDueDay || 5;
+    return Math.min(Math.max(day, 1), 28);
+  }
+
+  function dueDateForPeriod(period) {
+    return F.addMonths(period, 1) + '-' + pad2(invoiceDueDay());
+  }
+
   function isDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
     return !isNaN(new Date(value + 'T00:00:00').getTime());
@@ -127,7 +200,8 @@
           readings: data.readings,
           invoices: data.invoices,
           payments: data.payments,
-          settings: data.settings
+          settings: data.settings,
+          audit: data.audit || []
         }
       }));
       return true;
@@ -155,6 +229,7 @@
     ['locations', 'rooms', 'tenants', 'tenancies', 'meters', 'readings', 'invoices', 'payments'].forEach(function (key) {
       if (Array.isArray(payload.data[key])) target[key] = payload.data[key];
     });
+    if (Array.isArray(payload.data.audit)) target.audit = payload.data.audit;
     if (payload.data.settings && typeof payload.data.settings === 'object') {
       Object.assign(target.settings, payload.data.settings);
     }
@@ -259,6 +334,7 @@
       }
     }
     applyOverrides(data);
+    if (!Array.isArray(data.audit)) data.audit = [];
     rebuildIndexes();
     return data;
   }
@@ -333,7 +409,8 @@
   }
 
   function isCollectable(invoice) {
-    return invoice.status !== 'cancelled' && invoice.status !== 'draft';
+    return invoice.status !== 'cancelled' && invoice.status !== 'draft' &&
+      !invoice.carriedForwardTo;
   }
 
   function balanceAsOf(invoice, asOfDate) {
@@ -344,6 +421,7 @@
   function displayStatus(invoice) {
     if (invoice.status === 'cancelled') return 'cancelled';
     if (invoice.status === 'draft') return 'draft';
+    if (invoice.carriedForwardTo && invoice.balance > 0.005) return 'carried';
     if (invoice.balance <= 0.005) return 'paid';
     if (invoice.dueDate < todayIso()) return 'overdue';
     if (invoice.paid > 0.005) return 'partial';
@@ -384,13 +462,13 @@
         type: 'electricity',
         labelKey: 'item.electricity',
         amount: invoice.electricity.amount,
-        meta: invoice.electricity.previous + ' → ' + invoice.electricity.current + ' kWh × $' + invoice.electricity.rate.toFixed(2)
+        meta: invoice.electricity.previous + ' → ' + invoice.electricity.current + ' kWh × ' + F.money(invoice.electricity.rate)
       },
       {
         type: 'water',
         labelKey: 'item.water',
         amount: invoice.water.amount,
-        meta: invoice.water.previous + ' → ' + invoice.water.current + ' m³ × $' + invoice.water.rate.toFixed(2)
+        meta: invoice.water.previous + ' → ' + invoice.water.current + ' m³ × ' + F.money(invoice.water.rate)
       }
     ];
     if (invoice.otherCharges) items.push({ type: 'other', labelKey: 'item.other', amount: invoice.otherCharges });
@@ -957,6 +1035,8 @@
 
   /* ------------------------------------------------------ management CRUD */
   function createLocation(input) {
+    var denied = requirePermission('locations.manage');
+    if (denied) return denied;
     var source = input || {};
     var nameKm = trim(source.nameKm) || trim(source.nameEn);
     if (!nameKm) return fail('nameRequired');
@@ -980,6 +1060,7 @@
       updatedAt: ts
     };
     load().locations.push(record);
+    audit('location.create', 'location', record.id, { name: record.nameEn });
     touchScope('locations', ts);
     persist();
     notifyChange('location:create', { id: record.id });
@@ -987,6 +1068,8 @@
   }
 
   function updateLocation(id, patch) {
+    var denied = requirePermission('locations.manage');
+    if (denied) return denied;
     var location = getLocation(id);
     if (!location) return fail('notFound');
     var source = patch || {};
@@ -1001,6 +1084,7 @@
     });
     var ts = nowIso();
     location.updatedAt = ts;
+    audit('location.update', 'location', id, { status: location.status });
     touchScope('locations', ts);
     persist();
     notifyChange('location:update', { id: id });
@@ -1008,6 +1092,8 @@
   }
 
   function deleteLocation(id) {
+    var denied = requirePermission('locations.manage');
+    if (denied) return denied;
     var location = getLocation(id);
     if (!location) return fail('notFound');
     var rooms = load().rooms.filter(function (room) { return room.locationId === id; });
@@ -1016,7 +1102,9 @@
       load().invoices.some(function (invoice) { return invoice.locationId === id; });
     if (history) return fail('locationHasHistory');
     load().locations = load().locations.filter(function (item) { return item.id !== id; });
-    touchScope('locations');
+    var ts = nowIso();
+    audit('location.delete', 'location', id, { name: location.nameEn });
+    touchScope('locations', ts);
     persist();
     notifyChange('location:delete', { id: id });
     return ok(true);
@@ -1046,6 +1134,8 @@
   }
 
   function createRoom(input) {
+    var denied = requirePermission('rooms.manage');
+    if (denied) return denied;
     var source = input || {};
     var location = getLocation(source.locationId);
     if (!location) return fail('locationRequired');
@@ -1084,6 +1174,7 @@
     };
     load().rooms.push(room);
     createMetersForRoom(room, ts);
+    audit('room.create', 'room', room.id, { number: room.number, locationId: room.locationId });
     touchScope(['rooms', 'meters'], ts);
     persist();
     notifyChange('room:create', { id: room.id });
@@ -1091,6 +1182,8 @@
   }
 
   function updateRoom(id, patch) {
+    var denied = requirePermission('rooms.manage');
+    if (denied) return denied;
     var room = getRoom(id);
     if (!room) return fail('notFound');
     var source = patch || {};
@@ -1134,6 +1227,7 @@
     if (source.notes !== undefined) room.notes = trim(source.notes);
     var ts = nowIso();
     room.updatedAt = ts;
+    audit('room.update', 'room', id, { number: room.number, status: room.status });
     touchScope('rooms', ts);
     persist();
     notifyChange('room:update', { id: id });
@@ -1141,6 +1235,8 @@
   }
 
   function deleteRoom(id) {
+    var denied = requirePermission('rooms.manage');
+    if (denied) return denied;
     var room = getRoom(id);
     if (!room) return fail('notFound');
     var history = load().tenancies.some(function (tenancy) { return tenancy.roomId === id; }) ||
@@ -1149,13 +1245,17 @@
     if (history) return fail('roomHasHistory');
     load().rooms = load().rooms.filter(function (item) { return item.id !== id; });
     load().meters = load().meters.filter(function (meter) { return meter.roomId !== id; });
-    touchScope(['rooms', 'meters']);
+    var ts = nowIso();
+    audit('room.delete', 'room', id, { number: room.number });
+    touchScope(['rooms', 'meters'], ts);
     persist();
     notifyChange('room:delete', { id: id });
     return ok(true);
   }
 
   function createTenant(input) {
+    var denied = requirePermission('tenants.manage');
+    if (denied) return denied;
     var source = input || {};
     var nameKm = trim(source.nameKm) || trim(source.nameEn);
     if (!nameKm) return fail('nameRequired');
@@ -1178,6 +1278,7 @@
       updatedAt: ts
     };
     load().tenants.push(tenant);
+    audit('tenant.create', 'tenant', tenant.id, { name: tenant.nameEn });
     touchScope('tenants', ts);
     persist();
     notifyChange('tenant:create', { id: tenant.id });
@@ -1185,6 +1286,8 @@
   }
 
   function updateTenant(id, patch) {
+    var denied = requirePermission('tenants.manage');
+    if (denied) return denied;
     var tenant = getTenant(id);
     if (!tenant) return fail('notFound');
     var source = patch || {};
@@ -1197,6 +1300,7 @@
     if (source.status !== undefined) tenant.status = source.status === 'inactive' ? 'inactive' : 'active';
     var ts = nowIso();
     tenant.updatedAt = ts;
+    audit('tenant.update', 'tenant', id, { status: tenant.status });
     touchScope('tenants', ts);
     persist();
     notifyChange('tenant:update', { id: id });
@@ -1204,41 +1308,91 @@
   }
 
   function deleteTenant(id) {
+    var denied = requirePermission('tenants.manage');
+    if (denied) return denied;
     var tenant = getTenant(id);
     if (!tenant) return fail('notFound');
     var history = load().tenancies.some(function (tenancy) { return tenancy.tenantId === id; }) ||
       load().invoices.some(function (invoice) { return invoice.tenantId === id; });
     if (history) return fail('tenantHasHistory');
     load().tenants = load().tenants.filter(function (item) { return item.id !== id; });
-    touchScope('tenants');
+    var ts = nowIso();
+    audit('tenant.delete', 'tenant', id, { name: tenant.nameEn });
+    touchScope('tenants', ts);
     persist();
     notifyChange('tenant:delete', { id: id });
     return ok(true);
   }
 
+  function syncRoomStatus(roomId, ts) {
+    var room = getRoom(roomId);
+    if (!room) return null;
+    var occupied = load().tenancies.some(function (item) {
+      return item.roomId === roomId && item.status === 'active' &&
+        (!item.endDate || item.endDate >= todayIso());
+    });
+    if (occupied) {
+      if (room.status !== 'occupied') {
+        room.status = 'occupied';
+        room.updatedAt = ts;
+      }
+    } else if (room.status === 'occupied') {
+      // Only release a room that is occupied by a tenancy. A manual
+      // reserved / maintenance / inactive status is left untouched.
+      room.status = 'vacant';
+      room.updatedAt = ts;
+    }
+    return room;
+  }
+
+  function validateTenancyPeriod(opts) {
+    var source = opts || {};
+    var room = getRoom(source.roomId);
+    if (!room) return fail('roomRequired');
+    var startDate = source.startDate;
+    var endDate = source.endDate || null;
+    if (!isDate(startDate)) return fail('dateRequired');
+    if (endDate && !isDate(endDate)) return fail('dateRequired');
+    if (endDate && endDate < startDate) return fail('dateOrder');
+    if (source.requireAvailable &&
+        (room.status === 'maintenance' || room.status === 'inactive')) {
+      return fail('roomUnavailable', { number: room.number });
+    }
+
+    var roomOverlap = load().tenancies.some(function (tenancy) {
+      return tenancy.id !== source.exceptId && tenancy.roomId === room.id &&
+        tenancy.status === 'active' &&
+        rangesOverlap(tenancy.startDate, tenancy.endDate, startDate, endDate);
+    });
+    if (roomOverlap) return fail('roomOccupied');
+
+    var tenantOverlap = load().tenancies.some(function (tenancy) {
+      return tenancy.id !== source.exceptId && tenancy.tenantId === source.tenantId &&
+        tenancy.status === 'active' &&
+        rangesOverlap(tenancy.startDate, tenancy.endDate, startDate, endDate);
+    });
+    if (tenantOverlap) return fail('tenantOccupied');
+
+    return { ok: true, room: room };
+  }
+
   function assignTenant(input) {
+    var denied = requirePermission('tenancies.manage');
+    if (denied) return denied;
     var source = input || {};
     var tenant = getTenant(source.tenantId);
     if (!tenant) return fail('tenantRequired');
-    var room = getRoom(source.roomId);
-    if (!room) return fail('roomRequired');
     var startDate = source.startDate || todayIso();
-    if (!isDate(startDate)) return fail('dateRequired');
     var endDate = source.endDate ? source.endDate : null;
-    if (endDate && !isDate(endDate)) return fail('dateRequired');
-    if (endDate && endDate < startDate) return fail('dateOrder');
-
-    var overlapping = load().tenancies.some(function (tenancy) {
-      return tenancy.roomId === room.id && tenancy.status === 'active' &&
-        rangesOverlap(tenancy.startDate, tenancy.endDate, startDate, endDate);
+    var validated = validateTenancyPeriod({
+      roomId: source.roomId,
+      tenantId: tenant.id,
+      startDate: startDate,
+      endDate: endDate,
+      requireAvailable: true
     });
-    if (overlapping) return fail('roomOccupied');
-
-    var tenantBusy = load().tenancies.some(function (tenancy) {
-      return tenancy.tenantId === tenant.id && tenancy.status === 'active' &&
-        rangesOverlap(tenancy.startDate, tenancy.endDate, startDate, endDate);
-    });
-    if (tenantBusy) return fail('tenantOccupied');
+    if (!validated.ok) return validated;
+    var room = validated.room;
 
     var rent = num(source.monthlyRent, room.monthlyRent);
     if (rent < 0) return fail('rentInvalid');
@@ -1264,6 +1418,7 @@
     room.updatedAt = ts;
     tenant.status = 'active';
     tenant.updatedAt = ts;
+    audit('tenancy.assign', 'tenancy', tenancy.id, { roomId: room.id, tenantId: tenant.id });
     touchScope(['tenancies', 'rooms', 'tenants'], ts);
     persist();
     notifyChange('tenancy:assign', { id: tenancy.id, roomId: room.id, tenantId: tenant.id });
@@ -1271,27 +1426,64 @@
   }
 
   function updateTenancy(id, patch) {
+    var denied = requirePermission('tenancies.manage');
+    if (denied) return denied;
     var tenancy = load().tenancies.find(function (item) { return item.id === id; });
     if (!tenancy) return fail('notFound');
     var source = patch || {};
-    if (source.endDate !== undefined) {
-      if (source.endDate && !isDate(source.endDate)) return fail('dateRequired');
-      if (source.endDate && source.endDate < tenancy.startDate) return fail('dateOrder');
-      tenancy.endDate = source.endDate || null;
+    var roomId = source.roomId !== undefined ? source.roomId : tenancy.roomId;
+    var startDate = source.startDate !== undefined ? source.startDate : tenancy.startDate;
+    var endDate = source.endDate !== undefined ? (source.endDate || null) : tenancy.endDate;
+    var status = source.status !== undefined ? source.status : tenancy.status;
+    if (['active', 'ended', 'cancelled'].indexOf(status) === -1) status = tenancy.status;
+    var rent = source.monthlyRent !== undefined
+      ? num(source.monthlyRent, tenancy.monthlyRent)
+      : tenancy.monthlyRent;
+    if (!isFinite(rent) || rent < 0) return fail('rentInvalid');
+
+    if (status === 'active') {
+      // Re-validate whenever dates or room change, so an edited contract can
+      // never overlap another active contract for the room or the tenant.
+      var validated = validateTenancyPeriod({
+        roomId: roomId,
+        tenantId: tenancy.tenantId,
+        startDate: startDate,
+        endDate: endDate,
+        exceptId: id,
+        requireAvailable: roomId !== tenancy.roomId
+      });
+      if (!validated.ok) return validated;
+    } else {
+      if (!isDate(startDate)) return fail('dateRequired');
+      if (endDate && !isDate(endDate)) return fail('dateRequired');
+      if (endDate && endDate < startDate) return fail('dateOrder');
     }
-    if (source.monthlyRent !== undefined) {
-      var rent = num(source.monthlyRent, tenancy.monthlyRent);
-      if (rent < 0) return fail('rentInvalid');
-      tenancy.monthlyRent = rent;
+
+    var previousRoomId = tenancy.roomId;
+    tenancy.startDate = startDate;
+    tenancy.endDate = endDate;
+    tenancy.status = status;
+    tenancy.monthlyRent = rent;
+    if (source.roomId !== undefined) {
+      var nextRoom = getRoom(source.roomId);
+      if (!nextRoom) return fail('roomRequired');
+      tenancy.roomId = nextRoom.id;
+      tenancy.locationId = nextRoom.locationId;
     }
     if (source.depositAmount !== undefined) tenancy.depositAmount = Math.max(num(source.depositAmount, 0), 0);
     if (source.depositPaid !== undefined) tenancy.depositPaid = Math.max(num(source.depositPaid, 0), 0);
     if (source.notes !== undefined) tenancy.notes = trim(source.notes);
-    if (source.status === 'active' || source.status === 'ended' || source.status === 'cancelled') {
-      tenancy.status = source.status;
-    }
+
     var ts = nowIso();
     tenancy.updatedAt = ts;
+    if (previousRoomId !== tenancy.roomId) syncRoomStatus(previousRoomId, ts);
+    syncRoomStatus(tenancy.roomId, ts);
+    audit('tenancy.update', 'tenancy', id, {
+      roomId: tenancy.roomId,
+      startDate: startDate,
+      endDate: endDate,
+      status: status
+    });
     touchScope(['tenancies', 'rooms'], ts);
     persist();
     notifyChange('tenancy:update', { id: id, roomId: tenancy.roomId });
@@ -1299,6 +1491,8 @@
   }
 
   function endTenancy(id, input) {
+    var denied = requirePermission('tenancies.manage');
+    if (denied) return denied;
     var tenancy = load().tenancies.find(function (item) { return item.id === id; });
     if (!tenancy) return fail('notFound');
     if (tenancy.status !== 'active') return fail('tenancyNotActive');
@@ -1312,14 +1506,8 @@
     tenancy.status = 'ended';
     if (source.notes !== undefined) tenancy.notes = trim(source.notes);
     tenancy.updatedAt = ts;
-    var room = getRoom(tenancy.roomId);
-    if (room) {
-      var other = load().tenancies.some(function (item) {
-        return item.id !== id && item.roomId === room.id && item.status === 'active';
-      });
-      room.status = other ? 'occupied' : 'vacant';
-      room.updatedAt = ts;
-    }
+    syncRoomStatus(tenancy.roomId, ts);
+    audit('tenancy.end', 'tenancy', id, { endDate: endDate });
     touchScope(['tenancies', 'rooms'], ts);
     persist();
     notifyChange('tenancy:end', { id: id, roomId: tenancy.roomId });
@@ -1327,24 +1515,78 @@
   }
 
   function deleteTenancy(id) {
+    var denied = requirePermission('tenancies.manage');
+    if (denied) return denied;
     var tenancy = load().tenancies.find(function (item) { return item.id === id; });
     if (!tenancy) return fail('notFound');
     var hasInvoices = load().invoices.some(function (invoice) { return invoice.tenancyId === id; });
     if (hasInvoices) return fail('tenancyHasInvoices');
     load().tenancies = load().tenancies.filter(function (item) { return item.id !== id; });
     var ts = nowIso();
-    var room = getRoom(tenancy.roomId);
-    if (room) {
-      var other = load().tenancies.some(function (item) {
-        return item.roomId === room.id && item.status === 'active';
-      });
-      room.status = other ? 'occupied' : 'vacant';
-      room.updatedAt = ts;
-    }
+    syncRoomStatus(tenancy.roomId, ts);
+    audit('tenancy.delete', 'tenancy', id, { roomId: tenancy.roomId });
     touchScope(['tenancies', 'rooms'], ts);
     persist();
     notifyChange('tenancy:delete', { id: id, roomId: tenancy.roomId });
     return ok(true);
+  }
+
+  function invoiceForRoomPeriodAny(roomId, period) {
+    return load().invoices.find(function (invoice) {
+      return invoice.roomId === roomId && invoice.billingPeriod === period &&
+        invoice.status !== 'cancelled';
+    }) || null;
+  }
+
+  function lockedInvoiceForReading(roomId, period) {
+    var invoice = invoiceForRoomPeriodAny(roomId, period);
+    if (!invoice) return null;
+    if (invoice.status === 'finalized' || num(invoice.paid) > 0.005) return invoice;
+    return null;
+  }
+
+  function cascadeLaterReadings(roomId, utility, period, ts) {
+    var current = load().readings.find(function (reading) {
+      return reading.roomId === roomId && reading.utility === utility && reading.period === period;
+    });
+    var previous;
+    if (current) {
+      previous = num(current.current);
+    } else {
+      // The edited reading was deleted: continue the chain from the closest
+      // earlier reading that still exists (or zero for the first reading).
+      var earlier = load().readings.filter(function (reading) {
+        return reading.roomId === roomId && reading.utility === utility && reading.period < period;
+      }).sort(function (a, b) { return a.period < b.period ? -1 : 1; });
+      previous = earlier.length ? num(earlier[earlier.length - 1].current) : 0;
+    }
+    var changed = [];
+    load().readings.filter(function (reading) {
+      return reading.roomId === roomId && reading.utility === utility && reading.period > period;
+    }).sort(function (a, b) { return a.period < b.period ? -1 : 1; }).forEach(function (reading) {
+      var invoice = invoiceForRoomPeriodAny(roomId, reading.period);
+      if (invoice && invoice.status !== 'draft') return;
+      if (num(reading.current) < previous) return;
+      var consumption = round2(num(reading.current) - previous);
+      reading.previous = previous;
+      reading.consumption = consumption;
+      reading.amount = round2(consumption * num(reading.rate));
+      reading.updatedAt = ts;
+      if (invoice) {
+        invoice[utility] = {
+          previous: reading.previous,
+          current: reading.current,
+          consumption: consumption,
+          rate: num(reading.rate),
+          amount: reading.amount
+        };
+        recalcInvoice(invoice);
+        invoice.updatedAt = ts;
+      }
+      changed.push(reading);
+      previous = num(reading.current);
+    });
+    return changed;
   }
 
   function prepareReadingUpsert(input) {
@@ -1355,6 +1597,14 @@
     var period = source.period || getMeta().currentPeriod;
     if (!/^\d{4}-\d{2}$/.test(String(period))) return fail('invalidPeriod');
     var location = getLocation(room.locationId);
+    var locked = lockedInvoiceForReading(room.id, period);
+    if (locked) return fail('invoiceFinalized', { number: locked.invoiceNumber });
+    var laterLocked = load().readings.filter(function (reading) {
+      return reading.roomId === room.id && reading.utility === utility && reading.period > period;
+    }).some(function (reading) {
+      return !!lockedInvoiceForReading(room.id, reading.period);
+    });
+    if (laterLocked) return fail('readingLocked');
     var existing = load().readings.find(function (reading) {
       return reading.roomId === room.id && reading.utility === utility && reading.period === period;
     }) || null;
@@ -1370,6 +1620,10 @@
     var previous = prior ? num(prior.current) : (existing ? num(existing.previous) : 0);
     var consumption = round2(current - previous);
     if (consumption < 0) return fail('readingNegative');
+    var nextReading = load().readings.filter(function (reading) {
+      return reading.roomId === room.id && reading.utility === utility && reading.period > period;
+    }).sort(function (a, b) { return a.period < b.period ? -1 : 1; })[0];
+    if (nextReading && num(nextReading.current) < current) return fail('readingSequence');
     var defaultRate = location
       ? (utility === 'electricity' ? location.electricityRate : location.waterRate)
       : (utility === 'electricity' ? getSettings().defaultElectricityRate : getSettings().defaultWaterRate);
@@ -1433,26 +1687,52 @@
         invoiceSynced = true;
       }
     }
-    return { reading: reading, invoiceSynced: invoiceSynced };
+    var cascaded = cascadeLaterReadings(prep.room.id, prep.utility, prep.period, stamp);
+    return { reading: reading, invoiceSynced: invoiceSynced, cascaded: cascaded };
   }
 
   function saveReading(input) {
+    var denied = requirePermission('readings.manage');
+    if (denied) return denied;
     var prep = prepareReadingUpsert(input);
     if (!prep.ok) return prep;
     var ts = nowIso();
     var committed = commitPreparedReading(prep, ts, false);
-    touchScope(committed.invoiceSynced ? ['meters', 'invoices'] : 'meters', ts);
+    touchScope(committed.invoiceSynced || committed.cascaded.length ? ['meters', 'invoices'] : 'meters', ts);
+    audit('reading.save', 'reading', committed.reading.id, {
+      roomId: prep.room.id,
+      period: prep.period,
+      utility: prep.utility,
+      current: prep.current
+    });
     persist();
     notifyChange('reading:save', { id: committed.reading.id, roomId: prep.room.id, period: prep.period });
     return ok(committed.reading);
   }
 
   function deleteReading(id) {
+    var denied = requirePermission('readings.manage');
+    if (denied) return denied;
     var reading = load().readings.find(function (item) { return item.id === id; });
     if (!reading) return fail('notFound');
     if (invoiceForRoomPeriod(reading.roomId, reading.period)) return fail('readingHasInvoice');
+    if (lockedInvoiceForReading(reading.roomId, reading.period)) return fail('invoiceFinalized');
+    var laterLocked = load().readings.filter(function (item) {
+      return item.roomId === reading.roomId && item.utility === reading.utility &&
+        item.period > reading.period;
+    }).some(function (item) {
+      return !!lockedInvoiceForReading(item.roomId, item.period);
+    });
+    if (laterLocked) return fail('readingLocked');
     load().readings = load().readings.filter(function (item) { return item.id !== id; });
-    touchScope('meters');
+    var ts = nowIso();
+    audit('reading.delete', 'reading', id, {
+      roomId: reading.roomId,
+      period: reading.period,
+      utility: reading.utility
+    });
+    cascadeLaterReadings(reading.roomId, reading.utility, reading.period, ts);
+    touchScope('meters', ts);
     persist();
     notifyChange('reading:delete', { id: id, roomId: reading.roomId, period: reading.period });
     return ok(true);
@@ -1468,7 +1748,20 @@
     } : { previous: 0, current: 0, consumption: 0, rate: 0, amount: 0 };
   }
 
+  function outstandingBefore(tenantId, period) {
+    var sources = load().invoices.filter(function (invoice) {
+      return invoice.tenantId === tenantId && invoice.billingPeriod < period &&
+        isCollectable(invoice) && invoice.balance > 0.005;
+    });
+    return {
+      amount: round2(sum(sources, function (invoice) { return invoice.balance; })),
+      sources: sources
+    };
+  }
+
   function createInvoice(input) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
     var source = input || {};
     var period = source.period || getMeta().currentPeriod;
     if (!/^\d{4}-\d{2}$/.test(String(period))) return fail('invalidPeriod');
@@ -1492,7 +1785,7 @@
     var issueDate = source.issueDate || (period + '-03');
     if (period === getMeta().currentPeriod && !source.issueDate && todayIso() < issueDate) issueDate = todayIso();
     if (!isDate(issueDate)) return fail('dateRequired');
-    var dueDate = source.dueDate || (F.addMonths(period, 1) + '-05');
+    var dueDate = source.dueDate || dueDateForPeriod(period);
     if (!isDate(dueDate)) return fail('dateRequired');
 
     var rent = source.rent !== undefined && source.rent !== null && String(source.rent).trim() !== ''
@@ -1541,6 +1834,18 @@
       return reading.roomId === room.id && reading.utility === 'water' && reading.period === period;
     });
 
+    var carry = source.carryForward ? outstandingBefore(tenancy.tenantId, period) : null;
+    var useCarry = !!(carry && carry.amount > 0.005);
+    var manualPrevious = source.previousBalance !== undefined && source.previousBalance !== null &&
+      String(source.previousBalance).trim() !== ''
+      ? Math.max(num(source.previousBalance, 0), 0)
+      : null;
+    // An explicit positive amount wins; a zero/blank field defers to the
+    // opt-in carry-forward amount.
+    var previousBalance = manualPrevious !== null && manualPrevious > 0.005
+      ? manualPrevious
+      : (useCarry ? carry.amount : (manualPrevious || 0));
+
     var invoice = {
       id: nextNumberId('invoice-', load().invoices),
       invoiceNumber: nextYearNumber('INV-' + F.parsePeriod(period).year + '-', load().invoices, 'invoiceNumber'),
@@ -1557,11 +1862,15 @@
       otherCharges: Math.max(num(source.otherCharges, 0), 0),
       discount: Math.max(num(source.discount, 0), 0),
       lateFee: Math.max(num(source.lateFee, 0), 0),
-      previousBalance: Math.max(num(source.previousBalance, 0), 0),
+      previousBalance: previousBalance,
+      previousBalanceSources: useCarry ? carry.sources.map(function (item) {
+        return { invoiceId: item.id, invoiceNumber: item.invoiceNumber, amount: item.balance };
+      }) : [],
       total: 0,
       paid: 0,
       balance: 0,
-      status: 'finalized',
+      status: 'draft',
+      finalizedAt: null,
       currency: 'USD',
       notes: trim(source.notes),
       updatedAt: ts
@@ -1569,7 +1878,21 @@
     invoice.total = invoiceTotal(invoice);
     invoice.balance = invoice.total;
     load().invoices.push(invoice);
+    if (useCarry) {
+      carry.sources.forEach(function (sourceInvoice) {
+        sourceInvoice.carriedForwardTo = invoice.id;
+        sourceInvoice.carriedForwardAt = ts;
+        sourceInvoice.updatedAt = ts;
+      });
+    }
     recalcAllInvoices();
+    audit('invoice.create', 'invoice', invoice.id, {
+      roomId: room.id,
+      period: period,
+      total: invoice.total,
+      status: invoice.status,
+      carriedForward: useCarry ? carry.amount : 0
+    });
     touchScope(ePrep || wPrep ? ['invoices', 'meters'] : 'invoices', ts);
     persist();
     notifyChange('invoice:create', { id: invoice.id, roomId: room.id, period: period });
@@ -1577,6 +1900,8 @@
   }
 
   function generateInvoices(input) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
     var source = input || {};
     var period = source.period || getMeta().currentPeriod;
     if (!/^\d{4}-\d{2}$/.test(String(period))) return fail('invalidPeriod');
@@ -1584,7 +1909,7 @@
     var issueDate = source.issueDate || (period + '-03');
     if (period === getMeta().currentPeriod && !source.issueDate && todayIso() < issueDate) issueDate = todayIso();
     if (!isDate(issueDate)) return fail('dateRequired');
-    var dueDate = source.dueDate || (F.addMonths(period, 1) + '-05');
+    var dueDate = source.dueDate || dueDateForPeriod(period);
     if (!isDate(dueDate)) return fail('dateRequired');
 
     var readingEntries = [];
@@ -1656,6 +1981,15 @@
       if (!electricity) missing.push({ room: room.number, utility: 'electricity' });
       if (!water) missing.push({ room: room.number, utility: 'water' });
       var rent = num(tenancy.monthlyRent, room.monthlyRent);
+      var carry = source.carryForward ? outstandingBefore(tenancy.tenantId, period) : null;
+      var useCarry = !!(carry && carry.amount > 0.005);
+      var manualPrevious = source.previousBalance !== undefined && source.previousBalance !== null &&
+        String(source.previousBalance).trim() !== ''
+        ? Math.max(num(source.previousBalance, 0), 0)
+        : null;
+      var previousBalance = manualPrevious !== null && manualPrevious > 0.005
+        ? manualPrevious
+        : (useCarry ? carry.amount : (manualPrevious || 0));
       var invoice = {
         id: nextNumberId('invoice-', load().invoices),
         invoiceNumber: nextYearNumber('INV-' + F.parsePeriod(period).year + '-', load().invoices, 'invoiceNumber'),
@@ -1672,11 +2006,15 @@
         otherCharges: Math.max(num(source.otherCharges, 0), 0),
         discount: Math.max(num(source.discount, 0), 0),
         lateFee: 0,
-        previousBalance: 0,
+        previousBalance: previousBalance,
+        previousBalanceSources: useCarry ? carry.sources.map(function (item) {
+          return { invoiceId: item.id, invoiceNumber: item.invoiceNumber, amount: item.balance };
+        }) : [],
         total: 0,
         paid: 0,
         balance: 0,
-        status: 'finalized',
+        status: 'draft',
+        finalizedAt: null,
         currency: 'USD',
         notes: trim(source.notes),
         updatedAt: ts
@@ -1684,22 +2022,39 @@
       invoice.total = invoiceTotal(invoice);
       invoice.balance = invoice.total;
       load().invoices.push(invoice);
+      if (useCarry) {
+        carry.sources.forEach(function (sourceInvoice) {
+          sourceInvoice.carriedForwardTo = invoice.id;
+          sourceInvoice.carriedForwardAt = ts;
+          sourceInvoice.updatedAt = ts;
+        });
+      }
       created += 1;
     });
 
     if (created || preparedReadings.length) {
       recalcAllInvoices();
+      audit('invoice.generate', 'invoice', null, {
+        period: period,
+        locationId: locationId,
+        created: created,
+        skipped: skipped,
+        draft: true
+      });
       touchScope(preparedReadings.length ? ['invoices', 'meters'] : 'invoices', ts);
       persist();
       notifyChange('invoice:generate', { period: period, created: created });
     }
-    return { ok: true, result: { created: created, skipped: skipped, missing: missing } };
+    return { ok: true, result: { created: created, skipped: skipped, missing: missing, draft: true } };
   }
 
   function updateInvoice(id, patch) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
     var invoice = load().invoices.find(function (item) { return item.id === id; });
     if (!invoice) return fail('notFound');
     if (invoice.status === 'cancelled') return fail('invoiceCancelled');
+    if (invoice.status !== 'draft') return fail('invoiceFinalized', { number: invoice.invoiceNumber });
     var source = patch || {};
 
     if (source.rent !== undefined && source.rent !== null && String(source.rent).trim() !== '') {
@@ -1740,6 +2095,17 @@
     }
 
     var ts = nowIso();
+    // Clearing a carried previous balance on a draft must release the source
+    // invoices; otherwise their balances would stay hidden as "carried".
+    var nextPrevious = null;
+    if (source.previousBalance !== undefined) {
+      nextPrevious = Math.max(num(source.previousBalance, invoice.previousBalance), 0);
+      if (nextPrevious <= 0.005 && Array.isArray(invoice.previousBalanceSources) &&
+          invoice.previousBalanceSources.length) {
+        releaseCarriedSources(invoice, ts);
+        invoice.previousBalanceSources = [];
+      }
+    }
     if (ePrep) {
       var eCommitted = commitPreparedReading(ePrep, ts, true);
       invoice.electricity = readingToInvoiceUtility(eCommitted.reading);
@@ -1752,40 +2118,116 @@
     if (source.rent !== undefined && source.rent !== null && String(source.rent).trim() !== '') {
       invoice.rent = round2(num(source.rent, invoice.rent));
     }
-    ['otherCharges', 'discount', 'lateFee', 'previousBalance'].forEach(function (field) {
+    ['otherCharges', 'discount', 'lateFee'].forEach(function (field) {
       if (source[field] !== undefined) invoice[field] = Math.max(num(source[field], invoice[field]), 0);
     });
+    if (nextPrevious !== null) invoice.previousBalance = nextPrevious;
     if (source.dueDate !== undefined) invoice.dueDate = source.dueDate;
     if (source.issueDate !== undefined) invoice.issueDate = source.issueDate;
     if (source.notes !== undefined) invoice.notes = trim(source.notes);
     invoice.updatedAt = ts;
     recalcInvoice(invoice);
+    audit('invoice.update', 'invoice', id, {
+      total: invoice.total,
+      status: invoice.status
+    });
     touchScope(ePrep || wPrep ? ['invoices', 'meters'] : 'invoices', ts);
     persist();
     notifyChange('invoice:update', { id: id });
     return ok(invoice);
   }
 
-  function cancelInvoice(id) {
+  function finalizeInvoice(id) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
+    var invoice = load().invoices.find(function (item) { return item.id === id; });
+    if (!invoice) return fail('notFound');
+    if (invoice.status === 'cancelled') return fail('invoiceCancelled');
+    if (invoice.status === 'finalized') return fail('invoiceAlreadyFinalized');
+    if (!isDate(invoice.issueDate) || !isDate(invoice.dueDate)) return fail('dateRequired');
+    var ts = nowIso();
+    recalcInvoice(invoice);
+    if (invoice.total <= 0.005) return fail('invoiceTotalRequired');
+    invoice.status = 'finalized';
+    invoice.finalizedAt = ts;
+    invoice.finalizedBy = currentRole();
+    invoice.updatedAt = ts;
+    audit('invoice.finalize', 'invoice', id, { total: invoice.total });
+    touchScope('invoices', ts);
+    persist();
+    notifyChange('invoice:finalize', { id: id });
+    return ok(invoice);
+  }
+
+  function finalizeInvoices(ids) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
+    var list = Array.isArray(ids) ? ids : load().invoices.filter(function (invoice) {
+      return invoice.status === 'draft';
+    }).map(function (invoice) { return invoice.id; });
+    var finalized = 0;
+    var failed = [];
+    list.forEach(function (id) {
+      var result = finalizeInvoice(id);
+      if (result.ok) finalized += 1;
+      else failed.push({ id: id, code: result.code });
+    });
+    return { ok: true, result: { finalized: finalized, failed: failed } };
+  }
+
+  function releaseCarriedSources(invoice, ts) {
+    if (!Array.isArray(invoice.previousBalanceSources)) return;
+    invoice.previousBalanceSources.forEach(function (carried) {
+      var sourceInvoice = load().invoices.find(function (item) { return item.id === carried.invoiceId; });
+      if (!sourceInvoice || sourceInvoice.carriedForwardTo !== invoice.id) return;
+      sourceInvoice.carriedForwardTo = null;
+      sourceInvoice.carriedForwardAt = null;
+      sourceInvoice.updatedAt = ts;
+    });
+  }
+
+  function cancelInvoice(id, reason) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
     var invoice = load().invoices.find(function (item) { return item.id === id; });
     if (!invoice) return fail('notFound');
     if (invoice.status === 'cancelled') return fail('invoiceCancelled');
     if (num(invoice.paid) > 0.005) return fail('invoicePaid');
     var ts = nowIso();
+    // Cancelling the receiving invoice must release the older balances so
+    // they become collectable again instead of disappearing forever.
+    releaseCarriedSources(invoice, ts);
     invoice.status = 'cancelled';
     invoice.balance = 0;
+    invoice.cancelledAt = ts;
+    invoice.voidReason = trim(reason);
     invoice.updatedAt = ts;
+    audit('invoice.cancel', 'invoice', id, { reason: invoice.voidReason });
     touchScope('invoices', ts);
     persist();
     notifyChange('invoice:cancel', { id: id });
     return ok(invoice);
   }
 
+  function voidInvoice(id, reason) {
+    return cancelInvoice(id, reason);
+  }
+
   function deleteInvoice(id) {
+    var denied = requirePermission('invoices.manage');
+    if (denied) return denied;
     var invoice = load().invoices.find(function (item) { return item.id === id; });
     if (!invoice) return fail('notFound');
+    if (invoice.status !== 'draft' && invoice.status !== 'cancelled') {
+      return fail('invoiceFinalized', { number: invoice.invoiceNumber });
+    }
+    // Any payment record (including a voided one) keeps the invoice in the
+    // ledger; deleting it would leave orphaned payments and erase history.
     if (paymentsForInvoice(id).length) return fail('invoiceHasPayments');
+    var ts = nowIso();
+    releaseCarriedSources(invoice, ts);
     load().invoices = load().invoices.filter(function (item) { return item.id !== id; });
+    audit('invoice.delete', 'invoice', id, { number: invoice.invoiceNumber });
     touchScope('invoices');
     persist();
     notifyChange('invoice:delete', { id: id });
@@ -1793,10 +2235,14 @@
   }
 
   function recordPayment(input) {
+    var denied = requirePermission('payments.manage');
+    if (denied) return denied;
     var source = input || {};
     var invoice = load().invoices.find(function (item) { return item.id === source.invoiceId; });
     if (!invoice) return fail('invoiceNotFound');
     if (invoice.status === 'cancelled') return fail('invoiceCancelled');
+    if (invoice.status === 'draft') return fail('invoiceDraft', { number: invoice.invoiceNumber });
+    if (invoice.carriedForwardTo) return fail('invoiceCarried');
     var amount = round2(num(source.amount, 0));
     if (!(amount > 0)) return fail('paymentAmount');
     if (amount > round2(invoice.balance + 0.005)) return fail('paymentTooLarge', { balance: invoice.balance });
@@ -1818,47 +2264,125 @@
       reference: trim(source.reference),
       notes: trim(source.notes),
       status: 'completed',
+      voidReason: null,
+      voidedAt: null,
       updatedAt: ts
     };
     load().payments.push(payment);
     rebuildIndexes();
     recalcInvoice(invoice);
     invoice.updatedAt = ts;
+    audit('payment.create', 'payment', payment.id, {
+      invoiceId: invoice.id,
+      amount: payment.amount,
+      method: payment.method
+    });
     touchScope(['payments', 'invoices'], ts);
     persist();
     notifyChange('payment:create', { id: payment.id, invoiceId: invoice.id });
     return ok(payment);
   }
 
-  function deletePayment(id) {
+  function voidPayment(id, reason) {
+    var denied = requirePermission('payments.manage');
+    if (denied) return denied;
     var payment = load().payments.find(function (item) { return item.id === id; });
     if (!payment) return fail('notFound');
-    load().payments = load().payments.filter(function (item) { return item.id !== id; });
-    rebuildIndexes();
+    if (payment.status === 'void') return fail('paymentVoided');
+    var note = trim(reason);
+    if (!note) return fail('voidReasonRequired');
     var ts = nowIso();
+    payment.status = 'void';
+    payment.voidReason = note;
+    payment.voidedAt = ts;
+    payment.voidedBy = currentRole();
+    payment.updatedAt = ts;
+    rebuildIndexes();
     var invoice = load().invoices.find(function (item) { return item.id === payment.invoiceId; });
     if (invoice) {
       recalcInvoice(invoice);
       invoice.updatedAt = ts;
     }
+    audit('payment.void', 'payment', id, {
+      invoiceId: payment.invoiceId,
+      amount: payment.amount,
+      reason: note
+    });
     touchScope(['payments', 'invoices'], ts);
     persist();
-    notifyChange('payment:delete', { id: id, invoiceId: payment.invoiceId });
-    return ok(true);
+    notifyChange('payment:void', { id: id, invoiceId: payment.invoiceId });
+    return ok(payment);
+  }
+
+  function deletePayment(id, reason) {
+    // Backwards-compatible alias: payments are never hard-deleted, because
+    // that would erase the audit trail. The record stays with status 'void'.
+    return voidPayment(id, reason || 'Delete requested from legacy action');
   }
 
   function updateSettings(patch) {
+    var denied = requirePermission('settings.manage');
+    if (denied) return denied;
     var source = patch || {};
     var settings = load().settings;
-    ['companyNameKm', 'companyNameEn', 'currency', 'secondaryCurrency', 'dateFormat'].forEach(function (field) {
-      if (source[field] !== undefined) settings[field] = trim(source[field]);
+    var changes = {};
+
+    ['companyNameKm', 'companyNameEn'].forEach(function (field) {
+      if (source[field] !== undefined) changes[field] = trim(source[field]);
     });
-    ['exchangeRateKhr', 'defaultElectricityRate', 'defaultWaterRate', 'defaultMonthlyRent', 'invoiceDueDay'].forEach(function (field) {
-      if (source[field] !== undefined) settings[field] = Math.max(num(source[field], settings[field]), 0);
-    });
-    if (source.defaultLanguage === 'km' || source.defaultLanguage === 'en') settings.defaultLanguage = source.defaultLanguage;
+    if (source.currency !== undefined) {
+      var currency = trim(source.currency).toUpperCase();
+      if (CURRENCIES.indexOf(currency) === -1) return fail('settingsCurrency');
+      changes.currency = currency;
+    }
+    if (source.secondaryCurrency !== undefined) {
+      var secondary = trim(source.secondaryCurrency).toUpperCase();
+      if (CURRENCIES.indexOf(secondary) === -1) return fail('settingsCurrency');
+      changes.secondaryCurrency = secondary;
+    }
+    if (source.dateFormat !== undefined) {
+      var dateFormat = trim(source.dateFormat);
+      if (DATE_FORMATS.indexOf(dateFormat) === -1) return fail('settingsDateFormat');
+      changes.dateFormat = dateFormat;
+    }
+    var invalidNumber = false;
+    ['exchangeRateKhr', 'defaultElectricityRate', 'defaultWaterRate', 'defaultMonthlyRent']
+      .forEach(function (field) {
+        if (source[field] !== undefined) {
+          var value = Number(source[field]);
+          if (!isFinite(value) || value < 0) {
+            invalidNumber = true;
+            return;
+          }
+          changes[field] = value;
+        }
+      });
+    if (invalidNumber) return fail('settingsRate');
+    if (source.invoiceDueDay !== undefined) {
+      var dueDay = Number(source.invoiceDueDay);
+      if (!isFinite(dueDay) || dueDay < 1 || dueDay > 28 || Math.floor(dueDay) !== dueDay) {
+        return fail('settingsDueDay');
+      }
+      changes.invoiceDueDay = dueDay;
+    }
+    if (source.defaultLanguage !== undefined) {
+      if (Config.languages.indexOf(source.defaultLanguage) === -1) return fail('settingsLanguage');
+      changes.defaultLanguage = source.defaultLanguage;
+    }
+    if (changes.exchangeRateKhr !== undefined && !(changes.exchangeRateKhr > 0)) {
+      return fail('settingsExchangeRate');
+    }
+    if (changes.defaultElectricityRate !== undefined && changes.defaultElectricityRate < 0) {
+      return fail('settingsRate');
+    }
+    if (changes.defaultWaterRate !== undefined && changes.defaultWaterRate < 0) {
+      return fail('settingsRate');
+    }
+
+    Object.keys(changes).forEach(function (field) { settings[field] = changes[field]; });
     var ts = nowIso();
     settings.updatedAt = ts;
+    audit('settings.update', 'settings', null, { fields: Object.keys(changes) });
     touchScope('settings', ts);
     persist();
     notifyChange('settings:update', {});
@@ -1866,6 +2390,8 @@
   }
 
   function resetDemoData() {
+    var denied = requirePermission('data.manage');
+    if (denied) return denied;
     clearOverrides();
     data = null;
     paymentIndex = null;
@@ -1890,40 +2416,327 @@
         readings: current.readings,
         invoices: current.invoices,
         payments: current.payments,
-        settings: current.settings
+        settings: current.settings,
+        audit: current.audit || []
       }
     }, null, 2);
   }
 
-  function importData(raw) {
+  function backupKey() {
+    return STORAGE_KEY + '.backup';
+  }
+
+  function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function validateImportedBundle(bundle) {
+    var errors = [];
+    if (!isPlainObject(bundle)) return ['The import must be an RRMS JSON object.'];
+    var required = ['locations', 'rooms', 'tenants', 'tenancies', 'meters', 'readings', 'invoices', 'payments'];
+    required.forEach(function (key) {
+      if (!Array.isArray(bundle[key])) errors.push('Missing or invalid "' + key + '" array.');
+    });
+    if (errors.length) return errors;
+
+    function indexById(list, label) {
+      var map = {};
+      list.forEach(function (item, index) {
+        if (!isPlainObject(item)) { errors.push(label + '[' + index + '] is not an object.'); return; }
+        if (!item.id) { errors.push(label + '[' + index + '] has no id.'); return; }
+        if (map[item.id]) errors.push('Duplicate ' + label + ' id: ' + item.id);
+        map[item.id] = item;
+      });
+      return map;
+    }
+
+    var locations = indexById(bundle.locations, 'Location');
+    var rooms = indexById(bundle.rooms, 'Room');
+    var tenants = indexById(bundle.tenants, 'Tenant');
+    var tenancies = indexById(bundle.tenancies, 'Tenancy');
+    var meters = indexById(bundle.meters, 'Meter');
+    var readings = indexById(bundle.readings, 'Reading');
+    var invoices = indexById(bundle.invoices, 'Invoice');
+    var payments = indexById(bundle.payments, 'Payment');
+
+    function validNumber(value) {
+      return typeof value === 'number' && isFinite(value);
+    }
+
+    bundle.locations.forEach(function (location) {
+      if (!locations[location.id]) return;
+      if (!trim(location.nameKm) && !trim(location.nameEn)) {
+        errors.push('Location ' + location.id + ' needs a name.');
+      }
+    });
+
+    var roomNumbers = {};
+    bundle.rooms.forEach(function (room) {
+      if (!rooms[room.id]) return;
+      if (!locations[room.locationId]) errors.push('Room ' + room.id + ' references a missing location.');
+      if (!trim(room.number)) errors.push('Room ' + room.id + ' has no number.');
+      var key = room.locationId + '|' + trim(room.number).toLowerCase();
+      if (roomNumbers[key]) errors.push('Duplicate room number ' + room.number + ' in one location.');
+      roomNumbers[key] = true;
+    });
+
+    bundle.tenants.forEach(function (tenant) {
+      if (!tenants[tenant.id]) return;
+      if (!trim(tenant.nameKm) && !trim(tenant.nameEn)) {
+        errors.push('Tenant ' + tenant.id + ' needs a name.');
+      }
+    });
+
+    var activeTenancies = [];
+    bundle.tenancies.forEach(function (tenancy) {
+      if (!tenancies[tenancy.id]) return;
+      if (!tenants[tenancy.tenantId]) errors.push('Tenancy ' + tenancy.id + ' references a missing tenant.');
+      if (!rooms[tenancy.roomId]) errors.push('Tenancy ' + tenancy.id + ' references a missing room.');
+      if (!isDate(tenancy.startDate)) errors.push('Tenancy ' + tenancy.id + ' has an invalid start date.');
+      if (tenancy.endDate && !isDate(tenancy.endDate)) {
+        errors.push('Tenancy ' + tenancy.id + ' has an invalid end date.');
+      }
+      if (tenancy.endDate && tenancy.startDate && tenancy.endDate < tenancy.startDate) {
+        errors.push('Tenancy ' + tenancy.id + ' ends before it starts.');
+      }
+      if (['active', 'ended', 'cancelled'].indexOf(tenancy.status) === -1) {
+        errors.push('Tenancy ' + tenancy.id + ' has an invalid status.');
+      }
+      if (tenancy.status === 'active') activeTenancies.push(tenancy);
+    });
+    for (var i = 0; i < activeTenancies.length; i += 1) {
+      for (var j = i + 1; j < activeTenancies.length; j += 1) {
+        var a = activeTenancies[i];
+        var b = activeTenancies[j];
+        if (a.roomId === b.roomId && rangesOverlap(a.startDate, a.endDate, b.startDate, b.endDate)) {
+          errors.push('Active tenancies ' + a.id + ' and ' + b.id + ' overlap for the same room.');
+        }
+        if (a.tenantId === b.tenantId && rangesOverlap(a.startDate, a.endDate, b.startDate, b.endDate)) {
+          errors.push('Active tenancies ' + a.id + ' and ' + b.id + ' overlap for the same tenant.');
+        }
+      }
+    }
+
+    var meterKeys = {};
+    bundle.meters.forEach(function (meter) {
+      if (!meters[meter.id]) return;
+      if (!rooms[meter.roomId]) errors.push('Meter ' + meter.id + ' references a missing room.');
+      if (meter.utility !== 'electricity' && meter.utility !== 'water') {
+        errors.push('Meter ' + meter.id + ' has an invalid utility.');
+      }
+      var key = meter.roomId + '|' + meter.utility;
+      if (meterKeys[key]) errors.push('Duplicate meter for room ' + meter.roomId + ' and ' + meter.utility + '.');
+      meterKeys[key] = true;
+    });
+
+    var readingKeys = {};
+    var readingsByMeter = {};
+    bundle.readings.forEach(function (reading) {
+      if (!readings[reading.id]) return;
+      if (!rooms[reading.roomId]) errors.push('Reading ' + reading.id + ' references a missing room.');
+      if (!/^\d{4}-\d{2}$/.test(String(reading.period))) {
+        errors.push('Reading ' + reading.id + ' has an invalid period.');
+      }
+      if (reading.utility !== 'electricity' && reading.utility !== 'water') {
+        errors.push('Reading ' + reading.id + ' has an invalid utility.');
+      }
+      if (!validNumber(reading.current) || !validNumber(reading.previous) || reading.current < reading.previous) {
+        errors.push('Reading ' + reading.id + ' has an invalid meter sequence.');
+      }
+      var key = reading.roomId + '|' + reading.utility + '|' + reading.period;
+      if (readingKeys[key]) errors.push('Duplicate reading for ' + key + '.');
+      readingKeys[key] = true;
+      var meterKey = reading.roomId + '|' + reading.utility;
+      if (!readingsByMeter[meterKey]) readingsByMeter[meterKey] = [];
+      readingsByMeter[meterKey].push(reading);
+    });
+    Object.keys(readingsByMeter).forEach(function (key) {
+      var list = readingsByMeter[key].sort(function (x, y) { return x.period < y.period ? -1 : 1; });
+      for (var k = 1; k < list.length; k += 1) {
+        if (num(list[k].previous) !== num(list[k - 1].current)) {
+          errors.push('Reading sequence mismatch for ' + key + ' at ' + list[k].period + '.');
+        }
+      }
+    });
+
+    var invoiceNumbers = {};
+    var invoiceRoomPeriods = {};
+    var completedByInvoice = {};
+    bundle.invoices.forEach(function (invoice) {
+      if (!invoices[invoice.id]) return;
+      if (!trim(invoice.invoiceNumber)) errors.push('Invoice ' + invoice.id + ' has no number.');
+      if (invoiceNumbers[invoice.invoiceNumber]) errors.push('Duplicate invoice number: ' + invoice.invoiceNumber);
+      invoiceNumbers[invoice.invoiceNumber] = true;
+      if (!rooms[invoice.roomId]) errors.push('Invoice ' + invoice.id + ' references a missing room.');
+      if (!tenants[invoice.tenantId]) errors.push('Invoice ' + invoice.id + ' references a missing tenant.');
+      if (invoice.tenancyId && !tenancies[invoice.tenancyId]) {
+        errors.push('Invoice ' + invoice.id + ' references a missing tenancy.');
+      }
+      if (!/^\d{4}-\d{2}$/.test(String(invoice.billingPeriod))) {
+        errors.push('Invoice ' + invoice.id + ' has an invalid billing period.');
+      }
+      if (['draft', 'finalized', 'cancelled'].indexOf(invoice.status) === -1) {
+        errors.push('Invoice ' + invoice.id + ' has an invalid status.');
+      }
+      var key = invoice.roomId + '|' + invoice.billingPeriod;
+      if (invoice.status !== 'cancelled' && invoiceRoomPeriods[key]) {
+        errors.push('Duplicate invoice for room ' + invoice.roomId + ' and ' + invoice.billingPeriod + '.');
+      }
+      if (invoice.status !== 'cancelled') invoiceRoomPeriods[key] = true;
+      var total = invoiceTotal(invoice);
+      if (!isFinite(total) || total < 0) errors.push('Invoice ' + invoice.id + ' has an invalid total.');
+    });
+
+    bundle.payments.forEach(function (payment) {
+      if (!payments[payment.id]) return;
+      var invoice = invoices[payment.invoiceId];
+      if (!invoice) errors.push('Payment ' + payment.id + ' references a missing invoice.');
+      if (!isDate(payment.date)) errors.push('Payment ' + payment.id + ' has an invalid date.');
+      if (!validNumber(payment.amount) || payment.amount <= 0) {
+        errors.push('Payment ' + payment.id + ' has an invalid amount.');
+      }
+      if (payment.status !== 'completed' && payment.status !== 'void') {
+        errors.push('Payment ' + payment.id + ' has an invalid status.');
+      }
+      if (payment.status === 'completed' && invoice) {
+        completedByInvoice[payment.invoiceId] = round2((completedByInvoice[payment.invoiceId] || 0) + payment.amount);
+      }
+    });
+    Object.keys(completedByInvoice).forEach(function (invoiceId) {
+      var invoice = invoices[invoiceId];
+      if (invoice && completedByInvoice[invoiceId] > round2(invoiceTotal(invoice)) + 0.01) {
+        errors.push('Payments exceed the total of invoice ' + invoice.invoiceNumber + '.');
+      }
+    });
+
+    if (bundle.settings !== undefined) {
+      if (!isPlainObject(bundle.settings)) {
+        errors.push('Settings must be an object.');
+      } else {
+        if (bundle.settings.currency !== undefined &&
+            CURRENCIES.indexOf(trim(bundle.settings.currency).toUpperCase()) === -1) {
+          errors.push('Settings have an invalid currency.');
+        }
+        if (bundle.settings.dateFormat !== undefined &&
+            DATE_FORMATS.indexOf(trim(bundle.settings.dateFormat)) === -1) {
+          errors.push('Settings have an invalid date format.');
+        }
+        if (bundle.settings.invoiceDueDay !== undefined) {
+          var day = Number(bundle.settings.invoiceDueDay);
+          if (!isFinite(day) || day < 1 || day > 28 || Math.floor(day) !== day) {
+            errors.push('Settings have an invalid invoice due day.');
+          }
+        }
+        if (bundle.settings.defaultLanguage !== undefined &&
+            Config.languages.indexOf(bundle.settings.defaultLanguage) === -1) {
+          errors.push('Settings have an invalid default language.');
+        }
+      }
+    }
+    if (bundle.audit !== undefined && !Array.isArray(bundle.audit)) {
+      errors.push('Audit log must be an array.');
+    }
+    return errors;
+  }
+
+  function parseImport(raw) {
     var payload;
-    try { payload = JSON.parse(raw); } catch (err) { return fail('importInvalid'); }
+    try { payload = JSON.parse(raw); } catch (err) {
+      return { ok: false, errors: ['The file is not valid JSON.'] };
+    }
     var bundle = payload && payload.data ? payload.data : payload;
-    if (!bundle || !Array.isArray(bundle.locations) || !Array.isArray(bundle.rooms) ||
-      !Array.isArray(bundle.tenants) || !Array.isArray(bundle.tenancies)) {
-      return fail('importInvalid');
+    var errors = validateImportedBundle(bundle);
+    if (errors.length) return { ok: false, errors: errors };
+    return { ok: true, payload: payload, bundle: bundle };
+  }
+
+  function previewImport(raw) {
+    var parsed = parseImport(raw);
+    if (!parsed.ok) {
+      return { ok: false, code: 'importInvalid', errors: parsed.errors };
+    }
+    var bundle = parsed.bundle;
+    return {
+      ok: true,
+      errors: [],
+      counts: {
+        locations: bundle.locations.length,
+        rooms: bundle.rooms.length,
+        tenants: bundle.tenants.length,
+        tenancies: bundle.tenancies.length,
+        meters: bundle.meters.length,
+        readings: bundle.readings.length,
+        invoices: bundle.invoices.length,
+        payments: bundle.payments.length
+      }
+    };
+  }
+
+  function applyImport(raw, options) {
+    var opts = options || {};
+    var parsed = parseImport(raw);
+    if (!parsed.ok) {
+      return fail('importInvalid', {
+        count: parsed.errors.length,
+        details: parsed.errors.slice(0, 3).join(' ')
+      });
+    }
+    var bundle = parsed.bundle;
+    if (!opts.skipBackup) {
+      try { window.localStorage.setItem(backupKey(), exportData()); } catch (err) { /* ignore */ }
     }
     var target = load();
-    ['locations', 'rooms', 'tenants', 'tenancies'].forEach(function (key) {
-      target[key] = clone(bundle[key]);
-    });
-    ['meters', 'readings', 'invoices', 'payments'].forEach(function (key) {
-      if (Array.isArray(bundle[key])) target[key] = clone(bundle[key]);
-      else target[key] = [];
-    });
-    if (bundle.settings && typeof bundle.settings === 'object') {
-      Object.assign(target.settings, bundle.settings);
+    ['locations', 'rooms', 'tenants', 'tenancies', 'meters', 'readings', 'invoices', 'payments']
+      .forEach(function (key) { target[key] = clone(bundle[key]); });
+    target.audit = Array.isArray(bundle.audit) ? clone(bundle.audit) : [];
+    if (isPlainObject(bundle.settings)) {
+      Object.assign(target.settings, clone(bundle.settings));
     }
     var ts = nowIso();
-    if (payload && payload.lastModified && typeof payload.lastModified === 'object') {
-      target.meta.lastModified = Object.assign({}, target.meta.lastModified || {}, payload.lastModified, { overall: ts });
+    if (parsed.payload && parsed.payload.lastModified && typeof parsed.payload.lastModified === 'object') {
+      target.meta.lastModified = Object.assign({}, target.meta.lastModified || {}, parsed.payload.lastModified, { overall: ts });
     } else {
       touchScope(['locations', 'rooms', 'tenants', 'tenancies', 'meters', 'readings', 'invoices', 'payments', 'settings'], ts);
     }
     recalcAllInvoices();
+    audit(opts.action || 'data.import', 'data', null, {
+      locations: target.locations.length,
+      invoices: target.invoices.length,
+      payments: target.payments.length
+    });
     persist();
     notifyChange('data:import', {});
     return ok(true);
+  }
+
+  function importData(raw) {
+    var denied = requirePermission('data.manage');
+    if (denied) return denied;
+    return applyImport(raw);
+  }
+
+  function hasBackup() {
+    try { return !!window.localStorage.getItem(backupKey()); } catch (err) { return false; }
+  }
+
+  function getBackupInfo() {
+    try {
+      var raw = window.localStorage.getItem(backupKey());
+      if (!raw) return null;
+      var payload = JSON.parse(raw);
+      return { savedAt: payload.savedAt || null, seedDate: payload.seedDate || null };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function restoreBackup() {
+    var denied = requirePermission('data.manage');
+    if (denied) return denied;
+    var raw;
+    try { raw = window.localStorage.getItem(backupKey()); } catch (err) { raw = null; }
+    if (!raw) return fail('backupNotFound');
+    return applyImport(raw, { skipBackup: true, action: 'data.restoreBackup' });
   }
 
   function hasLocalChanges() {
@@ -2212,6 +3025,12 @@
     return getPeriods().slice().reverse();
   }
 
+  function getRoleMatrix() {
+    return Object.keys(ROLES).map(function (role) {
+      return { role: role, permissions: ROLES[role].slice() };
+    });
+  }
+
   RRMS.Store = {
     /* read model ------------------------------------------------------- */
     getMeta: getMeta,
@@ -2236,6 +3055,11 @@
     getSettings: getSettings,
     getPeriods: getPeriods,
     monthOptions: monthOptions,
+    getDueDate: dueDateForPeriod,
+    getRole: currentRole,
+    can: can,
+    getRoleMatrix: getRoleMatrix,
+    getAuditLog: getAuditLog,
     getDashboard: dashboardData,
     getNotifications: getNotifications,
     getTenantDetails: getTenantDetails,
@@ -2284,18 +3108,26 @@
     createInvoice: createInvoice,
     generateInvoices: generateInvoices,
     updateInvoice: updateInvoice,
+    finalizeInvoice: finalizeInvoice,
+    finalizeInvoices: finalizeInvoices,
     cancelInvoice: cancelInvoice,
+    voidInvoice: voidInvoice,
     deleteInvoice: deleteInvoice,
 
     /* payments --------------------------------------------------------- */
     recordPayment: recordPayment,
+    voidPayment: voidPayment,
     deletePayment: deletePayment,
 
     /* settings and demo data ------------------------------------------- */
     updateSettings: updateSettings,
     resetDemoData: resetDemoData,
     exportData: exportData,
+    previewImport: previewImport,
     importData: importData,
+    hasBackup: hasBackup,
+    getBackupInfo: getBackupInfo,
+    restoreBackup: restoreBackup,
     hasLocalChanges: hasLocalChanges
   };
 })();

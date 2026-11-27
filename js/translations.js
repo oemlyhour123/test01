@@ -11,7 +11,7 @@
   var dictionary = {
     /* ---------------------------------------------------------------- app */
     'app.title': { km: 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Residential Rental Management' },
-    'app.short': { km: 'RRMS', en: 'RRMS' },
+    'app.short': { km: 'RBMS', en: 'RBMS' },
     'app.tagline': { km: 'គ្រប់គ្រងទីតាំង បន្ទប់ អ្នកជួល និងវិក្កយបត្រ ក្នុងកន្លែងតែមួយ។', en: 'Manage properties, rooms, tenants and invoices in one place.' },
     'app.documentTitle': { km: 'ផ្ទាំងគ្រប់គ្រង | ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Dashboard | Residential Rental Management' },
     'app.year': { km: 'ឆ្នាំ', en: 'Year' },
@@ -346,7 +346,7 @@
     'login.invalid': { km: 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។', en: 'The email or password is incorrect.' },
     'login.showPassword': { km: 'បង្ហាញពាក្យសម្ងាត់', en: 'Show password' },
     'login.hidePassword': { km: 'លាក់ពាក្យសម្ងាត់', en: 'Hide password' },
-    'login.footer': { km: 'គំរូដំណាក់កាលទី១ • ភាសាខ្មែរជាភាសាដើម', en: 'Phase 1 prototype • Khmer by default' },
+    'login.footer': { km: 'ភាសាខ្មែរជាភាសាដើម • RBMS', en: 'Khmer by default • RBMS' },
     'login.brandHeadline': { km: 'គ្រប់គ្រងការជួលបន្ទប់ ដោយសុវត្ថិភាព និងភាពច្បាស់លាស់', en: 'Run your rentals with clarity and confidence' },
     'login.brandBody': { km: 'ទីតាំង បន្ទប់ អ្នកជួល ម៉ែត្រទឹក-អគ្គិសនី វិក្កយបត្រ និងការទូទាត់ នៅក្នុងប្រព័ន្ធតែមួយ។', en: 'Properties, rooms, tenants, utilities, invoices and payments in a single system.' },
     'login.feature1': { km: 'ផ្ទាំងគ្រប់គ្រងជាភាសាខ្មែរ', en: 'Khmer-first dashboard' },

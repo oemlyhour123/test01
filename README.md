@@ -79,15 +79,24 @@ search, notifications and language switch.
 | `#/tenants` | Tenants | Create/edit/delete tenant profiles with Khmer/English names and contact details |
 | `#/tenancies` | Tenancies | Assign a tenant to a room, end a tenancy, block overlapping occupancy |
 | `#/meters` | Meter readings | Enter current readings per room, see usage and amounts calculated live, save per utility |
-| `#/invoices` | Invoices | Generate monthly invoices from tenancies and readings, view line items, record payments |
-| `#/payments` | Payments | Browse payments for the selected month, filter by property and method |
+| `#/invoices` | Invoices | Generate draft invoices from tenancies and readings, carry forward unpaid balances, finalize, view line items, cancel with a reason and record payments |
+| `#/payments` | Payments | Browse payments for the selected month, filter by property and method, void a payment with a reason |
 | `#/reports` | Reports | KPI cards, revenue/occupancy/utility charts, property performance and top outstanding tenants |
-| `#/settings` | Settings | Company profile, currency display, invoice defaults, demo reset and About card |
+| `#/settings` | Settings | Company profile, currency display, invoice defaults, validated import/export with automatic backup, roles/audit view, demo reset and About card |
 
 Behaviour and safety rules:
 
 - Invoice totals are always derived from the tenancy rent plus saved meter readings,
   charges and discounts. No financial figure is entered as a fixed total.
+- Invoices start as drafts, can be edited until finalized, and must be finalized before
+  payment. Finalized invoices are immutable; corrections use cancel/re-issue.
+- Payments are never hard-deleted. Voiding one keeps the record, restores the invoice
+  balance and requires a reason.
+- Carry-forward is opt-in per invoice and releases the older balances again if the
+  receiving invoice is cancelled or deleted.
+- Tenancy create, edit and assignment all reject overlapping active occupancy.
+- JSON import is validated before it is applied, and the current dataset is saved to a
+  browser-local backup that can be restored from Settings.
 - Destructive actions are rejected when dependent records exist (rooms with tenancy
   history, locations with rooms, invoices with payments, tenancies with invoices).
 - Ending a tenancy stops it occupying the room for the current month while preserving
@@ -207,7 +216,9 @@ The demo snapshot is also invalidated automatically when the demo seed date chan
 │   ├── demo-data.js           # Deterministic 12-month demo generator
 │   ├── store.js               # Domain queries, CRUD, persistence and aggregations
 │   ├── dashboard.js           # Dashboard rendering, charts, filters, modals
-│   ├── manager.js             # Phase 2–7 module views, forms, reports, settings
+│   ├── validation.js          # Pure field-level form validation rules (blur + submit)
+│   ├── table-kit.js           # Shared table sorting, paging, sticky header, row menus
+│   ├── manager.js             # Module views, forms, reports, settings
 │   ├── app.js                 # Shell, hash routing, search, notifications, language
 │   ├── ui.js                  # Modals, toasts, popovers, focus handling
 │   ├── icons.js               # Inline SVG icon set
@@ -230,7 +241,8 @@ The demo snapshot is also invalidated automatically when the demo seed date chan
 │   └── local_bootstrap.sql    # Local PGlite/Postgres auth stub (not for Supabase)
 ├── tests/
 │   ├── store.test.js          # 121 assertions for demo data and Store math
-│   ├── management.test.js     # 184 assertions for Phase 2–7 contracts
+│   ├── management.test.js     # 325 assertions for Phase 2–7 contracts
+│   ├── foundation.test.js     # 143 assertions for R1/R2 validation, TableKit & i18n
 │   └── database/              # PGlite schema, trigger and RLS tests
 ├── docs/
 │   ├── ARCHITECTURE.md
@@ -297,17 +309,18 @@ Key database rules:
   read its own tenancy, invoices, payments, readings and notifications.
 
 Full detail: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [ERD.md](docs/ERD.md) ·
-[OPERATIONS.md](docs/OPERATIONS.md).
+[OPERATIONS.md](docs/OPERATIONS.md) · [UX_AUDIT.md](docs/UX_AUDIT.md).
 
 ---
 
 ## Testing
 
 ```powershell
-npm test            # Store and demo-data assertions (121)
-npm run test:phases # Phase 2–7 CRUD, invoicing, reports, settings (184)
-npm run test:db     # Schema, trigger, RLS and demo-generator checks (needs npm install)
-npm run test:all    # All three suites
+npm test                # Store and demo-data assertions (121)
+npm run test:phases     # Phase 2–7 CRUD, lifecycle, imports, roles and settings (325)
+npm run test:foundation # R1/R2 validation, TableKit, bilingual parity & UI checks (143)
+npm run test:db         # Schema, trigger, RLS and demo-generator checks (needs npm install)
+npm run test:all        # All four suites
 ```
 
 The database tests use `@electric-sql/pglite`, a WASM PostgreSQL build, so no local
@@ -323,8 +336,10 @@ and `seed_demo.sql`, then exercise:
 - demo-generator counts and idempotence.
 
 `tests/management.test.js` covers the Phase 2–7 contract: location/room/tenant/tenancy
-CRUD, automatic meters, overlap rejection, meter-reading math, invoice generation,
-payments and balances, report totals, settings persistence and demo reset.
+CRUD, edit-time overlap rejection, room-status preservation, automatic meters,
+meter-reading math and invoice locks, draft → finalize invoice lifecycle, payment
+voiding, carry-forward balances, role and audit helpers, validated imports with
+automatic backups, settings validation, report totals and demo reset.
 
 The UI was verified with a 23-check headless-Chrome acceptance suite at 360, 390, 768,
 1024 and 1440 px, in both languages, with no console errors and no failed requests. See
@@ -361,9 +376,9 @@ Supabase data adapter described in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - No SMS/Telegram delivery, file uploads, Khmer PDF engine or scheduled jobs yet.
   Printing uses the browser print dialog.
 - Invoice edits after finalization are intentionally impossible; corrections require
-  voiding.
-- Reports and invoice lists render on screen and in print; CSV/PDF export is not yet
-  implemented.
+  cancelling the invoice. Payments are never hard-deleted; they are voided with a reason.
+- Reports export CSV and invoices print through the browser dialog; a native Khmer PDF
+  engine is not implemented.
 
 ---
 
