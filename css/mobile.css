@@ -138,14 +138,13 @@
   .topbar {
     gap: 6px;
     padding: 0 12px;
-    border-bottom: 1px solid var(--border-subtle);
   }
 
   .breadcrumbs {
     display: none;
   }
 
-  .mobile-search-toggle {
+  .topbar .mobile-search-toggle {
     display: inline-grid;
     flex-shrink: 0;
     width: 40px;
@@ -221,7 +220,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     gap: 10px;
-    padding: 0 0 14px;
+    padding: 12px 14px 14px;
   }
 
   .filter-field {
@@ -384,6 +383,10 @@
     height: 34px;
     padding: 0;
     justify-content: center;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
   }
 
   #langLabel,

@@ -1,125 +1,150 @@
 /* ==========================================================================
-   RBMS — SingBuildWorkspace UX/UI Design System
-   Pure white canvas (#ffffff), Apple-style #f5f5f7 source-list sidebar (224px
-   / 70px collapsed rail) with solid Apple Blue (#006be6) active pill, minimal
-   44px white topbar, borderless soft-gray Apple controls (--ap-fill-2),
-   full-pill buttons, and calm hairline elevation.
+   RBMS — Grouped Inset Design System (opaque)
+   Apple-grouped workspace: #f5f5f7 canvas, solid white inset cards, a white
+   source-list sidebar with System Settings colour tiles, bordered macOS
+   controls, size-specific type tracking and spring-driven motion.
+   Every surface is fully opaque — no translucent materials, no backdrop blur.
+   Hairlines and fills are solid colours so they read the same on any layer.
    ========================================================================== */
 :root {
   color-scheme: light;
 
-  /* SingBuildWorkspace Core Palette & Apple Controls Tokens */
-  --bg-canvas: #ffffff;
-  --bg-sidebar: #f5f5f7;
+  /* ---- Layers (all opaque) */
+  --bg-canvas: #f5f5f7;
+  --bg-sidebar: #ffffff;
   --bg-raised: #ffffff;
-  --bg-hover: rgb(0 0 0 / 0.048);
-  --bg-pressed: rgb(0 0 0 / 0.065);
-  --border-subtle: rgb(0 0 0 / 0.085);
-  --border-strong: rgb(0 0 0 / 0.14);
+  --bg-inset: #f5f5f7;
+  --bg-hover: #efeff2;
+  --bg-pressed: #e5e5ea;
+  --border-subtle: #e5e5ea;
+  --border-strong: #d1d1d6;
 
+  /* ---- Ink */
   --text-primary: #1d1d1f;
-  --text-secondary: #48484c;
-  --text-muted: #5e5e63;
-  --text-tertiary: #737378;
+  --text-secondary: #3a3a3f;
+  --text-muted: #6e6e73;
+  --text-tertiary: #86868b;
 
-  /* Apple Controls (apple-controls.css) */
-  --ap-fill: rgb(120 120 128 / 0.14);
-  --ap-fill-2: rgb(120 120 128 / 0.09);
+  /* ---- Controls */
+  --field-bg: #ffffff;
+  --field-border: #d2d2d7;
+  --field-border-hover: #b9b9bf;
+  --seg-track: #ebebef;
+  --seg-thumb: #ffffff;
+  --sidebar-selected: #ebebf0;
+  --control-shadow: 0 1px 1.5px rgb(0 0 0 / 0.05);
+
+  --ap-fill: #e8e8ed;
+  --ap-fill-2: #f0f0f3;
   --ap-raised: #ffffff;
   --ap-label: #1d1d1f;
-  --ap-label-2: #5f5f64;
-  --ap-label-3: #737378;
-  --ap-label-4: #b0b0b5;
-  --ap-sep: rgb(60 60 67 / 0.12);
-  --ap-sep-2: rgb(60 60 67 / 0.2);
-  --ap-hover: rgb(0 0 0 / 0.03);
+  --ap-label-2: #3a3a3f;
+  --ap-label-3: #86868b;
+  --ap-label-4: #c7c7cc;
+  --ap-sep: #e5e5ea;
+  --ap-sep-2: #d1d1d6;
+  --ap-hover: #f7f7f9;
   --ap-blue: #0071e3;
   --ap-blue-hover: #0062c4;
   --ap-blue-text: #0066cc;
-  --ap-blue-fill: rgb(0 113 227 / 0.09);
-  --ap-green: #248a3d;
-  --ap-green-fill: rgb(52 199 89 / 0.13);
-  --ap-orange: #b25000;
-  --ap-orange-fill: rgb(255 149 0 / 0.14);
-  --ap-red: #c4314b;
-  --ap-red-fill: #ffe2dd;
-  --ap-ring: 0 0 0 3.5px rgb(0 113 227 / 0.32), 0 0 0 0.5px rgb(60 60 67 / 0.2);
+  --ap-blue-fill: #e8f1fc;
+  --ap-green: #1f7a35;
+  --ap-green-fill: #e4f5e8;
+  --ap-orange: #a14a00;
+  --ap-orange-fill: #fff1de;
+  --ap-red: #c4243b;
+  --ap-red-fill: #fde8ea;
+  --ap-ring: 0 0 0 3px #b3d4f8, 0 0 0 1px #0071e3;
   --ap-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E");
 
-  /* Table Tokens (tokens.css --pp-*) */
-  --pp-band: #fafafa;
-  --pp-line: rgb(0 0 0 / 0.06);
-  --pp-line-strong: rgb(0 0 0 / 0.08);
-  --pp-wash: rgb(0 0 0 / 0.025);
+  /* ---- System colour tiles (solid, white glyph) */
+  --tile-blue: #007aff;
+  --tile-indigo: #5856d6;
+  --tile-orange: #ff9500;
+  --tile-green: #34c759;
+  --tile-teal: #30b0c7;
+  --tile-cyan: #32ade6;
+  --tile-pink: #ff2d55;
+  --tile-mint: #00b8a9;
+  --tile-purple: #af52de;
+  --tile-red: #ff3b30;
+  --tile-gray: #8e8e93;
 
-  /* Accent & Semantic Aliases (backwards compatible across all RBMS modules) */
-  --accent: #006be6;
+  /* ---- Tables */
+  --pp-band: #ffffff;
+  --pp-line: #ececf0;
+  --pp-line-strong: #e1e1e6;
+  --pp-wash: #f7f7f9;
+
+  /* ---- Accent & semantic aliases (kept for every RBMS module) */
+  --accent: #0071e3;
   --accent-fill: #0071e3;
   --accent-text: #0066cc;
   --blue-700: #0062c4;
   --blue-600: #0071e3;
-  --blue-500: #006be6;
-  --blue-100: rgb(0 113 227 / 0.16);
-  --blue-050: rgb(0 113 227 / 0.09);
+  --blue-500: #0071e3;
+  --blue-100: #d4e6fb;
+  --blue-050: #e8f1fc;
 
-  --green-700: #1d7a36;
+  --green-700: #1f7a35;
   --green-600: #248a3d;
-  --green-100: rgb(52 199 89 / 0.13);
-  --orange-700: #b25000;
+  --green-100: #e4f5e8;
+  --orange-700: #a14a00;
   --orange-600: #d9730d;
-  --red-700: #c4314b;
+  --red-700: #c4243b;
   --red-600: #d70015;
-  --teal-600: #337ea9;
+  --teal-600: #2b7fa6;
   --indigo-600: #5856d6;
 
-  /* Neutral ink aliases */
   --navy-950: #1d1d1f;
   --navy-900: #1d1d1f;
-  --navy-800: #37352f;
-  --navy-700: #48484c;
+  --navy-800: #2c2c2e;
+  --navy-700: #3a3a3f;
 
-  /* Surfaces (Pure white canvas + #f5f5f7 sidebar + opaque floating layers) */
-  --bg: #ffffff;
+  /* ---- Surface aliases */
+  --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
   --surface-soft: #f5f5f7;
   --surface-muted: var(--ap-fill-2);
   --surface-hover: var(--ap-fill);
-  --sidebar-bg: #f5f5f7;
-  --sidebar-active: #006be6;
-  --topbar-bg: #ffffff;
-  --topbar-scrolled-bg: #ffffff;
+  --sidebar-bg: #ffffff;
+  --sidebar-active: var(--sidebar-selected);
+  --topbar-bg: #f5f5f7;
+  --topbar-scrolled-bg: #f5f5f7;
   --popover-bg: #ffffff;
   --material-surface: #ffffff;
-  --scrim: rgb(15 15 15 / 0.32);
+  --scrim: rgb(0 0 0 / 0.36);
 
-  /* Text & Hairlines */
   --text: #1d1d1f;
-  --text-soft: #48484c;
-  --muted: #5e5e63;
-  --muted-light: #737378;
-  --line: rgb(0 0 0 / 0.08);
-  --line-strong: rgb(0 0 0 / 0.14);
-  --specular: rgb(255 255 255 / 0.16);
+  --text-soft: #3a3a3f;
+  --muted: #6e6e73;
+  --muted-light: #86868b;
+  --line: #e5e5ea;
+  --line-strong: #d1d1d6;
+  --specular: #ffffff;
 
-  /* Radii (SingBuildWorkspace overview + apple-controls scale) */
+  /* ---- Radii */
   --radius-xl: 22px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
   --radius: 12px;
-  --radius-sm: 9px;
+  --radius-sm: 10px;
   --radius-xs: 7px;
-  --radius-chip: 4px;
+  --radius-chip: 5px;
   --radius-pill: 999px;
+  --radius-control: 10px;
 
-  /* Elevation (SingBuildWorkspace calm paper shadow & popover shadow) */
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.03);
-  --shadow-card: 0 0 0 0.5px var(--border-subtle), 0 2px 12px rgb(0 0 0 / 0.05);
-  --shadow-sm: 0 0 0 0.5px var(--border-subtle), 0 2px 12px rgb(0 0 0 / 0.05);
-  --shadow-popover: 0 0 0 1px rgb(15 15 15 / 0.06), 0 6px 16px rgb(15 15 15 / 0.12);
-  --shadow-md: 0 0 0 1px rgb(15 15 15 / 0.06), 0 6px 16px rgb(15 15 15 / 0.12);
-  --shadow-lg: 0 0 0 1px rgb(15 15 15 / 0.07), 0 18px 44px rgb(15 15 15 / 0.16);
+  /* ---- Elevation: a solid 1px edge + a soft, low shadow (no glass) */
+  --card-edge: #e8e8ed;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-card: 0 0 0 1px var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-card-hover: 0 0 0 1px #dcdce1, 0 6px 18px rgb(0 0 0 / 0.07);
+  --shadow-sm: var(--shadow-card);
+  --shadow-popover: 0 0 0 1px #dedee3, 0 12px 32px rgb(0 0 0 / 0.14);
+  --shadow-md: var(--shadow-popover);
+  --shadow-lg: 0 0 0 1px #dedee3, 0 28px 70px rgb(0 0 0 / 0.22);
 
-  /* Motion (tokens.css §11) */
+  /* ---- Motion */
   --duration-instant: 80ms;
   --duration-fast: 140ms;
   --duration-base: 220ms;
@@ -127,78 +152,99 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Typography (System UI paired with scoped Khmer font) */
+  /* ---- Type */
   --font-khmer: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-display: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-display: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI", "Noto Sans Khmer", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, "Cascadia Code", Consolas, monospace;
 
-  /* Shell Dimensions (SingBuildWorkspace D-73: 224px sidebar / 70px rail / 48px topbar) */
-  --sidebar-width: 224px;
-  --sidebar-collapsed: 70px;
-  --topbar-height: 48px;
+  /* ---- Shell */
+  --sidebar-width: 236px;
+  --sidebar-collapsed: 68px;
+  --topbar-height: 52px;
 }
 
-/* Optional Cohesive Dark Appearance (when toggled via #themeToggleBtn) */
+/* Dark appearance — layered greys, still fully opaque */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #161618;
-  --bg-sidebar: #1c1c1f;
-  --bg-raised: #1e1e22;
-  --bg-hover: rgb(255 255 255 / 0.06);
-  --bg-pressed: rgb(255 255 255 / 0.10);
-  --border-subtle: rgb(255 255 255 / 0.09);
-  --border-strong: rgb(255 255 255 / 0.16);
+  --bg-canvas: #111113;
+  --bg-sidebar: #19191b;
+  --bg-raised: #1c1c1e;
+  --bg-inset: #232326;
+  --bg-hover: #2a2a2d;
+  --bg-pressed: #333336;
+  --border-subtle: #2e2e31;
+  --border-strong: #3d3d41;
 
   --text-primary: #f5f5f7;
   --text-secondary: #d1d1d6;
-  --text-muted: #98989d;
-  --text-tertiary: #787880;
+  --text-muted: #a1a1a6;
+  --text-tertiary: #7c7c82;
 
-  --ap-fill: rgb(142 142 147 / 0.24);
-  --ap-fill-2: rgb(142 142 147 / 0.16);
-  --ap-raised: #242428;
+  --field-bg: #1c1c1e;
+  --field-border: #3d3d41;
+  --field-border-hover: #55555a;
+  --seg-track: #2a2a2d;
+  --seg-thumb: #48484c;
+  --sidebar-selected: #2c2c2f;
+  --control-shadow: 0 1px 1.5px rgb(0 0 0 / 0.3);
+
+  --ap-fill: #343437;
+  --ap-fill-2: #2a2a2d;
+  --ap-raised: #2c2c2e;
   --ap-label: #f5f5f7;
-  --ap-label-2: #aeaeb2;
+  --ap-label-2: #d1d1d6;
   --ap-label-3: #8e8e93;
-  --ap-label-4: #636366;
-  --ap-sep: rgb(255 255 255 / 0.10);
-  --ap-sep-2: rgb(255 255 255 / 0.16);
-  --ap-hover: rgb(255 255 255 / 0.04);
+  --ap-label-4: #545458;
+  --ap-sep: #2e2e31;
+  --ap-sep-2: #3d3d41;
+  --ap-hover: #232326;
   --ap-blue: #0a84ff;
-  --ap-blue-hover: #409cff;
-  --ap-blue-text: #409cff;
-  --ap-blue-fill: rgb(10 132 255 / 0.18);
-  --ap-green: #30d158;
-  --ap-green-fill: rgb(48 209 88 / 0.18);
+  --ap-blue-hover: #3d9bff;
+  --ap-blue-text: #4ba3ff;
+  --ap-blue-fill: #122a47;
+  --ap-green: #34d15c;
+  --ap-green-fill: #12301b;
   --ap-orange: #ffb340;
-  --ap-orange-fill: rgb(255 159 10 / 0.18);
+  --ap-orange-fill: #3a2a12;
   --ap-red: #ff6961;
-  --ap-red-fill: rgb(255 69 58 / 0.18);
-  --ap-ring: 0 0 0 3.5px rgb(10 132 255 / 0.36), 0 0 0 0.5px rgb(255 255 255 / 0.2);
+  --ap-red-fill: #3d1a1c;
+  --ap-ring: 0 0 0 3px #1d4a7d, 0 0 0 1px #0a84ff;
 
-  --pp-band: #222226;
-  --pp-line: rgb(255 255 255 / 0.07);
-  --pp-line-strong: rgb(255 255 255 / 0.12);
-  --pp-wash: rgb(255 255 255 / 0.035);
+  --tile-blue: #0a84ff;
+  --tile-indigo: #5e5ce6;
+  --tile-orange: #ff9f0a;
+  --tile-green: #30d158;
+  --tile-teal: #40c8e0;
+  --tile-cyan: #64d2ff;
+  --tile-pink: #ff375f;
+  --tile-mint: #00c7be;
+  --tile-purple: #bf5af2;
+  --tile-red: #ff453a;
+  --tile-gray: #7c7c82;
+
+  --pp-band: #1c1c1e;
+  --pp-line: #2a2a2d;
+  --pp-line-strong: #333336;
+  --pp-wash: #232326;
 
   --accent: #0a84ff;
   --accent-fill: #0a84ff;
-  --accent-text: #409cff;
-  --blue-700: #409cff;
+  --accent-text: #4ba3ff;
+  --blue-700: #4ba3ff;
   --blue-600: #0a84ff;
   --blue-500: #0a84ff;
-  --blue-100: rgb(10 132 255 / 0.24);
-  --blue-050: rgb(10 132 255 / 0.16);
+  --blue-100: #173a63;
+  --blue-050: #122a47;
 
-  --green-700: #30d158;
+  --green-700: #34d15c;
   --green-600: #30d158;
-  --green-100: rgb(48 209 88 / 0.18);
+  --green-100: #12301b;
   --orange-700: #ffb340;
   --orange-600: #ff9f0a;
   --red-700: #ff6961;
   --red-600: #ff453a;
-  --teal-600: #40cbe0;
+  --teal-600: #40c8e0;
   --indigo-600: #5e5ce6;
 
   --navy-950: #ffffff;
@@ -206,37 +252,34 @@
   --navy-800: #e5e5ea;
   --navy-700: #d1d1d6;
 
-  --bg: #161618;
-  --surface: #1e1e22;
-  --surface-elevated: #242428;
-  --surface-soft: #26262a;
-  --surface-muted: var(--ap-fill-2);
-  --surface-hover: var(--ap-fill);
-  --sidebar-bg: #1c1c1f;
-  --sidebar-active: #0a84ff;
-  --topbar-bg: #161618;
-  --topbar-scrolled-bg: #161618;
-  --popover-bg: #242428;
-  --material-surface: #1e1e22;
-  --scrim: rgb(0 0 0 / 0.56);
+  --bg: #111113;
+  --surface: #1c1c1e;
+  --surface-elevated: #2c2c2e;
+  --surface-soft: #232326;
+  --sidebar-bg: #19191b;
+  --topbar-bg: #111113;
+  --topbar-scrolled-bg: #111113;
+  --popover-bg: #2c2c2e;
+  --material-surface: #1c1c1e;
+  --scrim: rgb(0 0 0 / 0.6);
 
   --text: #f5f5f7;
   --text-soft: #d1d1d6;
-  --muted: #98989d;
-  --muted-light: #787880;
-  --line: rgb(255 255 255 / 0.09);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --specular: rgb(255 255 255 / 0.10);
+  --muted: #a1a1a6;
+  --muted-light: #7c7c82;
+  --line: #2e2e31;
+  --line-strong: #3d3d41;
+  --specular: #2c2c2e;
 
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.24);
-  --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.10), 0 4px 16px rgb(0 0 0 / 0.28);
-  --shadow-sm: 0 0 0 0.5px rgb(255 255 255 / 0.10), 0 4px 16px rgb(0 0 0 / 0.28);
-  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 28px rgb(0 0 0 / 0.48);
-  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 28px rgb(0 0 0 / 0.48);
-  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.12), 0 22px 54px rgb(0 0 0 / 0.62);
+  --card-edge: #2a2a2d;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 0 0 1px var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card-hover: 0 0 0 1px #38383c, 0 8px 22px rgb(0 0 0 / 0.4);
+  --shadow-popover: 0 0 0 1px #3a3a3e, 0 14px 36px rgb(0 0 0 / 0.55);
+  --shadow-lg: 0 0 0 1px #3a3a3e, 0 30px 72px rgb(0 0 0 / 0.65);
 }
 
-/* Smooth brightness ease when toggling theme */
+/* Smooth brightness ease when toggling theme (avoids an abrupt luminance jump) */
 html.theme-transitioning,
 html.theme-transitioning body,
 html.theme-transitioning .sidebar,
@@ -248,7 +291,7 @@ html.theme-transitioning .chart-card,
 html.theme-transitioning .filter-bar,
 html.theme-transitioning .mgmt-card,
 html.theme-transitioning .login-card {
-  transition: background-color 220ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease !important;
+  transition: background-color 260ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease !important;
 }
 
 *,
@@ -272,6 +315,7 @@ body {
   font-size: 0.875rem;
   line-height: 1.5;
   font-weight: 400;
+  letter-spacing: -0.006em;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -280,6 +324,7 @@ body {
 
 html[lang="km"] body {
   line-height: 1.7;
+  letter-spacing: 0;
 }
 
 h1, h2, h3, h4, p, ul, ol, figure {
@@ -293,7 +338,7 @@ ul, ol {
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  line-height: 1.22;
+  line-height: 1.2;
   font-weight: 650;
   color: var(--text);
   font-optical-sizing: auto;
@@ -303,7 +348,7 @@ html[lang="km"] h1,
 html[lang="km"] h2,
 html[lang="km"] h3,
 html[lang="km"] h4 {
-  line-height: 1.48;
+  line-height: 1.5;
   letter-spacing: 0 !important;
 }
 
@@ -319,11 +364,13 @@ textarea {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
+  letter-spacing: inherit;
 }
 
 button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 img,
@@ -368,7 +415,7 @@ svg {
   background: var(--ap-blue);
   color: #ffffff;
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.8125rem;
   font-weight: 600;
   transform: translateY(-200%);
@@ -383,7 +430,7 @@ svg {
 .text-danger { color: var(--red-700) !important; }
 .align-right { text-align: right !important; }
 
-/* Tactile press feedback (matching stitch.css .nav-item:active / .sidebar-icon-btn:active) */
+/* Press feedback lands on pointer-down (motion.js adds .is-pressed instantly) */
 .button.is-pressed,
 .icon-button.is-pressed,
 .toolbar-create-btn.is-pressed,
@@ -392,7 +439,7 @@ svg {
 .chip-button.is-pressed,
 .avatar-button.is-pressed {
   transform: scale(0.96) !important;
-  transition: transform 90ms ease !important;
+  transition: transform 80ms ease-out !important;
 }
 
 .nav-item.is-pressed,
@@ -401,8 +448,8 @@ svg {
 .notif-item.is-pressed,
 .search-result.is-pressed,
 .property-link.is-pressed {
-  transform: scale(0.985) !important;
-  transition: transform 90ms ease !important;
+  transform: scale(0.98) !important;
+  transition: transform 80ms ease-out !important;
 }
 
 /* ------------------------------------------------------------------ shell */
@@ -435,7 +482,7 @@ body.sidebar-resizing .sidebar {
   user-select: none;
 }
 
-/* --------------------------------- SingBuild Apple Source-List Sidebar (stitch.css) */
+/* ---------------------------------------- Source-list sidebar (opaque white) */
 .sidebar {
   position: fixed;
   top: 0;
@@ -445,11 +492,10 @@ body.sidebar-resizing .sidebar {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  padding: 12px 8px 10px;
+  padding: 14px 10px 12px;
   color: var(--text-secondary);
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-subtle);
-  box-shadow: none;
   user-select: none;
   overflow: visible;
 }
@@ -474,7 +520,7 @@ body.sidebar-resizing .sidebar {
   width: 2px;
   border-radius: 2px;
   background: transparent;
-  transition: background var(--duration-fast) ease;
+  transition: background-color var(--duration-fast) ease;
 }
 
 .sidebar-resizer:hover::after,
@@ -485,23 +531,24 @@ body.sidebar-resizing .sidebar-resizer::after {
 .sidebar-brand {
   position: relative;
   z-index: 1;
-  min-height: 36px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 0 6px 4px;
-  margin-bottom: 4px;
+  padding: 0 0 10px 2px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
   margin: -4px 0 -4px -4px;
-  padding: 4px;
-  border-radius: 8px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 10px;
   color: var(--text-primary);
   transition: background-color 120ms ease, transform 100ms ease-out;
 }
@@ -515,31 +562,30 @@ body.sidebar-resizing .sidebar-resizer::after {
 }
 
 .brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   color: #ffffff;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--ap-blue);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
 .brand-mark svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 
 .brand-mark-large {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
 }
 
 .brand-mark-large svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .brand-text {
@@ -553,23 +599,23 @@ body.sidebar-resizing .sidebar-resizer::after {
   color: var(--text-primary);
   font-size: 13px;
   line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 650;
+  letter-spacing: -0.012em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 html[lang="km"] .brand-text strong {
-  line-height: 1.48;
+  line-height: 1.5;
   letter-spacing: 0;
 }
 
 .brand-text small {
   color: var(--text-muted);
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -577,16 +623,16 @@ html[lang="km"] .brand-text strong {
 .sidebar-toggle {
   position: relative;
   z-index: 1;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  border-radius: 7px;
+  border-radius: 8px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  transition: background 130ms ease, color 130ms ease, transform 90ms ease;
+  transition: background-color 120ms ease, color 120ms ease, transform 90ms ease-out;
 }
 
 .sidebar-toggle:hover {
@@ -605,8 +651,8 @@ html[lang="km"] .brand-text strong {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  margin: 0 -2px;
-  padding: 2px 2px 12px;
+  margin: 0 -4px;
+  padding: 2px 4px 12px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
   overscroll-behavior: contain;
@@ -615,41 +661,39 @@ html[lang="km"] .brand-text strong {
 .sidebar-nav::-webkit-scrollbar { width: 4px; }
 .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
 
-/* Signature SingBuildWorkspace Apple Blue active selection pill (spring-gliding) */
+/* Neutral selection pill glides between items on a spring (motion.js) */
 .sidebar-nav .spring-indicator {
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 107 230 / 0.22);
+  border-radius: 9px;
+  background: var(--sidebar-selected);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
   transition: opacity 140ms ease;
 }
 
-/* Sentence-case quiet section headers (stitch.css .nav-section > .t-caption) */
 .nav-label {
   position: relative;
   z-index: 1;
   margin: 0;
-  padding: 12px 8px 5px;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  padding: 14px 10px 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
   text-transform: none;
   white-space: nowrap;
 }
 
 .nav-label:first-of-type {
-  padding-top: 4px;
+  padding-top: 6px;
 }
 
 html[lang="km"] .nav-label {
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .nav-item {
@@ -657,21 +701,21 @@ html[lang="km"] .nav-label {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 31px;
+  min-height: 34px;
   margin: 1px 0;
-  padding: 0 10px 0 8px;
+  padding: 0 10px 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.4;
-  font-weight: 450;
-  letter-spacing: -0.008em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-align: left;
-  transition: background-color 120ms ease, color 120ms ease, transform 90ms ease;
+  transition: background-color 120ms ease, color 120ms ease, transform 90ms ease-out;
 }
 
 html[lang="km"] .nav-item {
@@ -685,48 +729,49 @@ html[lang="km"] .nav-item {
 }
 
 .nav-item:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
-.nav-item.is-active {
-  background: transparent; /* Solid Apple Blue fill painted by spring-indicator */
-  color: #ffffff;
-  font-weight: 550;
-}
-
+.nav-item.is-active,
 .nav-item.is-active:hover {
-  background: transparent;
-  color: #ffffff;
+  background: transparent; /* the spring indicator paints the selection */
+  color: var(--text-primary);
+  font-weight: 650;
 }
 
 .sidebar-nav:not(.has-indicator) .nav-item.is-active {
-  background: var(--accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 107 230 / 0.22);
+  background: var(--sidebar-selected);
 }
 
+/* System Settings–style colour tiles: solid fill, white glyph */
 .nav-icon {
-  width: 16px;
-  height: 16px;
+  --tile: var(--tile-gray);
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  color: var(--text-muted);
   display: grid;
   place-items: center;
-  transition: color 120ms ease;
+  border-radius: 7px;
+  background: var(--tile);
+  color: #ffffff;
 }
 
 .nav-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
 }
 
-.nav-item:hover .nav-icon {
-  color: var(--text-secondary);
-}
-
-.nav-item.is-active .nav-icon,
-.nav-item.is-active:hover .nav-icon {
-  color: #ffffff;
-}
+.nav-item[data-nav="dashboard"] .nav-icon { --tile: var(--tile-blue); }
+.nav-item[data-nav="locations"] .nav-icon { --tile: var(--tile-indigo); }
+.nav-item[data-nav="rooms"] .nav-icon { --tile: var(--tile-orange); }
+.nav-item[data-nav="tenants"] .nav-icon { --tile: var(--tile-green); }
+.nav-item[data-nav="tenancies"] .nav-icon { --tile: var(--tile-teal); }
+.nav-item[data-nav="meterReadings"] .nav-icon { --tile: var(--tile-cyan); }
+.nav-item[data-nav="invoices"] .nav-icon { --tile: var(--tile-pink); }
+.nav-item[data-nav="payments"] .nav-icon { --tile: var(--tile-mint); }
+.nav-item[data-nav="reports"] .nav-icon { --tile: var(--tile-purple); }
+.nav-item[data-nav="settings"] .nav-icon { --tile: var(--tile-gray); }
 
 .nav-text {
   flex: 1;
@@ -739,47 +784,41 @@ html[lang="km"] .nav-item {
 .phase-pill {
   margin-left: auto;
   flex-shrink: 0;
-  min-width: 18px;
-  height: 18px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 99px;
-  background: var(--bg-hover);
-  color: var(--text-muted);
+  background: var(--ap-fill);
+  color: var(--text-secondary);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.nav-item.is-active .phase-pill {
-  background: rgb(255 255 255 / 0.2);
-  color: #ffffff;
-}
-
-/* Sidebar footer: NO horizontal divider line (stitch.css .sidebar-foot) */
 .sidebar-footer {
   position: relative;
   z-index: 1;
   margin-top: auto;
-  padding: 8px 0 0;
-  border-top: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .sidebar-user {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   min-width: 0;
-  min-height: 36px;
-  padding: 5px 8px;
+  min-height: 42px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   text-align: left;
-  transition: background-color 120ms ease, transform 90ms ease;
+  transition: background-color 120ms ease, transform 90ms ease-out;
 }
 
 .sidebar-user:hover {
@@ -794,7 +833,7 @@ html[lang="km"] .nav-item {
 }
 
 .sidebar-user-copy strong {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-primary);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -804,16 +843,17 @@ html[lang="km"] .nav-item {
 }
 
 .sidebar-user-copy small {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .sidebar-user-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--ap-green);
+  background: var(--tile-green);
+  box-shadow: 0 0 0 2px var(--bg-sidebar);
   flex-shrink: 0;
 }
 
@@ -827,10 +867,10 @@ html[lang="km"] .nav-item {
   text-overflow: ellipsis;
 }
 
-/* Collapsed 70px Apple Rail Mode (stitch.css .sidebar[data-collapsed='true']) */
+/* ---- Collapsed rail */
 .sidebar-collapsed .sidebar {
   width: var(--sidebar-collapsed);
-  padding: 12px 8px 10px;
+  padding: 14px 8px 12px;
   align-items: center;
 }
 
@@ -848,8 +888,8 @@ html[lang="km"] .nav-item {
   flex-direction: column;
   justify-content: center;
   gap: 8px;
-  padding: 0 0 8px;
-  margin-bottom: 4px;
+  width: 100%;
+  padding: 0 0 10px;
 }
 
 .sidebar-collapsed .brand {
@@ -861,7 +901,7 @@ html[lang="km"] .nav-item {
 .sidebar-collapsed .sidebar-nav {
   width: 100%;
   margin: 0;
-  padding: 2px 0 8px;
+  padding: 6px 0 8px;
   overflow: visible;
 }
 
@@ -869,27 +909,28 @@ html[lang="km"] .nav-item {
   width: 44px;
   min-height: 40px;
   height: 40px;
-  margin: 3px auto;
+  margin: 4px auto;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 11px;
   justify-content: center;
 }
 
 .sidebar-collapsed .sidebar-nav .spring-indicator {
-  border-radius: 10px;
+  border-radius: 11px;
 }
 
 .sidebar-collapsed .nav-icon {
-  width: 18px;
-  height: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
 }
 
 .sidebar-collapsed .nav-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
-/* Floating dark rail tooltip matching stitch.css .nav-rail-tip */
+/* Solid rail tooltip */
 .sidebar-collapsed .nav-item[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -899,16 +940,20 @@ html[lang="km"] .nav-item {
   background: #1d1d1f;
   color: #ffffff;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 550;
   line-height: 1.2;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 8px;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition: opacity 140ms ease, transform 140ms var(--ease-out);
   z-index: 60;
+}
+
+:root[data-theme="dark"] .sidebar-collapsed .nav-item[data-tooltip]::after {
+  background: #3a3a3c;
 }
 
 .sidebar-collapsed .nav-item[data-tooltip]:hover::after,
@@ -924,13 +969,13 @@ html[lang="km"] .nav-item {
 }
 
 .sidebar-collapsed .sidebar-user {
-  width: 40px;
-  min-height: 36px;
+  width: 44px;
+  min-height: 40px;
   padding: 0;
   justify-content: center;
 }
 
-/* ------------------------------------------- Minimal White Topbar (shell.css / stitch.css) */
+/* ---------------------------------------- Toolbar (opaque, canvas-toned) */
 .topbar {
   position: sticky;
   top: 0;
@@ -938,38 +983,39 @@ html[lang="km"] .nav-item {
   height: var(--topbar-height);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 28px;
-  background: var(--bg-canvas);
-  border-bottom: 1px solid transparent;
-  transition: border-color 180ms ease;
+  gap: 12px;
+  padding: 0 32px;
+  background: var(--topbar-bg);
+  box-shadow: 0 1px 0 transparent;
+  transition: box-shadow 200ms ease;
 }
 
+/* Scroll-edge: a solid hairline appears only once content passes beneath */
 .topbar[data-scrolled="true"] {
-  border-bottom-color: var(--border-subtle);
+  box-shadow: 0 1px 0 var(--border-subtle), 0 6px 14px -10px rgb(0 0 0 / 0.18);
 }
 
 .breadcrumbs {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--text-primary);
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.014em;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.016em;
   white-space: nowrap;
 }
 
 .breadcrumb-icon {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
-/* Borderless Soft-Gray Apple Search Field (apple-controls.css) */
+/* Bordered search field */
 .topbar-search {
   position: relative;
-  flex: 0 1 340px;
+  flex: 0 1 360px;
   min-width: 200px;
-  margin-left: 10px;
+  margin-left: 12px;
   display: flex;
   align-items: center;
 }
@@ -977,35 +1023,36 @@ html[lang="km"] .nav-item {
 .topbar-search .search-icon {
   position: absolute;
   left: 11px;
-  color: var(--ap-label-3);
+  color: var(--text-tertiary);
   pointer-events: none;
   z-index: 1;
 }
 
 .topbar-search input {
   width: 100%;
-  height: 32px;
-  padding: 0 42px 0 34px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--ap-fill-2);
+  height: 34px;
+  padding: 0 44px 0 34px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--field-bg);
+  box-shadow: var(--control-shadow);
   font-size: 13px;
   color: var(--ap-label);
-  transition: box-shadow 200ms ease, background-color 200ms ease;
+  transition: border-color 140ms ease, box-shadow 180ms ease;
 }
 
 .topbar-search input::placeholder {
-  color: var(--ap-label-3);
+  color: var(--text-tertiary);
   opacity: 1;
 }
 
 .topbar-search input:hover {
-  background: var(--ap-fill);
+  border-color: var(--field-border-hover);
 }
 
 .topbar-search input:focus {
   outline: none;
-  background: var(--ap-raised);
+  border-color: var(--ap-blue);
   box-shadow: var(--ap-ring);
 }
 
@@ -1015,16 +1062,16 @@ html[lang="km"] .nav-item {
 
 .search-kbd {
   position: absolute;
-  right: 7px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  height: 18px;
-  padding: 0 5px;
+  height: 20px;
+  padding: 0 6px;
   display: inline-flex;
   align-items: center;
-  border: 0;
-  border-radius: 4px;
-  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: var(--bg-canvas);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -1034,14 +1081,14 @@ html[lang="km"] .nav-item {
   pointer-events: none;
 }
 
-.mobile-search-toggle {
+.topbar .mobile-search-toggle {
   display: none;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-left: auto;
 }
 
@@ -1056,9 +1103,9 @@ html[lang="km"] .nav-item {
   background: var(--ap-orange-fill);
   color: var(--ap-orange);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
-  transition: background-color 140ms ease, transform 90ms ease;
+  transition: background-color 140ms ease, transform 90ms ease-out;
 }
 
 .demo-dot {
@@ -1068,38 +1115,42 @@ html[lang="km"] .nav-item {
   background: var(--ap-orange);
 }
 
-/* Full-Pill Primary Quick Add Button (apple-controls.css) */
 .toolbar-create-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 13px 0 10px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 11px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--ap-blue);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  transition: background-color 140ms ease, transform 90ms ease;
+  box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
+  transition: background-color 140ms ease, transform 90ms ease-out;
 }
 
 .toolbar-create-btn:hover {
   background: var(--ap-blue-hover);
 }
 
+.toolbar-create-btn:active {
+  transform: scale(0.97);
+}
+
 .icon-button {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: inline-grid;
   place-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-muted);
-  transition: background-color var(--duration-instant) var(--ease-standard), color var(--duration-instant) ease, transform 90ms ease;
+  transition: background-color var(--duration-instant) var(--ease-standard), color var(--duration-instant) ease, transform 90ms ease-out;
 }
 
 .icon-button:hover {
@@ -1111,7 +1162,6 @@ html[lang="km"] .nav-item {
   background: var(--bg-pressed);
 }
 
-/* Theme toggle icon swap */
 .theme-toggle .theme-icon-sun { display: none; }
 .theme-toggle .theme-icon-moon { display: inline-grid; }
 :root[data-theme="dark"] .theme-toggle .theme-icon-sun { display: inline-grid; }
@@ -1123,13 +1173,13 @@ html[lang="km"] .nav-item {
 
 .notif-dot {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--red-600);
-  box-shadow: 0 0 0 2px var(--bg-canvas);
+  background: var(--tile-red);
+  box-shadow: 0 0 0 2px var(--topbar-bg);
   display: none;
 }
 
@@ -1137,25 +1187,24 @@ html[lang="km"] .nav-item {
   display: block;
 }
 
-/* Handler-style Clean Circle Avatar (apple-controls.css .nbc-av) */
 .avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--ap-blue);
+  background: linear-gradient(180deg, #8e8e93, #6e6e73);
   color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 650;
   letter-spacing: 0;
   flex-shrink: 0;
 }
 
 .avatar-small {
-  width: 26px;
-  height: 26px;
-  font-size: 11.5px;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
 }
 
 .avatar-button {
@@ -1164,11 +1213,11 @@ html[lang="km"] .nav-item {
   background: transparent;
   border-radius: 50%;
   line-height: 0;
-  transition: transform 90ms ease;
+  transition: transform 90ms ease-out;
 }
 
 .avatar-button:hover .avatar {
-  box-shadow: 0 0 0 3px var(--ap-blue-fill);
+  box-shadow: 0 0 0 3px var(--bg-pressed);
 }
 
 .lang-switch {
@@ -1176,39 +1225,40 @@ html[lang="km"] .nav-item {
 }
 
 .lang-button {
-  height: 32px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ap-fill-2);
+  gap: 6px;
+  padding: 0 10px 0 11px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--field-bg);
+  box-shadow: var(--control-shadow);
   color: var(--ap-label);
   font-size: 12.5px;
   font-weight: 600;
-  transition: background-color 140ms ease, transform 90ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 90ms ease-out;
 }
 
 .lang-button:hover {
-  background: var(--ap-fill);
+  border-color: var(--field-border-hover);
 }
 
 .lang-chevron {
-  color: var(--ap-label-3);
+  color: var(--text-tertiary);
 }
 
-/* Flat Opaque Popover Menu (glass.css + components.css) */
+/* Solid popover menu, scales from its trigger (motion.js sets origin) */
 .popover-menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 70;
-  min-width: 152px;
+  min-width: 160px;
   padding: 5px;
   background: var(--popover-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border: 0;
+  border-radius: 12px;
   box-shadow: var(--shadow-popover);
 }
 
@@ -1217,10 +1267,10 @@ html[lang="km"] .nav-item {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 30px;
-  padding: 0 9px;
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-primary);
   font-size: 13px;
@@ -1230,29 +1280,36 @@ html[lang="km"] .nav-item {
 }
 
 .popover-menu button:hover {
-  background: var(--bg-hover);
+  background: var(--ap-blue);
+  color: #ffffff;
 }
 
 .popover-menu button.is-active {
-  background: var(--ap-blue-fill);
-  color: var(--ap-blue-text);
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.popover-menu button.is-active::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 /* ------------------------------------------------------------------- page */
 .page {
   width: 100%;
-  max-width: 1260px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px 36px 56px;
+  padding: 20px 40px 64px;
 }
 
 .view-stack {
-  animation: viewFadeIn 180ms var(--ease-out);
+  animation: viewFadeIn 220ms var(--ease-out);
 }
 
 @keyframes viewFadeIn {
-  from { opacity: 0; transform: translateY(3px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1260,14 +1317,15 @@ html[lang="km"] .nav-item {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
+  padding-bottom: 4px;
 }
 
 .eyebrow {
-  color: var(--ap-blue-text);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.4;
 }
@@ -1275,27 +1333,30 @@ html[lang="km"] .nav-item {
 html[lang="km"] .eyebrow {
   letter-spacing: 0;
   text-transform: none;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .eyebrow-light {
-  color: var(--ap-blue-text);
+  color: var(--text-muted);
 }
 
+/* Large title: tight leading + negative tracking as it grows */
 .page-heading h1 {
-  margin-top: 2px;
-  font-size: clamp(1.625rem, 2.2vw, 2rem);
-  line-height: 1.18;
+  margin-top: 4px;
+  font-size: clamp(1.75rem, 2.4vw, 2.125rem);
+  line-height: 1.12;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.021em;
   color: var(--text-primary);
 }
 
 .page-subtitle {
-  margin-top: 5px;
+  margin-top: 6px;
+  max-width: 62ch;
   color: var(--text-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
+  letter-spacing: -0.006em;
 }
 
 .page-actions {
@@ -1309,14 +1370,15 @@ html[lang="km"] .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
-  background: var(--ap-fill-2);
+  background: var(--ap-fill);
   color: var(--text-secondary);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -1325,7 +1387,7 @@ html[lang="km"] .eyebrow {
 }
 
 .section {
-  margin-top: 26px;
+  margin-top: 32px;
 }
 
 .section-heading {
@@ -1334,38 +1396,40 @@ html[lang="km"] .eyebrow {
   justify-content: space-between;
   gap: 14px;
   margin-bottom: 12px;
+  padding: 0 2px;
 }
 
 .section-heading h2 {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.022em;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
 .section-heading p {
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--text-muted);
   font-size: 13px;
   line-height: 1.45;
 }
 
-/* ------------------------------------------- Apple Pill Buttons (apple-controls.css) */
+/* ----------------------------------------------- Buttons (rounded rect) */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 34px;
-  padding: 0 15px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: -0.008em;
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease, opacity 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease-out, opacity 140ms ease;
 }
 
 .button:active {
@@ -1375,52 +1439,57 @@ html[lang="km"] .eyebrow {
 .button-primary {
   background: var(--ap-blue);
   color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
 }
 
 .button-primary:hover {
   background: var(--ap-blue-hover);
 }
 
+/* Bordered secondary — reads on the grey canvas and on white cards alike */
 .button-secondary {
-  background: var(--ap-fill-2);
+  background: var(--field-bg);
   color: var(--ap-label);
+  box-shadow: inset 0 0 0 1px var(--field-border), var(--control-shadow);
 }
 
 .button-secondary:hover {
-  background: var(--ap-fill);
+  background: var(--ap-hover);
+  box-shadow: inset 0 0 0 1px var(--field-border-hover), var(--control-shadow);
 }
 
 .button-ghost {
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .button-ghost:hover {
-  background: var(--ap-fill-2);
+  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
 .button-small {
   height: 30px;
-  padding: 0 12px;
+  padding: 0 11px;
   font-size: 12.5px;
+  border-radius: 8px;
 }
 
 .button-block {
   width: 100%;
-  height: 40px;
-  border-radius: 999px;
-  font-size: 14px;
+  height: 42px;
+  border-radius: 11px;
+  font-size: 14.5px;
 }
 
 .button:disabled {
-  opacity: 0.38;
+  opacity: 0.4;
   cursor: not-allowed;
   transform: none !important;
 }
 
 .button-icon-text {
-  padding: 0 14px;
+  padding: 0 13px 0 11px;
 }
 
 .link-button {
@@ -1458,37 +1527,38 @@ html[lang="km"] .eyebrow {
 
 .input-with-icon input {
   width: 100%;
-  height: 38px;
-  padding: 0 38px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--ap-fill-2);
+  height: 40px;
+  padding: 0 40px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--field-bg);
+  box-shadow: var(--control-shadow);
   color: var(--ap-label);
-  font-size: 13.5px;
-  transition: background-color 180ms ease, box-shadow 180ms ease;
+  font-size: 14px;
+  transition: border-color 140ms ease, box-shadow 180ms ease;
 }
 
 .input-with-icon input::placeholder {
-  color: var(--ap-label-3);
+  color: var(--text-tertiary);
   opacity: 1;
 }
 
 .input-with-icon input:hover {
-  background: var(--ap-fill);
+  border-color: var(--field-border-hover);
 }
 
 .input-with-icon input:focus {
   outline: none;
-  background: var(--ap-raised);
+  border-color: var(--ap-blue);
   box-shadow: var(--ap-ring);
 }
 
 .input-icon {
   position: absolute;
-  left: 12px;
+  left: 13px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--ap-label-3);
+  color: var(--text-tertiary);
   pointer-events: none;
 }
 
@@ -1516,11 +1586,11 @@ html[lang="km"] .eyebrow {
   margin-top: 8px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--ap-red-fill);
   color: var(--ap-red);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 550;
   line-height: 1.5;
 }
 
@@ -1538,7 +1608,7 @@ html[lang="km"] .eyebrow {
   to { transform: rotate(360deg); }
 }
 
-/* --------------------------------- Apple Segmented Control (apple-controls.css) */
+/* ---------------------------------------- Segmented control (solid thumb) */
 .lang-segment {
   position: relative;
   display: inline-flex;
@@ -1546,7 +1616,7 @@ html[lang="km"] .eyebrow {
   padding: 2px;
   border: 0;
   border-radius: 9px;
-  background: var(--ap-fill-2);
+  background: var(--seg-track);
 }
 
 .lang-segment .spring-indicator {
@@ -1554,15 +1624,10 @@ html[lang="km"] .eyebrow {
   top: 0;
   left: 0;
   border-radius: 7px;
-  background: var(--ap-raised);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.10), 0 0 0 0.5px rgb(0 0 0 / 0.05);
+  background: var(--seg-thumb);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   pointer-events: none;
   z-index: 0;
-}
-
-:root[data-theme="dark"] .lang-segment .spring-indicator {
-  background: #3a3a3f;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
 .lang-segment button {
@@ -1573,7 +1638,7 @@ html[lang="km"] .eyebrow {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--ap-label-2);
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -1585,12 +1650,8 @@ html[lang="km"] .eyebrow {
 }
 
 .lang-segment:not(.has-indicator) button.is-active {
-  background: var(--ap-raised);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.10), 0 0 0 0.5px rgb(0 0 0 / 0.05);
-}
-
-:root[data-theme="dark"] .lang-segment:not(.has-indicator) button.is-active {
-  background: #3a3a3f;
+  background: var(--seg-thumb);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.06);
 }
 
 .lang-segment-wide {
@@ -1615,18 +1676,21 @@ html[lang="km"] .eyebrow {
   to { opacity: 1; }
 }
 
-/* ------------------------------------------- Accessibility Preferences */
+/* ------------------------------------------- Accessibility preferences */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
   }
   .view-stack {
-    animation: fadeIn 140ms ease !important;
+    animation: fadeIn 160ms ease !important;
   }
   .button.is-pressed,
   .icon-button.is-pressed,
   .nav-item.is-pressed,
-  .chip-button.is-pressed {
+  .chip-button.is-pressed,
+  .button:active,
+  .nav-item:active,
+  .toolbar-create-btn:active {
     transform: none !important;
   }
   *, *::before, *::after {
@@ -1638,16 +1702,24 @@ html[lang="km"] .eyebrow {
 @media (prefers-contrast: more) {
   :root {
     --text-secondary: #1d1d1f;
-    --text-muted: #37352f;
-    --border-subtle: rgb(0 0 0 / 0.32);
-    --border-strong: rgb(0 0 0 / 0.52);
-    --line: rgb(0 0 0 / 0.32);
-    --line-strong: rgb(0 0 0 / 0.52);
+    --text-muted: #3a3a3f;
+    --text-tertiary: #555559;
+    --border-subtle: #8e8e93;
+    --border-strong: #636366;
+    --field-border: #636366;
+    --card-edge: #8e8e93;
+    --line: #8e8e93;
+    --line-strong: #636366;
+    --pp-line: #aeaeb2;
   }
   :root[data-theme="dark"] {
-    --border-subtle: rgb(255 255 255 / 0.32);
-    --border-strong: rgb(255 255 255 / 0.52);
-    --line: rgb(255 255 255 / 0.32);
-    --line-strong: rgb(255 255 255 / 0.52);
+    --text-muted: #d1d1d6;
+    --border-subtle: #8e8e93;
+    --border-strong: #aeaeb2;
+    --field-border: #aeaeb2;
+    --card-edge: #8e8e93;
+    --line: #8e8e93;
+    --line-strong: #aeaeb2;
+    --pp-line: #636366;
   }
 }
