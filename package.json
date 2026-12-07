@@ -11,8 +11,9 @@
     "test": "node tests/store.test.js",
     "test:phases": "node tests/management.test.js",
     "test:foundation": "node tests/foundation.test.js",
+    "test:workflow": "node tests/workflow-r3-r6.test.js",
     "test:db": "node tests/database/schema.test.js && node tests/database/demo.test.js",
-    "test:all": "npm test && npm run test:phases && npm run test:foundation && npm run test:db"
+    "test:all": "npm test && npm run test:phases && npm run test:foundation && npm run test:workflow && npm run test:db"
   },
   "keywords": [
     "rental-management",

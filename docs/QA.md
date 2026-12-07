@@ -1,11 +1,12 @@
-# Quality Assurance — Phases 1–7
+# Quality Assurance — Phases 1–7 & Roadmap R1–R6
 
-Test run: **13 November 2026** · Chrome (headless) · Node.js 26 · PGlite/PostgreSQL 17
+Test run: **Updated through R6** · Node.js 26 · PGlite/PostgreSQL 17
 
-All seven delivery phases are implemented: dashboard, locations, rooms, tenants,
-tenancies, meter readings, invoice generation, payments, reports and settings. The
-remaining deferred item is the Supabase data adapter; the SQL schema it will use is fully
-tested.
+All seven delivery phases and UX/workflow releases **R1–R6** are implemented across 14
+routes: dashboard, properties (`locations`), rooms, tenants, tenancies, meter readings,
+invoices, payments, expenses, reports, maintenance, users & roles, audit log and settings.
+The remaining deferred item is the live Supabase data adapter; the SQL schema it will use is
+fully tested.
 
 ---
 
@@ -79,9 +80,55 @@ Covered:
   cross-field `minField`, conditional `when`, custom `validate`, and `messageKey`);
 - `RRMS.TableKit` pure helpers (`normalize`, `parseNumber`, `filterRows`, natural/numeric/date
   `sortRows` with tie stability and immutability, and `paginate` boundary clamping);
-- km/en dictionary parity across all 807 translation keys;
+- km/en dictionary parity across all **1,280** translation keys;
 - static R1/R2 shell invariants (RBMS branding, no legacy `PHASE 1` / demo banner / dashboard
   quick-filter chips, grouped sidebar with Tenancies, and script load order).
+
+### Workflow, Finance, Operations & Hardening (R3–R6)
+
+```powershell
+npm run test:workflow
+# R3–R6 workflow tests passed: 648 assertions.
+```
+
+Covered:
+
+- **R3 Dashboard & Contract Lifecycle:** permission-gated dashboard header actions,
+  4 actionable alert-strip links, 4 KPIs and `1` revenue trend chart (`<= 2` exit criterion),
+  Needs attention & Upcoming queues, unique property name guard (`locationNameDuplicate`),
+  Tenancy pipeline buckets (`getTenancyPipeline`), `getTenancyContract` workspace, contract
+  terms & mid-month rent proration (`calculateTenancyRentForPeriod`), contract renewal
+  (`renewTenancy`), immediate & future scheduled rent reviews (`reviewRent`), 5-type
+  security-deposit ledger balance invariants (`addDepositTransaction`), 5-step move-out
+  checklist enforcement & settlement (`setMoveOutChecklistItem`, `completeMoveOut`), and
+  contract print sheet markup;
+- **R4 Billing & Finance:** 2-step batch invoice preview, official payment receipts with
+  multi-invoice allocation breakdown, FIFO multi-invoice payment allocation
+  (`previewPaymentAllocation`, `recordAllocatedPayment`), daily cash reconciliation
+  (`getCashReconciliation`), credit notes (`createCreditNote`, `voidCreditNote`), period
+  close/reopen governance (`closePeriod`, `reopenPeriod`), tenant statement of account
+  (`opening + debit - credit = closing`), receivables aging buckets (`current`, `1–30`,
+  `31–60`, `61–90`, `90+`) reconciling to open collectable invoices, operating expense
+  create/update/void lifecycle (`EXP-YYYY-NNN`), Profit & Loss (`revenue - expenses = net`
+  with `incomeBreakdown`, per-location P&L & `cashFlow`), active rent roll deposit liability,
+  maintenance-to-expense cost posting (`postToExpense`), and custom date-range reporting;
+- **R5 Operations & Administration:** maintenance request lifecycle (`open → in_progress →
+  completed`, overdue detection, `cancelMaintenance` reason guard, recurring schedule,
+  warranty/photo references, room history & property open counts), staff user
+  create/update/deactivate (`userExists`, `roleInvalid`), editable non-admin role permissions
+  (`updateRolePermissions`, `resetRolePermissions`, locked `admin: ['*']`), `Auth.setRole` +
+  `Store.can` role matrix enforcement across `admin`, `manager`, `accountant` and `viewer`,
+  audit log facets, date-range (`from`/`to`) filtering and entity drill-down, configurable
+  document numbering prefixes (`settings.prefixes`), configurable expense/maintenance
+  categories in sectioned Settings, and compact About & Help dialog;
+- **R6 Hardening:** export → `previewImport` → `importData` → mutation → `restoreBackup`
+  round-trip across all R3–R5 collections, legacy v0.4 export migration (`migrateDataset` +
+  `restoreBackup`), rejection of malformed R3–R5 import payloads, malformed/inverted/extreme
+  `getProfitLoss` date-range resilience, 100% km/en translation coverage (including
+  standalone `login.html` base dictionary, every `fail(...)` error code and every
+  `audit(...)` action), ARIA landmarks/tablist/combobox/live-region/error-alert/forced-colors
+  accessibility checks, 200-room / 1,200-invoice scale verification, and full DOM rendering of
+  all 13 module routes in both Khmer and English with zero `[i18n]` console warnings.
 
 ### Database schema, triggers and RLS
 
@@ -323,12 +370,14 @@ Screenshots are stored in [`docs/screenshots/`](screenshots/):
 npm start
 # open http://localhost:8765
 
-# Automated checks
+# Automated checks (1,237 JS assertions + PGlite DB suite)
 npm test
 npm run test:phases
+npm run test:foundation
+npm run test:workflow
 npm install          # once, for PGlite
 npm run test:db
-npm run test:all     # all three suites
+npm run test:all     # all five suites
 ```
 
 The browser acceptance harness used Puppeteer Core with the system Chrome binary at the

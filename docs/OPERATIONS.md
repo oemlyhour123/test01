@@ -39,8 +39,9 @@ After sign-in, every module is reachable from the sidebar/bottom navigation or b
 route:
 
 ```text
-#/dashboard   #/locations  #/rooms      #/tenants   #/tenancies
-#/meters      #/invoices   #/payments   #/reports   #/settings
+#/dashboard    #/locations   #/rooms      #/tenants      #/tenancies
+#/meters       #/invoices    #/payments   #/expenses     #/reports
+#/maintenance  #/users       #/audit      #/settings
 ```
 
 Demo writes persist in the browser under `rrms.demo.v2`. See
@@ -263,30 +264,27 @@ localStorage.clear();
 
 The snapshot also invalidates itself when the demo seed date changes, so a redeploy with a
 new seed starts from fresh records. Reset demo data rebuilds in place without a page
-reload and emits a data-change event so the dashboard and active module refresh.
+reload and emits a data-change event so the dashboard and active module refresh. Importing an
+older pre-R5 JSON backup (`v0.4.x`–`v0.6.x`) saves an automatic restore point first and runs
+`migrateDataset` in `Store` to backfill contract numbers, default numbering prefixes and
+categories without destructive changes.
 
 ### Operating workflow
 
 The modules follow the same order in demo mode and in the future live adapter:
 
-1. **Locations** — create the property and set electricity/water rates and default rent.
-2. **Rooms** — add rooms; each new room gets an electricity and a water meter.
-3. **Tenants** — record the tenant's Khmer/English name and contact details.
-4. **Tenancies** — assign the tenant to a room with a start date, rent and deposit.
-   Overlapping active tenancies are rejected.
-5. **Meter readings** — enter the current reading for each utility before billing. Usage
-   and amount calculate live from the previous reading and the location rate.
-6. **Invoices** — generate the month's draft invoices for a property. Rent comes from the
-   tenancy; utilities come from saved readings. Missing readings are reported, not
-   invented. Review and edit drafts, then finalize them; finalized invoices are immutable.
-   Unpaid balances can be carried into a new invoice with the opt-in checkbox.
-7. **Payments** — open a finalized invoice and record a payment. The invoice balance and
-   status update immediately. A payment is voided (with a reason), never deleted.
-8. **Reports** — review billed, collected, outstanding, occupancy and utility trends for
-   the month.
-9. **Settings** — adjust company details, currency display and invoice defaults; review
-   roles and the audit trail; export/import validated JSON (the app keeps an automatic
-   pre-import backup that can be restored); reset demo data when you want a clean slate.
+1. **Properties (`#/locations`)** — create the property (unique name enforced), inspect open maintenance counts, and set electricity/water rates and default rent.
+2. **Rooms (`#/rooms`)** — add rooms with automatic electricity/water meters and inspect per-room **Maintenance history** + **Log maintenance** quick action.
+3. **Tenants (`#/tenants`)** — record the tenant's Khmer/English name and contact details (duplicate phone numbers trigger an inline household warning); open any tenant's printable/CSV **Statement of Account**.
+4. **Tenancies (`#/tenancies`)** — assign or edit room contracts with overlap protection, or open the **Contract Workspace** for contract renewals, rent reviews, security-deposit ledger entries, 5-step move-out inspection & deposit settlement, and contract printing.
+5. **Meter readings (`#/meters`)** — enter current electricity/water readings per room (or filter to missing readings only) before billing.
+6. **Invoices (`#/invoices`)** — batch-generate draft invoices using the **2-Step Batch Workbench**, edit drafts, optionally carry forward unpaid balances, finalize, issue **Credit Notes**, lock closed months, and print PDF sheets.
+7. **Payments (`#/payments`)** — record single or FIFO multi-invoice tenant payments, inspect **Daily Cash Reconciliation**, print **Official Receipts**, or void payments with a mandatory reason.
+8. **Expenses (`#/expenses`)** — record, edit or void operating expenses by property, vendor and configurable category.
+9. **Reports (`#/reports`)** — review monthly or custom date-range KPIs, **Cash Flow & Deposit Liability**, **Property P&L**, **Income Breakdown**, **Receivables Aging**, **Active Rent Roll** and expense ledger detail; print or export Month-End Pack CSV.
+10. **Maintenance (`#/maintenance`)** — log work orders with tenant/staff/recurring/warranty/photo metadata, triage overdue items, complete with optional expense posting, or cancel with a reason.
+11. **Users & roles (`#/users`)** and **Audit log (`#/audit`)** — manage staff accounts, customize non-admin role permissions (with reset to defaults), preview active session roles in demo mode, and filter/drill into/export the immutable audit log.
+12. **Settings (`#/settings`)** — navigate keyboard-accessible settings tabs with a single sticky save bar, customize document numbering prefixes & categories, preview/apply JSON imports with automatic backups, and open the **About & Help** dialog.
 
 Deleting a location, room, tenant or tenancy is rejected while dependent financial or
 occupancy records exist. End a tenancy instead of deleting it to preserve history.
@@ -521,7 +519,7 @@ Before exposing the system beyond localhost:
 | Demo seed inserts nothing | `settings.demo.seeded_at` exists | Delete the marker, then rerun |
 | Demo edits disappeared | Snapshot removed, seed date changed, or another browser profile | Re-enter data or use Settings → Reset demo data; snapshot is per origin |
 | Module shows a raw key like `rooms.title` | Missing dictionary entry | Add the key to `js/translations.js` or `js/translations-extended.js` |
-| A module route shows the dashboard | Hash not recognised | Use one of `#/dashboard`, `#/locations`, `#/rooms`, `#/tenants`, `#/tenancies`, `#/meters`, `#/invoices`, `#/payments`, `#/reports`, `#/settings` |
+| A module route shows the dashboard | Hash not recognised | Use one of the 14 routes (`#/dashboard`, `#/locations`, `#/rooms`, `#/tenants`, `#/tenancies`, `#/meters`, `#/invoices`, `#/payments`, `#/expenses`, `#/reports`, `#/maintenance`, `#/users`, `#/audit`, `#/settings`) |
 | `auth.uid()` is null in SQL editor | SQL editor has no JWT | Use `set_config` locally; in Supabase use the API as a signed-in user |
 | PGlite test cannot find module | Dev dependencies not installed | `npm install` |
 | Khmer glyphs broken | Font files missing or wrong MIME | Keep `assets/fonts/` and serve woff2 as `font/woff2` |
@@ -540,8 +538,8 @@ Before exposing the system beyond localhost:
 - [ ] RLS tests pass against staging.
 - [ ] Backup taken.
 - [ ] `js/config.js` contains only the anon key.
-- [ ] Browser console clean; tested at 360, 768 and 1440 px.
-- [ ] All ten routes load (`#/dashboard` plus the nine modules), including a hard reload
+- [ ] Browser console clean; tested at 360, 768 and 1440 px, Light/Dark & high-contrast modes, and keyboard-only navigation.
+- [ ] All fourteen routes load (`#/dashboard` plus the thirteen workflow modules), including a hard reload
       on a deep link.
 - [ ] Demo reset works and clears `rrms.demo.v2`.
 - [ ] Print preview checked on A4.

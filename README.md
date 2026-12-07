@@ -1,13 +1,15 @@
-# RRMS — Residential Rental Management System
+# RBMS — Residential Rental Management System
 
-**Phases 1–7 delivered** · Khmer-first bilingual interface · PostgreSQL / Supabase-ready schema
+**Roadmap R1–R6 delivered** · Khmer-first bilingual interface · PostgreSQL / Supabase-ready schema
 
-RRMS is a rental-management application for small residential landlords in Cambodia. The
-entire visible interface defaults to Khmer, with an English option available from the
-top bar or the login screen. All seven phases are implemented: dashboard, locations,
-rooms, tenants, tenancies, meter readings, invoice generation, payments, reports and
-settings — backed by deterministic demo records plus a production-shaped PostgreSQL
-schema with row-level security.
+RBMS is an enterprise-grade rental-management application for residential landlords in Cambodia. The
+entire visible interface defaults to Khmer, with an English switch available from the
+top bar, More sheet, or login screen. All fourteen routes and full operating workflows are implemented:
+action-first dashboard, properties, rooms, tenants, tenancy contracts (renewal, rent review, deposit ledger,
+move-out checklist & contract print), meter readings, invoices with batch preview, payments with receipts,
+operating expenses, financial reports (P&L, receivables aging, rent roll & date ranges), maintenance work
+orders, users & roles with live RBAC UI gating, audit log with CSV export, and sectioned settings — backed
+by deterministic demo records plus a production-shaped PostgreSQL schema with row-level security.
 
 ![Khmer dashboard](docs/screenshots/dashboard-desktop-km.png)
 
@@ -45,44 +47,46 @@ The session lasts 12 hours. Language, session and sidebar preferences are stored
 
 ## What is included
 
-### Dashboard
+### Dashboard (R3 action-first hierarchy)
 
-- **Eight live KPI cards** — properties, rooms, occupied rooms, vacant rooms, monthly
-  billed revenue, collected payments, outstanding balance and overdue invoices. Every
-  figure is derived from the invoice, payment and tenancy records; nothing is hardcoded.
-- **Property cards** for each location with occupancy, rent roll and outstanding balance.
-- **Four Chart.js charts** — 12-month revenue vs. collections, occupancy doughnut,
-  electricity/water consumption and the 12-month outstanding-balance trend.
-- **Month and property filters**, quick “current month / last month” chips and reset.
-- **Recent invoices table** with status, balance and a full invoice modal (line items,
-  meter readings, payment history).
-- **Tenant and room detail modals**, reachable from property cards and search results.
-- **Global search** (`/` to focus) across rooms, tenants and invoices; supports prefixes
-  such as `បន្ទប់ 201` / `room 201`, phone numbers and invoice numbers.
-- **Notifications and reminders** — missing readings, overdue invoices, high electricity
-  usage and expiring contracts.
-- **Khmer / English switch**, persisted between visits.
-- **Print layout** for a clean paper summary.
-- **Responsive shell** — sidebar on desktop, bottom navigation on mobile, stacked cards,
-  mobile invoice cards instead of a wide table, and bottom-sheet modals.
-- **No dead buttons.** Every navigation item opens a working module.
+- **Header quick actions** — permission-gated **Generate invoices** and **Record payment**
+  buttons alongside month/property filters.
+- **Priority alert strip** — auto-hiding chips for overdue invoices, missing meter readings,
+  expiring contracts (60 days), and open maintenance requests, each routing directly to a
+  pre-filtered module view.
+- **Four balanced KPI cards** — monthly billed revenue (with invoice count), collected
+  payments (with collection rate), outstanding balance (with overdue count) and occupancy rate
+  (`occupied / total` + vacant count), in a `4×1` desktop / `2×2` mobile grid.
+- **Needs attention & Upcoming queues** — consolidated worklists for overdue invoices,
+  missing readings, draft invoices awaiting finalization, expiring contracts, scheduled
+  maintenance and pending rent reviews.
+- **6-month Billed vs. Collected trend chart** — single focused Chart.js trend chart
+  highlighting the selected billing month with adaptive Light/Dark palette.
+- **6-column portfolio table** (with **Collection rate**; cards on mobile) and **Recent activity** feed.
+- **Global Spotlight search** (`⌘K` or `/`), notifications, Khmer/English switch, Light/Dark
+  appearance toggle, and clean print layout.
 
-### Management modules (Phases 2–7)
+### Management modules (14 routes across 6 workflow groups)
 
-All modules are hash routes inside `pages/dashboard.html` and share the dashboard shell,
-search, notifications and language switch.
+All modules are hash routes inside `pages/dashboard.html` and share the shell, search,
+notifications, role-based UI gating and language switch.
 
-| Route | Module | What you can do |
-| --- | --- | --- |
-| `#/locations` | Properties | Create/edit/delete locations, see occupancy, rent roll and collected totals |
-| `#/rooms` | Rooms | Create/edit/delete rooms; new rooms automatically receive electricity and water meters |
-| `#/tenants` | Tenants | Create/edit/delete tenant profiles with Khmer/English names and contact details |
-| `#/tenancies` | Tenancies | Assign a tenant to a room, end a tenancy, block overlapping occupancy |
-| `#/meters` | Meter readings | Enter current readings per room, see usage and amounts calculated live, save per utility |
-| `#/invoices` | Invoices | Generate draft invoices from tenancies and readings, carry forward unpaid balances, finalize, view line items, cancel with a reason and record payments |
-| `#/payments` | Payments | Browse payments for the selected month, filter by property and method, void a payment with a reason |
-| `#/reports` | Reports | KPI cards, revenue/occupancy/utility charts, property performance and top outstanding tenants |
-| `#/settings` | Settings | Company profile, currency display, invoice defaults, validated import/export with automatic backup, roles/audit view, demo reset and About card |
+| Route | Group | Module | What you can do |
+| --- | --- | --- | --- |
+| `#/dashboard` | Overview | Dashboard | Triage alerts, KPIs, attention/upcoming queues, portfolio summary and recent activity |
+| `#/locations` | Portfolio | Properties | Create/edit/delete properties (unique name enforced), set utility rates and inspect occupancy/receivables |
+| `#/rooms` | Portfolio | Rooms | Create/edit/delete rooms with automatic electricity & water meters, sortable/paginated table |
+| `#/tenants` | Portfolio | Tenants | Manage tenant profiles, filter by property/assignment, duplicate-phone warning, open **Statement of Account** |
+| `#/tenancies` | Portfolio | Tenancies | Assign/edit/end tenancies, 4-chip expiry/renewal pipeline, mid-month proration, open tabbed **Contract Workspace** (renewals, rent reviews, 5-type deposit ledger, move-out settlement & contract print) |
+| `#/meters` | Billing | Meter readings | Enter electricity/water readings live, filter missing readings, lock readings used by finalized invoices or closed periods |
+| `#/invoices` | Billing | Invoices | Create or batch-generate draft invoices in a **2-step Batch Workbench**, carry forward balances, finalize, issue **Credit Notes**, lock months with **Period Close/Reopen**, print PDF sheet or cancel |
+| `#/payments` | Billing | Payments | Record single or **FIFO multi-invoice tenant payments**, preview live allocation & duplicate-reference warnings, inspect **Daily Cash Reconciliation**, print **Official Receipts** or void with reason |
+| `#/expenses` | Finance | Expenses | Record, edit and void operating expenses by property, vendor and configurable category |
+| `#/reports` | Finance | Reports | 4 headline KPIs, **Cash Flow & Deposit Liability**, **Property P&L**, **Income Breakdown**, **Receivables Aging** (with invoice drill-down), **Active Rent Roll**, 1-click Tenant Statements, custom date ranges, print & Month-End Pack CSV export |
+| `#/maintenance` | Operations | Maintenance | Create, dispatch (`in_progress`), complete (post cost to Expenses), cancel with reason, inspect overdue/recurring work orders and room maintenance history |
+| `#/users` | Administration | Users & roles | Manage staff accounts, customize non-admin role permissions (with reset to defaults), and preview active session roles in demo mode |
+| `#/audit` | Administration | Audit log | Filter immutable audit entries by action, role, entity, date range and search query; drill directly into referenced records or export CSV |
+| `#/settings` | Administration | Settings | Sectioned settings with single sticky save bar, custom document numbering prefixes, configurable categories, validated import preview, backup/restore and About & Help dialog |
 
 Behaviour and safety rules:
 
@@ -113,13 +117,12 @@ generated dataset without a page reload.
 
 ### Data and documentation
 
-- Deterministic 12-month demo dataset (`js/demo-data.js`, seed `20261112`).
+- Deterministic 12-month demo dataset (`js/demo-data.js`, seed `20261112`) including rent reviews, deposit ledger transactions, operating expenses, maintenance requests and staff users.
 - Single data-access boundary in `js/store.js` for later Supabase integration.
-- Centralized km/en dictionaries: **309 base keys** (`js/translations.js`) plus
-  **250+ management keys** (`js/translations-extended.js`).
+- Centralized km/en dictionaries: **1,280 bilingual keys** across `js/translations.js` and `js/translations-extended.js` (100% km/en parity).
 - PostgreSQL schema: **17 tables, 19 enums, 10 views, 47 RLS policies, 30 triggers**.
 - Base seed and optional 12-month demo history generator.
-- Architecture, ERD, operations and QA documentation.
+- Architecture, ERD, operations, UX audit and QA documentation.
 
 ---
 
@@ -218,8 +221,10 @@ The demo snapshot is also invalidated automatically when the demo seed date chan
 │   ├── dashboard.js           # Dashboard rendering, charts, filters, modals
 │   ├── validation.js          # Pure field-level form validation rules (blur + submit)
 │   ├── table-kit.js           # Shared table sorting, paging, sticky header, row menus
-│   ├── manager.js             # Module views, forms, reports, settings
-│   ├── app.js                 # Shell, hash routing, search, notifications, language
+│   ├── motion.js              # Spring indicators, resizable sidebar, Light/Dark theme
+│   ├── manager.js             # Core module views, forms, ranged reports, sectioned settings
+│   ├── extensions.js          # Contract workspace, receipts, statements, expenses, maintenance, users & audit
+│   ├── app.js                 # Shell, RBAC-gated nav, Spotlight search, notifications, language
 │   ├── ui.js                  # Modals, toasts, popovers, focus handling
 │   ├── icons.js               # Inline SVG icon set
 │   └── login.js               # Login page controller
@@ -243,6 +248,7 @@ The demo snapshot is also invalidated automatically when the demo seed date chan
 │   ├── store.test.js          # 121 assertions for demo data and Store math
 │   ├── management.test.js     # 325 assertions for Phase 2–7 contracts
 │   ├── foundation.test.js     # 143 assertions for R1/R2 validation, TableKit & i18n
+│   ├── workflow-r3-r6.test.js # 648 assertions for R3–R6 contracts, finance, RBAC, accessibility, migration & scale
 │   └── database/              # PGlite schema, trigger and RLS tests
 ├── docs/
 │   ├── ARCHITECTURE.md
@@ -319,8 +325,9 @@ Full detail: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [ERD.md](docs/ERD.md) ·
 npm test                # Store and demo-data assertions (121)
 npm run test:phases     # Phase 2–7 CRUD, lifecycle, imports, roles and settings (325)
 npm run test:foundation # R1/R2 validation, TableKit, bilingual parity & UI checks (143)
+npm run test:workflow   # R3–R6 contracts, finance, RBAC, accessibility, migration & scale (648)
 npm run test:db         # Schema, trigger, RLS and demo-generator checks (needs npm install)
-npm run test:all        # All four suites
+npm run test:all        # All five suites
 ```
 
 The database tests use `@electric-sql/pglite`, a WASM PostgreSQL build, so no local

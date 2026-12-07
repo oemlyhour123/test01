@@ -18,10 +18,10 @@
   <link rel="stylesheet" href="../css/management.css">
 </head>
 <body class="app-body" data-page="dashboard">
-  <a class="skip-link" href="#mainContent">រំលងទៅខ្លឹមសារសំខាន់</a>
+  <a class="skip-link" href="#mainContent" data-i18n="skip.main">រំលងទៅខ្លឹមសារសំខាន់</a>
 
   <div class="app-shell" id="appShell">
-    <aside class="sidebar" id="sidebar" aria-label="ម៉ឺនុយមេ">
+    <aside class="sidebar" id="sidebar" aria-label="ម៉ឺនុយមេ" data-i18n-aria-label="nav.sidebarLabel">
       <div class="sidebar-brand">
         <a class="brand" href="dashboard.html">
           <span class="brand-mark" data-icon="building" data-size="20"></span>
@@ -38,7 +38,7 @@
 
       <nav class="sidebar-nav" id="sidebarNav">
         <p class="nav-label" data-i18n="nav.overview"></p>
-        <button type="button" class="nav-item is-active" data-nav="dashboard">
+        <button type="button" class="nav-item is-active" data-nav="dashboard" aria-current="page">
           <span class="nav-icon" data-icon="dashboard" data-size="18"></span>
           <span class="nav-text" data-i18n="nav.dashboard"></span>
         </button>
@@ -76,12 +76,30 @@
         </button>
 
         <p class="nav-label" data-i18n="nav.finance"></p>
+        <button type="button" class="nav-item" data-nav="expenses">
+          <span class="nav-icon" data-icon="wallet" data-size="18"></span>
+          <span class="nav-text" data-i18n="nav.expenses"></span>
+        </button>
         <button type="button" class="nav-item" data-nav="reports">
           <span class="nav-icon" data-icon="chart" data-size="18"></span>
           <span class="nav-text" data-i18n="nav.reports"></span>
         </button>
 
+        <p class="nav-label" data-i18n="nav.operations"></p>
+        <button type="button" class="nav-item" data-nav="maintenance">
+          <span class="nav-icon" data-icon="warning" data-size="18"></span>
+          <span class="nav-text" data-i18n="nav.maintenance"></span>
+        </button>
+
         <p class="nav-label" data-i18n="nav.administration"></p>
+        <button type="button" class="nav-item" data-nav="users">
+          <span class="nav-icon" data-icon="users" data-size="18"></span>
+          <span class="nav-text" data-i18n="nav.users"></span>
+        </button>
+        <button type="button" class="nav-item" data-nav="audit">
+          <span class="nav-icon" data-icon="clock" data-size="18"></span>
+          <span class="nav-text" data-i18n="nav.audit"></span>
+        </button>
         <button type="button" class="nav-item" data-nav="settings">
           <span class="nav-icon" data-icon="settings" data-size="18"></span>
           <span class="nav-text" data-i18n="nav.settings"></span>
@@ -89,7 +107,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button type="button" class="sidebar-user" id="sidebarUserBtn" aria-label="គណនី">
+        <button type="button" class="sidebar-user" id="sidebarUserBtn" aria-label="គណនី" data-i18n-aria-label="more.account">
           <span class="avatar avatar-small" data-user-avatar>A</span>
           <span class="sidebar-user-copy">
             <strong data-user-name>អ្នកគ្រប់គ្រងសាកល្បង</strong>
@@ -99,7 +117,7 @@
         </button>
       </div>
 
-      <div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+      <div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" data-i18n-aria-label="nav.resizeSidebar"></div>
     </aside>
 
     <div class="app-main">
@@ -117,11 +135,12 @@
         <div class="topbar-search" id="searchWrap">
           <span class="search-icon" data-icon="search" data-size="16"></span>
           <input type="search" id="globalSearch" autocomplete="off" spellcheck="false"
+                 role="combobox" aria-autocomplete="list" aria-controls="searchPanel"
                  aria-label="ស្វែងរកទូទៅ" data-i18n-aria-label="search.label"
                  placeholder="ស្វែងរកឈ្មោះ លេខបន្ទប់ លេខទូរស័ព្ទ ឬវិក្កយបត្រ..."
                  data-i18n-placeholder="search.placeholder" aria-expanded="false">
           <kbd class="search-kbd" aria-hidden="true">⌘K</kbd>
-          <div class="search-panel" id="searchPanel" hidden></div>
+          <div class="search-panel" id="searchPanel" role="listbox" hidden></div>
         </div>
 
         <div class="topbar-actions">
@@ -140,32 +159,33 @@
           </button>
 
           <div class="lang-switch" id="langSwitch">
-            <button type="button" class="lang-button" id="langButton" aria-haspopup="true">
+            <button type="button" class="lang-button" id="langButton" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu">
               <span data-icon="globe" data-size="16"></span>
               <span id="langLabel">ខ្មែរ</span>
               <span class="lang-chevron" data-icon="chevronDown" data-size="13"></span>
             </button>
-            <div class="popover-menu lang-menu" id="langMenu" hidden>
-              <button type="button" data-set-lang="km" class="is-active">ខ្មែរ</button>
-              <button type="button" data-set-lang="en">English</button>
+            <div class="popover-menu lang-menu" id="langMenu" role="menu" hidden>
+              <button type="button" data-set-lang="km" role="menuitem" class="is-active">ខ្មែរ</button>
+              <button type="button" data-set-lang="en" role="menuitem">English</button>
             </div>
           </div>
 
           <button type="button" class="icon-button notif-button" id="notifButton"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"
                   aria-label="ការជូនដំណឹង" data-i18n-aria-label="reminders.bellLabel">
             <span data-icon="bell" data-size="18"></span>
             <span class="notif-dot" id="notifDot" aria-hidden="true"></span>
           </button>
 
-          <button type="button" class="avatar-button" id="avatarButton" aria-label="គណនី">
+          <button type="button" class="avatar-button" id="avatarButton" aria-label="គណនី" data-i18n-aria-label="more.account">
             <span class="avatar" data-user-avatar>A</span>
           </button>
         </div>
 
-        <div class="notif-panel" id="notifPanel" hidden></div>
+        <div class="notif-panel" id="notifPanel" role="region" aria-label="ការជូនដំណឹង" data-i18n-aria-label="reminders.bellLabel" hidden></div>
       </header>
 
-      <main class="page" id="mainContent">
+      <main class="page" id="mainContent" tabindex="-1">
         <div class="view-stack" id="dashboardView">
         <div class="page-heading">
           <div>
@@ -182,6 +202,14 @@
               <span data-icon="calendar" data-size="15"></span>
               <span id="periodLabel">—</span>
             </span>
+            <button type="button" class="button button-secondary button-icon-text" id="dashGenerateBtn">
+              <span data-icon="receipt" data-size="16"></span>
+              <span data-i18n="invoices.generate"></span>
+            </button>
+            <button type="button" class="button button-primary button-icon-text" id="dashPaymentBtn">
+              <span data-icon="wallet" data-size="16"></span>
+              <span data-i18n="invoices.recordPayment"></span>
+            </button>
             <button type="button" class="button button-secondary button-icon-text" id="printBtn">
               <span data-icon="printer" data-size="16"></span>
               <span data-i18n="dashboard.print"></span>
@@ -212,6 +240,10 @@
           </button>
         </section>
 
+        <section class="section dashboard-alerts-section">
+          <div class="alert-strip" id="alertStrip" aria-label="តម្រូវការបន្ទាន់" data-i18n-aria-label="dashboard.alertsLabel"></div>
+        </section>
+
         <section class="section">
           <div class="section-heading">
             <div>
@@ -223,107 +255,83 @@
         </section>
 
         <section class="section">
-          <div class="section-heading">
-            <div>
-              <h2 data-i18n="properties.title"></h2>
-              <p data-i18n="properties.subtitle"></p>
-            </div>
+          <div class="dashboard-queue-grid">
+            <article class="card queue-card">
+              <div class="section-heading">
+                <div>
+                  <h2 data-i18n="dashboard.needsAttention"></h2>
+                  <p data-i18n="dashboard.needsAttentionSub"></p>
+                </div>
+                <span class="count-pill" id="attentionCount">—</span>
+              </div>
+              <div class="queue-list" id="attentionList"></div>
+            </article>
+            <article class="card queue-card">
+              <div class="section-heading">
+                <div>
+                  <h2 data-i18n="dashboard.upcoming"></h2>
+                  <p data-i18n="dashboard.upcomingSub"></p>
+                </div>
+                <span class="count-pill" id="upcomingCount">—</span>
+              </div>
+              <div class="queue-list" id="upcomingList"></div>
+            </article>
           </div>
-          <div class="property-grid" id="propertyGrid"></div>
         </section>
 
         <section class="section">
-          <div class="section-heading">
-            <div>
-              <h2 data-i18n="charts.title"></h2>
-              <p data-i18n="charts.subtitle"></p>
+          <article class="chart-card chart-revenue dashboard-revenue-card">
+            <div class="chart-heading">
+              <h3 data-i18n="charts.revenue"></h3>
+              <p data-i18n="charts.revenueSub"></p>
             </div>
-          </div>
-          <div class="charts-grid">
-            <article class="chart-card chart-revenue">
-              <div class="chart-heading">
-                <h3 data-i18n="charts.revenue"></h3>
-                <p data-i18n="charts.revenueSub"></p>
-              </div>
-              <div class="chart-body">
-                <canvas id="revenueChart" role="img" aria-label="ចំណូល និងប្រាក់ទទួលបាន"></canvas>
-              </div>
-            </article>
-
-            <article class="chart-card chart-occupancy">
-              <div class="chart-heading">
-                <h3 data-i18n="charts.occupancy"></h3>
-                <p data-i18n="charts.occupancySub"></p>
-              </div>
-              <div class="chart-body chart-doughnut-body">
-                <canvas id="occupancyChart" role="img" aria-label="អត្រាការជួល"></canvas>
-                <div class="doughnut-center">
-                  <strong id="occupancyRate">0%</strong>
-                  <span data-i18n="charts.occupancyRate"></span>
-                </div>
-              </div>
-            </article>
-
-            <article class="chart-card chart-utility">
-              <div class="chart-heading">
-                <h3 data-i18n="charts.utility"></h3>
-                <p data-i18n="charts.utilitySub"></p>
-              </div>
-              <div class="chart-body chart-body-tall">
-                <canvas id="utilityChart" role="img" aria-label="ការប្រើប្រាស់អគ្គិសនី និងទឹក"></canvas>
-              </div>
-            </article>
-
-            <article class="chart-card chart-outstanding">
-              <div class="chart-heading">
-                <h3 data-i18n="charts.outstanding"></h3>
-                <p data-i18n="charts.outstandingSub"></p>
-              </div>
-              <div class="chart-body chart-body-tall">
-                <canvas id="outstandingChart" role="img" aria-label="ប្រាក់មិនទាន់ទូទាត់"></canvas>
-              </div>
-            </article>
-          </div>
+            <div class="chart-body">
+              <canvas id="revenueChart" role="img" aria-label="ចំណូល និងប្រាក់ទទួលបាន" data-i18n-aria-label="charts.revenue"></canvas>
+            </div>
+          </article>
         </section>
 
         <div class="dashboard-bottom">
           <section class="section invoices-section">
             <div class="section-heading">
               <div>
-                <h2 data-i18n="invoices.recentTitle"></h2>
-                <p data-i18n="invoices.recentSub"></p>
+                <h2 data-i18n="dashboard.portfolio"></h2>
+                <p data-i18n="dashboard.portfolioSub"></p>
               </div>
-              <span class="count-pill" id="invoiceCount">—</span>
+              <button type="button" class="button button-ghost button-small" id="portfolioViewAll">
+                <span data-i18n="dashboard.viewProperties"></span>
+                <span data-icon="arrowRight" data-size="15"></span>
+              </button>
             </div>
 
             <div class="card invoice-table-card">
               <div class="table-wrap">
-                <table class="data-table" aria-label="វិក្កយបត្រថ្មីៗ">
+                <table class="data-table portfolio-table" aria-label="ទិដ្ឋភាពអចលនទ្រព្យ" data-i18n-aria-label="dashboard.portfolio">
                   <thead>
                     <tr>
-                      <th data-i18n="invoices.number"></th>
-                      <th data-i18n="invoices.tenant"></th>
-                      <th class="align-right" data-i18n="invoices.total"></th>
-                      <th class="align-right" data-i18n="invoices.balance"></th>
-                      <th data-i18n="invoices.status"></th>
-                      <th class="cell-arrow"><span class="sr-only" data-i18n="common.view"></span></th>
+                      <th data-i18n="dashboard.property"></th>
+                      <th class="align-right" data-i18n="dashboard.rooms"></th>
+                      <th class="align-right" data-i18n="dashboard.occupancy"></th>
+                      <th class="align-right" data-i18n="dashboard.billed"></th>
+                      <th class="align-right" data-i18n="dashboard.collectionRate"></th>
+                      <th class="align-right" data-i18n="dashboard.outstanding"></th>
                     </tr>
                   </thead>
-                  <tbody id="invoiceTableBody"></tbody>
+                  <tbody id="portfolioTableBody"></tbody>
                 </table>
               </div>
-              <div class="invoice-card-list" id="invoiceCardList"></div>
+              <div class="portfolio-card-list" id="portfolioCardList"></div>
             </div>
           </section>
 
           <section class="section reminders-section">
             <div class="section-heading">
               <div>
-                <h2 data-i18n="reminders.title"></h2>
-                <p data-i18n="reminders.sub"></p>
+                <h2 data-i18n="dashboard.recentActivity"></h2>
+                <p data-i18n="dashboard.recentActivitySub"></p>
               </div>
             </div>
-            <div class="card reminders-card" id="remindersList"></div>
+            <div class="card activity-card" id="activityList"></div>
           </section>
         </div>
 
@@ -339,8 +347,8 @@
     </div>
   </div>
 
-  <nav class="mobile-nav" aria-label="ម៉ឺនុយចល័ត">
-    <button type="button" class="mobile-nav-item is-active" data-nav="dashboard">
+  <nav class="mobile-nav" aria-label="ម៉ឺនុយចល័ត" data-i18n-aria-label="nav.mobileLabel">
+    <button type="button" class="mobile-nav-item is-active" data-nav="dashboard" aria-current="page">
       <span data-icon="dashboard" data-size="21"></span>
       <span data-i18n="nav.dashboard"></span>
     </button>
@@ -385,5 +393,6 @@
   <script src="../assets/vendor/chart.umd.min.js"></script>
   <script src="../js/dashboard.js"></script>
   <script src="../js/manager.js"></script>
+  <script src="../js/extensions.js"></script>
 </body>
 </html>

@@ -27,7 +27,11 @@
     meters: { group: 'nav.billing', icon: 'gauge' },
     invoices: { group: 'nav.billing', icon: 'receipt' },
     payments: { group: 'nav.billing', icon: 'wallet' },
+    expenses: { group: 'nav.finance', icon: 'wallet' },
     reports: { group: 'nav.finance', icon: 'chart' },
+    maintenance: { group: 'nav.operations', icon: 'warning' },
+    users: { group: 'nav.administration', icon: 'users' },
+    audit: { group: 'nav.administration', icon: 'clock' },
     settings: { group: 'nav.administration', icon: 'settings' }
   };
 
@@ -37,7 +41,7 @@
   var PAYMENT_METHODS = ['cash', 'aba', 'acleda', 'bank_transfer', 'other'];
   var INVOICE_FILTER_STATUSES = ['draft', 'paid', 'partial', 'unpaid', 'overdue', 'carried', 'cancelled'];
 
-  var state = { route: 'dashboard', filters: null };
+  var state = { route: 'dashboard', filters: null, settingsSection: 'all' };
 
   /* -------------------------------------------------------------- helpers */
   function t(key, params) { return I18n.t(key, params); }
@@ -45,6 +49,13 @@
   function icon(name, size) { return Icons.svg(name, size); }
   function langPick(km, en) { return I18n.getLanguage() === 'en' ? en : km; }
   function lang() { return I18n.getLanguage(); }
+  function can(permission) { return !Store || !Store.can || Store.can(permission); }
+  function categoryLabel(scope, value) {
+    var key = scope + '.category.' + value;
+    if (RRMS.Translations && RRMS.Translations[key]) return t(key);
+    var raw = String(value || '').replace(/_/g, ' ').trim();
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : '—';
+  }
   function normalize(value) {
     return String(value === null || value === undefined ? '' : value)
       .toLowerCase().replace(/\s+/g, ' ').trim();
@@ -67,12 +78,16 @@
     var current = Store.getMeta().currentPeriod;
     return {
       rooms: { locationId: 'all', status: 'all' },
-      tenants: {},
-      tenancies: { status: 'all' },
-      meters: { period: current, locationId: 'all' },
+      tenants: { locationId: 'all', occupancy: 'all' },
+      tenancies: { status: 'all', expiring: 'all', query: '' },
+      meters: { period: current, locationId: 'all', missing: 'all' },
       invoices: { period: current, status: 'all', locationId: 'all' },
       payments: { period: current, method: 'all' },
-      reports: { period: current, locationId: 'all' }
+      expenses: { period: current, locationId: 'all', category: 'all', status: 'all' },
+      maintenance: { status: 'all', priority: 'all', locationId: 'all' },
+      users: { role: 'all', status: 'all' },
+      audit: { action: 'all', role: 'all', entity: 'all', from: '', to: '', query: '' },
+      reports: { period: current, locationId: 'all', from: '', to: '' }
     };
   }
   function filtersFor(route) {
@@ -548,10 +563,16 @@
   function updateNav(route) {
     var key = route === 'meters' ? 'meterReadings' : route;
     document.querySelectorAll('[data-nav]').forEach(function (button) {
-      button.classList.toggle('is-active', button.getAttribute('data-nav') === key);
+      var active = button.getAttribute('data-nav') === key;
+      button.classList.toggle('is-active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     });
     document.querySelectorAll('[data-more-nav]').forEach(function (button) {
-      button.classList.toggle('is-active', button.getAttribute('data-more-nav') === key);
+      var active = button.getAttribute('data-more-nav') === key;
+      button.classList.toggle('is-active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     });
     if (RRMS.App && typeof RRMS.App.updateNavIndicator === 'function') {
       RRMS.App.updateNavIndicator(false);
@@ -571,6 +592,9 @@
     else if (route === 'meters') body = viewMeters();
     else if (route === 'invoices') body = viewInvoices();
     else if (route === 'payments') body = viewPayments();
+    else if (RRMS.Extra && RRMS.Extra.views && typeof RRMS.Extra.views[route] === 'function') {
+      body = RRMS.Extra.views[route]();
+    }
     else if (route === 'reports') body = viewReports();
     else if (route === 'settings') body = viewSettings();
     else body = emptyState('common.noData', 'inbox');
@@ -598,42 +622,69 @@
   }
 
   function headingActions(route) {
-    if (route === 'locations') return primaryButton('loc-add', 'locations.add', 'plus');
-    if (route === 'rooms') return primaryButton('room-add', 'rooms.add', 'plus');
-    if (route === 'tenants') return primaryButton('tenant-add', 'tenants.add', 'userPlus');
-    if (route === 'tenancies') return primaryButton('tenancy-add', 'tenancies.add', 'key');
+    if (route === 'locations') return can('locations.manage') ? primaryButton('loc-add', 'locations.add', 'plus') : '';
+    if (route === 'rooms') return can('rooms.manage') ? primaryButton('room-add', 'rooms.add', 'plus') : '';
+    if (route === 'tenants') return can('tenants.manage') ? primaryButton('tenant-add', 'tenants.add', 'userPlus') : '';
+    if (route === 'tenancies') return can('tenancies.manage') ? primaryButton('tenancy-add', 'tenancies.add', 'key') : '';
     if (route === 'meters') {
+      if (!can('readings.manage')) return '';
       return '<button type="button" class="button button-primary button-icon-text" data-mgmt="reading-save-all">' +
         icon('check', 17) + '<span>' + esc(t('meters.save')) + '</span></button>';
     }
     if (route === 'invoices') {
-      return primaryButton('invoice-create', 'invoices.create', 'plus') +
-        '<details class="header-menu">' +
-          '<summary class="button button-secondary button-icon-text">' +
-            icon('moreVertical', 17) + '<span>' + esc(t('invoices.moreActions')) + '</span>' +
-          '</summary>' +
-          '<div class="header-menu-pop">' +
-            '<button type="button" data-mgmt="invoice-generate">' + icon('receipt', 16) +
+      var canManageInv = can('invoices.manage');
+      var canManagePay = can('payments.manage');
+      if (!canManageInv && !canManagePay) return '';
+      var invPeriod = filtersFor('invoices').period;
+      var periodIsClosed = invPeriod !== 'all' && Store.isPeriodClosed(invPeriod);
+      var menuItems =
+        (canManageInv && !periodIsClosed
+          ? '<button type="button" data-mgmt="invoice-generate">' + icon('receipt', 16) +
               '<span>' + esc(t('invoices.generate')) + '</span></button>' +
             '<button type="button" data-mgmt="invoice-finalize-all">' + icon('check', 16) +
-              '<span>' + esc(t('invoices.finalizeDrafts')) + '</span></button>' +
-            '<button type="button" data-mgmt="invoice-pay-new">' + icon('wallet', 16) +
-              '<span>' + esc(t('payments.add')) + '</span></button>' +
-          '</div>' +
-        '</details>';
+              '<span>' + esc(t('invoices.finalizeDrafts')) + '</span></button>'
+          : '') +
+        (canManageInv && invPeriod !== 'all' && !periodIsClosed
+          ? '<button type="button" data-mgmt="period-close" data-id="' + esc(invPeriod) + '">' + icon('key', 16) +
+              '<span>' + esc(t('period.close')) + '</span></button>'
+          : '') +
+        (canManagePay
+          ? '<button type="button" data-mgmt="invoice-pay-new">' + icon('wallet', 16) +
+              '<span>' + esc(t('payments.add')) + '</span></button>'
+          : '');
+      return (canManageInv && !periodIsClosed ? primaryButton('invoice-create', 'invoices.create', 'plus') : '') +
+        (menuItems
+          ? '<details class="header-menu">' +
+              '<summary class="button button-secondary button-icon-text">' +
+                icon('moreVertical', 17) + '<span>' + esc(t('invoices.moreActions')) + '</span>' +
+              '</summary>' +
+              '<div class="header-menu-pop">' + menuItems + '</div>' +
+            '</details>'
+          : '');
     }
-    if (route === 'payments') return primaryButton('payment-add', 'payments.add', 'wallet');
+    if (route === 'payments') return can('payments.manage') ? primaryButton('payment-add', 'payments.add', 'wallet') : '';
+    if (RRMS.Extra && RRMS.Extra.headingActions && typeof RRMS.Extra.headingActions[route] === 'function') {
+      return RRMS.Extra.headingActions[route]();
+    }
     if (route === 'reports') {
+      if (!can('reports.view')) return '';
       return '<button type="button" class="button button-secondary button-icon-text" data-mgmt="report-print">' +
           icon('printer', 17) + '<span>' + esc(t('reports.print')) + '</span></button>' +
         '<button type="button" class="button button-secondary button-icon-text" data-mgmt="report-csv">' +
           icon('download', 17) + '<span>' + esc(t('reports.exportCsv')) + '</span></button>';
+    }
+    if (route === 'settings') {
+      return '<button type="button" class="button button-secondary button-icon-text" data-mgmt="app-about">' +
+        icon('info', 16) + '<span>' + esc(t('about.open')) + '</span></button>';
     }
     return '';
   }
 
   function afterRender(route) {
     if (RRMS.TableKit) RRMS.TableKit.enhance(moduleEl);
+    if (RRMS.Extra && RRMS.Extra.afterRender && typeof RRMS.Extra.afterRender[route] === 'function') {
+      RRMS.Extra.afterRender[route](moduleEl);
+    }
     if (route === 'reports') buildReportCharts();
     if (route === 'meters') {
       var first = moduleEl.querySelector('[data-reading]');
@@ -641,6 +692,24 @@
     }
     if (route === 'settings') {
       wireSettingsDirty();
+      var navTabs = moduleEl.querySelector('.settings-section-nav');
+      if (navTabs) {
+        navTabs.addEventListener('keydown', function (event) {
+          var tabs = Array.prototype.slice.call(navTabs.querySelectorAll('[data-mgmt="settings-section"]'));
+          var idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || !tabs.length) return;
+          var nextIdx = null;
+          if (event.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') nextIdx = 0;
+          else if (event.key === 'End') nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            event.preventDefault();
+            tabs[nextIdx].focus();
+            handleAction('settings-section', tabs[nextIdx].getAttribute('data-id') || '');
+          }
+        });
+      }
       if (RRMS.Motion && typeof RRMS.Motion.attachSlidingIndicator === 'function') {
         moduleEl.querySelectorAll('.lang-segment').forEach(function (segment) {
           segment.classList.add('has-indicator');
@@ -699,9 +768,17 @@
           '<div class="mgmt-card-foot">' +
             '<button type="button" class="button button-ghost button-small" data-mgmt="loc-rooms" data-id="' +
               esc(location.id) + '">' + icon('door', 15) + '<span>' + esc(t('locations.manageRooms')) + '</span></button>' +
+            (can('maintenance.view')
+              ? '<button type="button" class="button button-ghost button-small' + (item.openMaintenance ? ' is-warn' : '') +
+                  '" data-mgmt="loc-maintenance" data-id="' + esc(location.id) + '">' +
+                  icon('warning', 14) + '<span>' + esc(t('locations.openMaintenance', { count: F.number(item.openMaintenance || 0) })) +
+                  '</span></button>'
+              : '') +
             '<span class="mgmt-spacer"></span>' +
-            actionButton('loc-edit', location.id, 'settings', 'common.edit') +
-            actionButton('loc-del', location.id, 'x', 'common.delete', 'is-danger') +
+            (can('locations.manage')
+              ? actionButton('loc-edit', location.id, 'settings', 'common.edit') +
+                actionButton('loc-del', location.id, 'x', 'common.delete', 'is-danger')
+              : '') +
           '</div>' +
           '</article>';
       }).join('') + '</div>'
@@ -835,8 +912,10 @@
           cell(t('common.updatedAt'), F.shortDateTime(room.updatedAt), 'cell-updated', false, room.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
             actionButton('room-view', room.id, 'eye', 'common.view') +
-            actionButton('room-edit', room.id, 'settings', 'common.edit') +
-            actionButton('room-del', room.id, 'x', 'common.delete', 'is-danger') +
+            (can('rooms.manage')
+              ? actionButton('room-edit', room.id, 'settings', 'common.edit') +
+                actionButton('room-del', room.id, 'x', 'common.delete', 'is-danger')
+              : '') +
           '</div></td>' +
           '</tr>';
       }), emptyState('rooms.empty', 'door'))
@@ -943,6 +1022,28 @@
           '</button></div>'
       : '<p class="empty-inline">' + esc(t('rooms.noInvoice')) + '</p>';
 
+    var roomMaint = details.maintenance || [];
+    var maintHistoryHtml = '';
+    if (can('maintenance.view')) {
+      var maintRows = roomMaint.slice(0, 6).map(function (row) {
+        var req = row.request;
+        var stTone = req.status === 'completed' ? 'success' : req.status === 'in_progress' ? 'info' :
+          req.status === 'cancelled' ? 'neutral' : 'warning';
+        return '<button type="button" class="mini-invoice room-maintenance-item" data-mgmt="maintenance-view" data-id="' +
+          esc(req.id) + '">' +
+          '<span><strong>' + esc(req.code + ' • ' + req.title) + '</strong>' +
+            '<small>' + esc(F.date(req.scheduledDate || req.reportedDate)) +
+              (row.isOverdue ? ' • ' + esc(t('maintenance.overdue')) : '') + '</small></span>' +
+          '<span class="status-badge tone-' + stTone + '">' + esc(t('maintenance.status.' + req.status)) + '</span>' +
+        '</button>';
+      }).join('');
+      maintHistoryHtml = '<div class="detail-section">' +
+        '<h3>' + esc(t('rooms.maintenanceHistory')) + ' <span class="count-pill">' + F.number(roomMaint.length) + '</span></h3>' +
+        (maintRows ? '<div class="mini-invoice-list room-maintenance-list">' + maintRows + '</div>'
+          : '<p class="empty-inline">' + esc(t('rooms.noMaintenance')) + '</p>') +
+      '</div>';
+    }
+
     var body =
       '<div class="room-hero">' +
         '<span class="room-hero-icon">' + icon('door', 24) + '</span>' +
@@ -963,7 +1064,8 @@
         esc(room.notes) + '</p></div>' : '') +
       '<div class="detail-section"><h3>' + esc(t('rooms.meters')) + '</h3>' +
         (meterRows || '<p class="empty-inline">' + esc(t('details.noMeter')) + '</p>') + '</div>' +
-      '<div class="detail-section"><h3>' + esc(t('rooms.currentInvoice')) + '</h3>' + invoiceHtml + '</div>';
+      '<div class="detail-section"><h3>' + esc(t('rooms.currentInvoice')) + '</h3>' + invoiceHtml + '</div>' +
+      maintHistoryHtml;
 
     UI.modal({
       title: room.number,
@@ -971,13 +1073,21 @@
       subtitle: locationName(details.location),
       body: body,
       footer:
-        (details.tenancy
-          ? '<button type="button" class="button button-ghost" data-mgmt="tenancy-end" data-id="' +
-            esc(details.tenancy.id) + '">' + esc(t('tenants.moveOut')) + '</button>'
-          : '<button type="button" class="button button-ghost" data-mgmt="room-assign" data-id="' +
-            esc(room.id) + '">' + esc(t('rooms.assign')) + '</button>') +
-        '<button type="button" class="button button-secondary" data-mgmt="room-edit" data-id="' +
-          esc(room.id) + '">' + esc(t('common.edit')) + '</button>' +
+        (can('maintenance.manage')
+          ? '<button type="button" class="button button-ghost" data-mgmt="maintenance-add-room" data-id="' +
+              esc(room.id) + '">' + esc(t('rooms.logMaintenance')) + '</button>'
+          : '') +
+        (can('tenancies.manage')
+          ? (details.tenancy
+              ? '<button type="button" class="button button-ghost" data-mgmt="tenancy-end" data-id="' +
+                esc(details.tenancy.id) + '">' + esc(t('tenants.moveOut')) + '</button>'
+              : '<button type="button" class="button button-ghost" data-mgmt="room-assign" data-id="' +
+                esc(room.id) + '">' + esc(t('rooms.assign')) + '</button>')
+          : '') +
+        (can('rooms.manage')
+          ? '<button type="button" class="button button-secondary" data-mgmt="room-edit" data-id="' +
+            esc(room.id) + '">' + esc(t('common.edit')) + '</button>'
+          : '') +
         '<button type="button" class="button button-primary" data-close-modal>' +
           esc(t('common.close')) + '</button>',
       onOpen: function (dialog) {
@@ -988,7 +1098,8 @@
 
   /* -------------------------------------------------------------- tenants */
   function viewTenants() {
-    var rows = Store.getTenantList({});
+    var filters = filtersFor('tenants');
+    var rows = Store.getTenantList(filters);
     var tenants = Store.getTenants();
     var housed = rows.filter(function (row) { return !!row.tenancy; }).length;
     var outstanding = rows.reduce(function (total, row) { return total + row.outstanding; }, 0);
@@ -1001,7 +1112,17 @@
       statCard({ icon: 'receipt', tone: 'blue', label: t('tenants.invoices'), value: F.number(invoices), meta: t('mgmt.showingCount', { count: rows.length }) })
     ];
 
-    var filtersHtml = filterBar(searchField('tenants.empty'), 'tenants');
+    var filtersHtml = filterBar(
+      selectField('tenantLocation', t('rooms.filterLocation'),
+        locationOptions(filters.locationId || 'all', true), 'data-mgmt-filter="tenants.locationId"') +
+      selectField('tenantOccupancy', t('tenants.filterOccupancy'),
+        option('all', t('common.all'), filters.occupancy || 'all') +
+        option('housed', t('tenants.occupancyHoused'), filters.occupancy || 'all') +
+        option('unassigned', t('tenants.occupancyUnassigned'), filters.occupancy || 'all'),
+        'data-mgmt-filter="tenants.occupancy"') +
+      searchField('mgmt.searchPlaceholder'),
+      'tenants'
+    );
 
     var body = rows.length
       ? tableCard([
@@ -1028,8 +1149,11 @@
           cell(t('common.updatedAt'), F.shortDateTime(tenant.updatedAt), 'cell-updated', false, tenant.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
             actionButton('tenant-view', tenant.id, 'eye', 'common.view') +
-            actionButton('tenant-edit', tenant.id, 'settings', 'common.edit') +
-            actionButton('tenant-del', tenant.id, 'x', 'common.delete', 'is-danger') +
+            actionButton('tenant-statement', tenant.id, 'fileText', 'statement.open') +
+            (can('tenants.manage')
+              ? actionButton('tenant-edit', tenant.id, 'settings', 'common.edit') +
+                actionButton('tenant-del', tenant.id, 'x', 'common.delete', 'is-danger')
+              : '') +
           '</div></td>' +
           '</tr>';
       }), emptyState('tenants.empty', 'users'))
@@ -1055,13 +1179,14 @@
       { name: 'email', type: 'email' },
       { name: 'emergencyContactPhone', type: 'phone', minDigits: 8 }
     ];
-    modalForm({
+    var handle = modalForm({
       title: t(tenant ? 'tenants.editTitle' : 'tenants.formTitle'),
       kicker: t('nav.portfolio'),
       size: 'lg',
       submitKey: tenant ? 'common.update' : 'common.create',
       rules: rules,
       body:
+        '<div class="mgmt-field-wide inline-warning" data-duplicate-phone hidden></div>' +
         formField(t('tenants.name'), textInput('nameKm', tenant ? tenant.nameKm : ''), '', true) +
         formField(t('tenants.nameEn'), textInput('nameEn', tenant ? tenant.nameEn : '')) +
         formField(t('tenants.phone'), textInput('phone', tenant ? tenant.phone : '', '012 345 678'), '', true) +
@@ -1095,6 +1220,29 @@
         if (handleResult(result, tenant ? 'mgmt.updated' : 'mgmt.created')) UI.closeModal();
       }
     });
+    if (handle && handle.dialog) {
+      var phoneInput = handle.dialog.querySelector('[name="phone"]');
+      var dupWarn = handle.dialog.querySelector('[data-duplicate-phone]');
+      if (phoneInput && dupWarn) {
+        var checkPhone = function () {
+          var digits = String(phoneInput.value || '').replace(/\D/g, '');
+          if (digits.length < 8) { dupWarn.hidden = true; return; }
+          var match = Store.getTenants().find(function (other) {
+            if (tenant && other.id === tenant.id) return false;
+            return String(other.phone || '').replace(/\D/g, '') === digits;
+          });
+          if (match) {
+            dupWarn.innerHTML = icon('warning', 15) +
+              '<span>' + esc(t('tenants.duplicatePhoneWarning', { name: tenantName(match) })) + '</span>';
+            dupWarn.hidden = false;
+          } else {
+            dupWarn.hidden = true;
+          }
+        };
+        phoneInput.addEventListener('input', checkPhone);
+        checkPhone();
+      }
+    }
   }
 
   function openTenantDetail(tenantId) {
@@ -1150,10 +1298,18 @@
       body: body,
       footer:
         (details.tenancy
-          ? '<button type="button" class="button button-ghost" data-mgmt="tenancy-end" data-id="' +
-            esc(details.tenancy.id) + '">' + esc(t('tenants.moveOut')) + '</button>'
-          : '<button type="button" class="button button-ghost" data-mgmt="tenant-assign" data-id="' +
-            esc(tenant.id) + '">' + esc(t('tenants.assignRoom')) + '</button>') +
+          ? '<button type="button" class="button button-ghost" data-mgmt="tenancy-contract" data-id="' +
+            esc(details.tenancy.id) + '">' + esc(t('contract.open')) + '</button>' +
+            (can('tenancies.manage')
+              ? '<button type="button" class="button button-ghost" data-mgmt="tenancy-end" data-id="' +
+                esc(details.tenancy.id) + '">' + esc(t('tenants.moveOut')) + '</button>'
+              : '')
+          : (can('tenancies.manage')
+              ? '<button type="button" class="button button-ghost" data-mgmt="tenant-assign" data-id="' +
+                esc(tenant.id) + '">' + esc(t('tenants.assignRoom')) + '</button>'
+              : '')) +
+        '<button type="button" class="button button-secondary" data-mgmt="tenant-statement" data-id="' +
+          esc(tenant.id) + '">' + esc(t('statement.open')) + '</button>' +
         '<button type="button" class="button button-secondary" data-mgmt="invoices-filter-tenant" data-id="' +
           esc(tenant.id) + '">' + esc(t('tenants.viewInvoices')) + '</button>' +
         '<button type="button" class="button button-primary" data-close-modal>' +
@@ -1167,10 +1323,11 @@
   /* ------------------------------------------------------------ tenancies */
   function viewTenancies() {
     var filters = filtersFor('tenancies');
-    var rows = Store.getTenancyList({ status: filters.status });
+    var rows = Store.getTenancyList({ status: filters.status, expiring: filters.expiring, query: filters.query });
+    var pipeline = Store.getTenancyPipeline();
     var active = Store.getTenancies().filter(function (item) { return item.status === 'active'; }).length;
     var deposits = rows.reduce(function (total, row) {
-      return total + (row.tenancy.status === 'active' ? Number(row.tenancy.depositPaid) || 0 : 0);
+      return total + (row.tenancy.status === 'active' && row.deposit ? Number(row.deposit.balance) || 0 : 0);
     }, 0);
     var monthly = rows.reduce(function (total, row) {
       return total + (row.tenancy.status === 'active' ? Number(row.tenancy.monthlyRent) || 0 : 0);
@@ -1183,54 +1340,99 @@
       statCard({ icon: 'chart', tone: 'orange', label: t('tenancies.rent'), value: money(monthly), meta: t('common.perMonth') })
     ];
 
+    var pipelineChips = [
+      { key: 'expiring30', icon: 'warning', tone: pipeline.expiring30.length ? 'danger' : 'neutral', count: pipeline.expiring30.length, label: t('tenancies.pipeline.expiring30') },
+      { key: 'expiring60', icon: 'calendar', tone: pipeline.expiring60.length ? 'warning' : 'neutral', count: pipeline.expiring60.length, label: t('tenancies.pipeline.expiring60') },
+      { key: 'pendingReview', icon: 'chart', tone: pipeline.pendingReviews.length ? 'info' : 'neutral', count: pipeline.pendingReviews.length, label: t('tenancies.pipeline.pendingReviews') },
+      { key: 'shortfall', icon: 'wallet', tone: pipeline.depositShortfalls.length ? 'warning' : 'neutral', count: pipeline.depositShortfalls.length, label: t('tenancies.pipeline.depositShortfalls') }
+    ];
+    var pipelineHtml = '<div class="pipeline-strip" aria-label="' + esc(t('tenancies.pipeline.title')) + '">' +
+      pipelineChips.map(function (chip) {
+        var isActive = filters.expiring === chip.key;
+        return '<button type="button" class="pipeline-chip tone-' + chip.tone + (isActive ? ' is-active' : '') + '"' +
+          ' data-mgmt="tenancy-pipeline" data-id="' + esc(chip.key) + '">' +
+          '<span class="pipeline-chip-icon">' + icon(chip.icon, 16) + '</span>' +
+          '<span class="pipeline-chip-label">' + esc(chip.label) + '</span>' +
+          '<span class="pipeline-chip-count">' + F.number(chip.count) + '</span>' +
+        '</button>';
+      }).join('') +
+    '</div>';
+
     var filtersHtml = filterBar(
       selectField('tenancyStatus', t('tenancies.status'),
         option('all', t('common.all'), filters.status) +
         ['active', 'ended', 'cancelled'].map(function (status) {
           return statusOption(status, filters.status);
         }).join(''), 'data-mgmt-filter="tenancies.status"') +
+      selectField('tenancyExpiring', t('tenancies.expiring'),
+        option('all', t('common.all'), filters.expiring) +
+        option('expiring', t('tenancies.expiringOnly'), filters.expiring) +
+        option('expiring30', t('tenancies.pipeline.expiring30'), filters.expiring) +
+        option('expiring60', t('tenancies.pipeline.expiring60'), filters.expiring) +
+        option('pendingReview', t('tenancies.pipeline.pendingReviews'), filters.expiring) +
+        option('shortfall', t('tenancies.pipeline.depositShortfalls'), filters.expiring),
+        'data-mgmt-filter="tenancies.expiring"') +
       searchField('tenancies.search'),
       'tenancies'
     );
 
     var body = rows.length
       ? tableCard([
-        { label: t('tenancies.tenant'), sort: 'text' },
-        { label: t('tenancies.room'), sort: 'text' },
-        { label: t('rooms.filterLocation'), sort: 'text' },
-        { label: t('tenancies.start'), sort: 'date' },
-        { label: t('tenancies.end'), sort: 'date' },
+        { label: t('tenancies.contractTenant'), sort: 'text' },
+        { label: t('tenancies.roomProperty'), sort: 'text' },
+        { label: t('tenancies.termExpiry'), sort: 'date' },
         { label: t('tenancies.rent'), align: 'right', sort: 'number' },
         { label: t('tenancies.deposit'), align: 'right', sort: 'number' },
         { label: t('common.status'), sort: 'text' },
-        { label: t('common.updatedAt'), sort: 'date' },
         { label: t('common.actions'), align: 'right', noSort: true }
       ], rows.map(function (row) {
         var tenancy = row.tenancy;
-        return '<tr data-search-text="' + esc(normalize(tenantName(row.tenant) + ' ' +
+        var deposit = row.deposit || { balance: tenancy.depositPaid || 0, required: tenancy.depositAmount || 0, shortfall: 0 };
+        var expiryPill = '';
+        if (tenancy.status === 'active' && row.daysUntilExpiry !== null && row.daysUntilExpiry <= 60) {
+          var tone = row.daysUntilExpiry <= 30 ? 'danger' : 'warning';
+          var expiryLabel = row.daysUntilExpiry < 0
+            ? t('tenancies.expiredAgo', { days: F.number(Math.abs(row.daysUntilExpiry)) })
+            : t('tenancies.expiresInDays', { days: F.number(row.daysUntilExpiry) });
+          expiryPill = '<span class="status-badge tone-' + tone + ' tenancy-expiry-pill">' + esc(expiryLabel) + '</span>';
+        }
+        var prorationPill = tenancy.prorationRule === 'prorated'
+          ? '<span class="pill tenancy-meta-pill">' + esc(t('contract.proration.prorated')) + '</span>'
+          : '';
+        return '<tr data-search-text="' + esc(normalize((tenancy.contractNumber || '') + ' ' + tenantName(row.tenant) + ' ' +
           (row.room ? row.room.number : '') + ' ' + locationName(row.location))) + '">' +
-          '<td data-label="' + esc(t('tenancies.tenant')) + '"><button type="button" class="link-button mgmt-link" data-mgmt="tenant-view" data-id="' +
-            esc(tenancy.tenantId) + '">' + esc(tenantName(row.tenant)) + '</button></td>' +
-          cell(t('tenancies.room'), row.room ? row.room.number : '—') +
-          cell(t('rooms.filterLocation'), locationName(row.location)) +
-          cell(t('tenancies.start'), F.date(tenancy.startDate), '', false, tenancy.startDate) +
-          cell(t('tenancies.end'), tenancy.endDate ? F.date(tenancy.endDate) : t('tenancies.openEnded'), '', false, tenancy.endDate || '') +
-          cell(t('tenancies.rent'), money(tenancy.monthlyRent), 'align-right') +
-          cell(t('tenancies.deposit'), money(tenancy.depositAmount), 'align-right') +
+          '<td data-label="' + esc(t('tenancies.contractTenant')) + '">' +
+            '<button type="button" class="link-button mgmt-link" data-mgmt="tenancy-contract" data-id="' + esc(tenancy.id) + '">' +
+              esc(tenantName(row.tenant)) + '</button>' +
+            '<small class="cell-sub">' + esc(tenancy.contractNumber || tenancy.id.toUpperCase()) + '</small></td>' +
+          '<td data-label="' + esc(t('tenancies.roomProperty')) + '">' +
+            '<strong>' + esc(row.room ? row.room.number : '—') + '</strong>' +
+            '<small class="cell-sub">' + esc(locationName(row.location)) + '</small></td>' +
+          '<td data-label="' + esc(t('tenancies.termExpiry')) + '" data-sort-value="' + esc(tenancy.endDate || tenancy.startDate) + '">' +
+            '<span>' + esc(F.date(tenancy.startDate)) + ' → ' + esc(tenancy.endDate ? F.date(tenancy.endDate) : t('tenancies.openEnded')) + '</span>' +
+            (expiryPill || prorationPill ? '<div class="tenancy-term-pills">' + expiryPill + prorationPill + '</div>' : '') + '</td>' +
+          '<td data-label="' + esc(t('tenancies.rent')) + '" class="align-right" data-sort-value="' + esc(tenancy.monthlyRent) + '">' +
+            '<strong>' + money(tenancy.monthlyRent) + '</strong>' +
+            (row.hasPendingReview ? '<small class="cell-sub text-info">' + esc(t('tenancies.pendingReviewTag')) + '</small>' : '') + '</td>' +
+          '<td data-label="' + esc(t('tenancies.deposit')) + '" class="align-right" data-sort-value="' + esc(deposit.balance) + '">' +
+            '<strong class="' + (deposit.shortfall > 0.005 ? 'text-warning' : '') + '">' + money(deposit.balance) + '</strong>' +
+            '<small class="cell-sub">' + esc(t('contract.depositRequired')) + ': ' + money(deposit.required) + '</small></td>' +
           '<td data-label="' + esc(t('common.status')) + '">' + UI.statusBadge(tenancy.status, t) + '</td>' +
-          cell(t('common.updatedAt'), F.shortDateTime(tenancy.updatedAt), 'cell-updated', false, tenancy.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
-            actionButton('tenancy-edit', tenancy.id, 'edit', 'common.edit') +
-            (tenancy.status === 'active'
-              ? actionButton('tenancy-end', tenancy.id, 'logout', 'tenants.moveOut')
+            actionButton('tenancy-contract', tenancy.id, 'key', 'contract.open') +
+            (can('tenancies.manage')
+              ? actionButton('tenancy-edit', tenancy.id, 'edit', 'common.edit') +
+                (tenancy.status === 'active'
+                  ? actionButton('tenancy-end', tenancy.id, 'logout', 'tenants.moveOut')
+                  : '') +
+                actionButton('tenancy-del', tenancy.id, 'x', 'common.delete', 'is-danger')
               : '') +
-            actionButton('tenancy-del', tenancy.id, 'x', 'common.delete', 'is-danger') +
           '</div></td>' +
           '</tr>';
       }), emptyState('tenancies.empty', 'key'))
       : '<div class="card mgmt-table-card">' + emptyState('tenancies.empty', 'key') + '</div>';
 
-    return summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return summaryGrid(cards) + pipelineHtml + filtersHtml + '<section class="section">' + body + '</section>';
   }
 
   function openTenancyForm(opts) {
@@ -1252,6 +1454,9 @@
     var end = editing && editing.endDate ? editing.endDate : '';
     var rent = editing ? editing.monthlyRent : '';
     var deposit = editing ? editing.depositAmount : '';
+    var noticePeriodDays = editing && editing.noticePeriodDays !== undefined ? editing.noticePeriodDays : 30;
+    var occupants = editing && editing.occupants !== undefined ? editing.occupants : 1;
+    var prorationRule = editing && editing.prorationRule ? editing.prorationRule : 'full_month';
     var notes = editing ? editing.notes : '';
     var tenant = editing ? Store.getTenant(editing.tenantId) : null;
 
@@ -1260,7 +1465,9 @@
       { name: 'startDate', required: true, type: 'date', code: 'dateRequired' },
       { name: 'endDate', type: 'date', minField: 'startDate' },
       { name: 'monthlyRent', type: 'number', min: 0 },
-      { name: 'depositAmount', type: 'number', min: 0 }
+      { name: 'depositAmount', type: 'number', min: 0 },
+      { name: 'noticePeriodDays', type: 'number', integer: true, min: 0, max: 365 },
+      { name: 'occupants', type: 'number', integer: true, min: 1 }
     ];
     if (!editing) rules.unshift({ name: 'tenantId', required: true, code: 'tenantRequired' });
 
@@ -1285,6 +1492,11 @@
         formField(t('tenancies.end'), dateInput('endDate', end)) +
         formField(t('tenancies.rent'), numberInput('monthlyRent', rent)) +
         formField(t('tenancies.deposit'), numberInput('depositAmount', deposit)) +
+        formField(t('contract.noticePeriod'), numberInput('noticePeriodDays', noticePeriodDays, '1', 0)) +
+        formField(t('contract.occupants'), numberInput('occupants', occupants, '1', 1)) +
+        formField(t('contract.prorationRule'), selectInput('prorationRule',
+          option('full_month', t('contract.proration.full_month'), prorationRule) +
+          option('prorated', t('contract.proration.prorated'), prorationRule))) +
         '<div class="mgmt-field-wide">' + formField(t('tenancies.notes'),
           textareaInput('notes', notes)) + '</div>',
       hint: t('mgmt.formHint'),
@@ -1299,6 +1511,9 @@
           endDate: formValue(dialog, 'endDate') || null,
           monthlyRent: formNumber(dialog, 'monthlyRent') || (room ? room.monthlyRent : 0),
           depositAmount: formNumber(dialog, 'depositAmount') || (room ? room.monthlyRent : 0),
+          noticePeriodDays: formNumber(dialog, 'noticePeriodDays'),
+          occupants: formNumber(dialog, 'occupants') || 1,
+          prorationRule: formValue(dialog, 'prorationRule') || 'full_month',
           notes: formValue(dialog, 'notes')
         };
         var result;
@@ -1370,9 +1585,10 @@
   function viewMeters() {
     var filters = filtersFor('meters');
     var list = Store.getMeterList(filters.period, filters.locationId);
-    var rows = list.rows;
-    var located = Store.getLocations();
-    var saved = rows.filter(function (row) {
+    var rows = list.rows.filter(function (row) {
+      return filters.missing !== 'missing' || row.missing.length > 0;
+    });
+    var saved = list.rows.filter(function (row) {
       return row.electricity || row.water;
     }).length;
 
@@ -1389,6 +1605,10 @@
       }).join(''), 'data-mgmt-filter="meters.period"') +
       selectField('meterLocation', t('meters.room') + ' • ' + t('rooms.filterLocation'),
         locationOptions(filters.locationId, true), 'data-mgmt-filter="meters.locationId"') +
+      selectField('meterMissing', t('meters.missing'),
+        option('all', t('common.all'), filters.missing) +
+        option('missing', t('meters.missingOnly'), filters.missing),
+        'data-mgmt-filter="meters.missing"') +
       '<p class="filter-hint">' + esc(t('meters.hint')) + '</p>',
       'meters'
     );
@@ -1407,7 +1627,7 @@
           var location = row.location;
           var eRate = location ? location.electricityRate : 0;
           var wRate = location ? location.waterRate : 0;
-          var disabled = !row.tenancy;
+          var disabled = !row.tenancy || !can('readings.manage');
           var eTs = row.electricity && row.electricity.updatedAt ? row.electricity.updatedAt : '';
           var wTs = row.water && row.water.updatedAt ? row.water.updatedAt : '';
           var rowUpdated = eTs > wTs ? eTs : wTs;
@@ -1509,6 +1729,37 @@
         return option(period, F.monthLabel(period), filters.period);
       }).join('');
 
+    var periodBar = '';
+    if (filters.period !== 'all') {
+      var preview = Store.getPeriodClosePreview(filters.period);
+      var isClosed = !!(preview && preview.isClosed);
+      var closedMeta = isClosed && preview.record
+        ? t('period.lockedOn', {
+            date: F.shortDateTime(preview.record.closedAt),
+            role: preview.record.closedBy || 'admin'
+          })
+        : t('period.closedBanner');
+      periodBar =
+        '<div class="period-status-bar ' + (isClosed ? 'is-closed' : 'is-open') + '">' +
+          '<div class="period-status-copy">' +
+            '<span class="status-badge tone-' + (isClosed ? 'warning' : 'success') + '">' +
+              esc(t(isClosed ? 'period.statusClosed' : 'period.statusOpen')) + '</span>' +
+            '<strong>' + esc(F.monthLabel(filters.period)) + '</strong>' +
+            '<small>' + esc(closedMeta) + '</small>' +
+          '</div>' +
+          '<div class="period-status-actions">' +
+            (!isClosed && can('invoices.manage')
+              ? '<button type="button" class="button button-secondary button-small" data-mgmt="period-close" data-id="' + esc(filters.period) + '">' +
+                  icon('key', 14) + '<span>' + esc(t('period.close')) + '</span></button>'
+              : '') +
+            (isClosed && can('settings.manage')
+              ? '<button type="button" class="button button-ghost button-small" data-mgmt="period-reopen" data-id="' + esc(filters.period) + '">' +
+                  icon('refresh', 14) + '<span>' + esc(t('period.reopen')) + '</span></button>'
+              : '') +
+          '</div>' +
+        '</div>';
+    }
+
     var filtersHtml = filterBar(
       selectField('invoicePeriod', t('invoices.filterPeriod'), periodOptions,
         'data-mgmt-filter="invoices.period"') +
@@ -1525,40 +1776,45 @@
 
     var body = rows.length
       ? tableCard([
-        { label: t('invoices.number'), sort: 'text' },
-        { label: t('invoices.tenant'), sort: 'text' },
-        { label: t('invoices.room'), sort: 'text' },
-        { label: t('invoices.period'), sort: 'date' },
+        { label: t('invoices.invoicePeriod'), sort: 'text' },
+        { label: t('invoices.tenantRoom'), sort: 'text' },
+        { label: t('invoices.dueDate'), sort: 'date' },
         { label: t('invoices.total'), align: 'right', sort: 'number' },
         { label: t('invoices.balance'), align: 'right', sort: 'number' },
         { label: t('common.status'), sort: 'text' },
-        { label: t('common.updatedAt'), sort: 'date' },
         { label: t('common.actions'), align: 'right', noSort: true }
       ], rows.map(function (invoice) {
+        var periodLocked = Store.isPeriodClosed(invoice.billingPeriod);
+        var isOpen = ['finalized', 'paid', 'partial', 'unpaid', 'overdue'].indexOf(invoice.displayStatus) !== -1;
         return '<tr data-search-text="' + esc(normalize(invoice.invoiceNumber + ' ' +
           invoice.tenantName + ' ' + invoice.tenantNameEn + ' ' + invoice.roomLabel + ' ' +
           locationName(invoice.location))) + '">' +
-          '<td data-label="' + esc(t('invoices.number')) + '"><button type="button" class="link-button mgmt-link" data-mgmt="invoice-view" data-id="' +
-            esc(invoice.id) + '">' + esc(invoice.invoiceNumber) + '</button></td>' +
-          cell(t('invoices.tenant'), invoice.tenant ? tenantName(invoice.tenant) : '—') +
-          cell(t('invoices.room'), invoice.roomLabel) +
-          cell(t('invoices.period'), F.monthLabel(invoice.billingPeriod), '', false, invoice.billingPeriod) +
-          cell(t('invoices.total'), money(invoice.total), 'align-right') +
+          '<td data-label="' + esc(t('invoices.invoicePeriod')) + '"><button type="button" class="link-button mgmt-link" data-mgmt="invoice-view" data-id="' +
+            esc(invoice.id) + '">' + esc(invoice.invoiceNumber) + '</button>' +
+            '<small class="cell-sub">' + esc(F.monthLabel(invoice.billingPeriod)) + '</small></td>' +
+          '<td data-label="' + esc(t('invoices.tenantRoom')) + '"><strong>' + esc(invoice.tenant ? tenantName(invoice.tenant) : '—') + '</strong>' +
+            '<small class="cell-sub">' + esc(t('invoices.room')) + ' ' + esc(invoice.roomLabel) + ' • ' + esc(locationName(invoice.location)) + '</small></td>' +
+          cell(t('invoices.dueDate'), F.date(invoice.dueDate), '', false, invoice.dueDate) +
+          '<td data-label="' + esc(t('invoices.total')) + '" class="align-right" data-sort-value="' + esc(invoice.total) + '">' +
+            '<strong>' + money(invoice.total) + '</strong>' +
+            (invoice.credited > 0.005 ? '<small class="cell-sub text-success">−' + money(invoice.credited) + ' ' + esc(t('credit.appliedTotal')) + '</small>' : '') + '</td>' +
           cell(t('invoices.balance'), money(invoice.balance), 'align-right' + (invoice.balance > 0.005 ? ' text-danger' : '')) +
           '<td data-label="' + esc(t('common.status')) + '">' + UI.statusBadge(invoice.displayStatus, t) + '</td>' +
-          cell(t('common.updatedAt'), F.shortDateTime(invoice.updatedAt), 'cell-updated', false, invoice.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
             actionButton('invoice-view', invoice.id, 'eye', 'common.view') +
             actionButton('invoice-print', invoice.id, 'printer', 'invoices.printPdf') +
-            (invoice.displayStatus === 'draft'
+            (invoice.displayStatus === 'draft' && can('invoices.manage') && !periodLocked
               ? actionButton('invoice-edit', invoice.id, 'edit', 'common.edit') +
                 actionButton('invoice-finalize', invoice.id, 'check', 'invoices.finalize') +
                 actionButton('invoice-del', invoice.id, 'x', 'common.delete', 'is-danger')
               : '') +
-            (['finalized', 'paid', 'partial', 'unpaid', 'overdue'].indexOf(invoice.displayStatus) !== -1 && invoice.balance > 0.005
+            (isOpen && invoice.balance > 0.005 && can('payments.manage')
               ? actionButton('invoice-pay', invoice.id, 'wallet', 'invoices.recordPayment')
               : '') +
-            (['finalized', 'paid', 'partial', 'unpaid', 'overdue'].indexOf(invoice.displayStatus) !== -1 && !(invoice.paid > 0.005)
+            (isOpen && invoice.balance > 0.005 && can('invoices.manage') && !periodLocked
+              ? actionButton('invoice-credit', invoice.id, 'chart', 'credit.issue')
+              : '') +
+            (isOpen && !(invoice.paid > 0.005) && can('invoices.manage') && !periodLocked
               ? actionButton('invoice-cancel', invoice.id, 'x', 'invoices.cancel')
               : '') +
           '</div></td>' +
@@ -1575,7 +1831,7 @@
           esc(t('common.reset')) + '">' + icon('x', 13) + '</button></span></div>';
     }
 
-    return summaryGrid(cards) + filtersHtml + tenantChip + '<section class="section">' + body + '</section>';
+    return summaryGrid(cards) + periodBar + filtersHtml + tenantChip + '<section class="section">' + body + '</section>';
   }
 
   function tenancyCoversPeriodLocal(tenancy, period) {
@@ -1993,14 +2249,20 @@
     var issueDate = defaultPeriod + '-03';
     if (defaultPeriod === Store.getMeta().currentPeriod && todayIso() < issueDate) issueDate = todayIso();
     var dueDate = Store.getDueDate(defaultPeriod);
+    var currentStep = 1;
 
     function renderBatchRooms(period, locationId) {
+      var periodClosed = Store.isPeriodClosed(period);
+      var closedBanner = periodClosed
+        ? '<div class="inline-warning">' + icon('warning', 15) +
+            '<span>' + esc(t('invoices.batchClosedNotice', { period: F.monthLabel(period) })) + '</span></div>'
+        : '';
       var tenancies = Store.getTenancies().filter(function (tenancy) {
         return tenancy.status === 'active' && tenancyCoversPeriodLocal(tenancy, period) &&
           (locationId === 'all' || tenancy.locationId === locationId);
       });
       if (!tenancies.length) {
-        return '<div class="empty-inline">' + esc(t('invoices.noActiveTenancies')) + '</div>';
+        return closedBanner + '<div class="empty-inline">' + esc(t('invoices.noActiveTenancies')) + '</div>';
       }
       var rowsHtml = tenancies.map(function (tenancy) {
         var room = Store.getRoom(tenancy.roomId);
@@ -2018,16 +2280,21 @@
         var eCurr = eInfo.current ? eInfo.current.current : '';
         var wCurr = wInfo.current ? wInfo.current.current : '';
         var hasSaved = !!(eInfo.current && wInfo.current);
+        var rentCalc = Store.calculateTenancyRentForPeriod(tenancy, period, room.monthlyRent);
         var statusTag = existingInv
           ? '<span class="batch-status is-exists">' + esc(t('invoices.statusExists')) + '</span>'
           : (hasSaved
             ? '<span class="batch-status is-ready">' + esc(t('invoices.statusReady')) + '</span>'
             : '<span class="batch-status is-missing">' + esc(t('invoices.statusMissing')) + '</span>');
 
-        return '<tr data-batch-room="' + esc(room.id) + '" data-billed="' + (existingInv ? '1' : '0') + '">' +
+        return '<tr data-batch-room="' + esc(room.id) + '" data-billed="' + (existingInv ? '1' : '0') + '"' +
+          ' data-room-number="' + esc(room.number) + '" data-tenant-name="' + esc(tenantName(tenant)) + '"' +
+          ' data-rent="' + esc(rentCalc.amount) + '"' +
+          ' data-open-balance="' + esc(Store.getOpenInvoicesForTenant(tenancy.tenantId).reduce(function (s, inv) { return s + (Number(inv.balance) || 0); }, 0)) + '">' +
           '<td><strong>' + esc(t('invoices.room')) + ' ' + esc(room.number) + '</strong>' +
-            '<small class="cell-sub">' + esc(tenantName(tenant)) + ' • ' + money(tenancy.monthlyRent) + '</small>' +
-            statusTag + '</td>' +
+            '<small class="cell-sub">' + esc(tenantName(tenant)) + ' • ' + money(rentCalc.amount) +
+              (rentCalc.isProrated ? ' (' + esc(t('contract.proration.prorated')) + ')' : '') + '</small>' +
+            '<span data-batch-row-status>' + statusTag + '</span></td>' +
           '<td>' +
             '<div class="batch-last-line">' +
               '<small>' + esc(t('invoices.lastMonthData')) + ': ' +
@@ -2062,10 +2329,21 @@
                 (wInfo.current ? money(wInfo.current.amount) : '—') + '</span>' +
             '</div>' +
           '</td>' +
+          '<td class="align-right"><strong data-batch-row-total>' + (existingInv ? '—' : money(rentCalc.amount)) + '</strong></td>' +
         '</tr>';
       }).join('');
 
-      return '<div class="batch-meter-wrap">' +
+      return closedBanner + '<div class="batch-meter-wrap">' +
+        '<div class="batch-preview-bar" data-batch-preview>' +
+          '<div class="batch-preview-stats">' +
+            '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchReady')) + '</small><strong data-batch-ready-count>0</strong></div>' +
+            '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchMissing')) + '</small><strong class="text-warning" data-batch-missing-count>0</strong></div>' +
+            '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchSkipped')) + '</small><strong data-batch-skipped-count>0</strong></div>' +
+            '<div class="batch-preview-stat is-total"><small>' + esc(t('invoices.batchEstimatedTotal')) + '</small><strong data-batch-est-total>$0.00</strong></div>' +
+          '</div>' +
+          '<button type="button" class="button button-ghost button-small" data-batch-open-missing hidden>' +
+            icon('gauge', 14) + '<span>' + esc(t('invoices.openMissingMeters')) + '</span></button>' +
+        '</div>' +
         '<p class="batch-hint">' + esc(t('invoices.batchReadingsHint')) + '</p>' +
         '<div class="table-wrap">' +
           '<table class="data-table batch-meter-table">' +
@@ -2073,6 +2351,7 @@
               '<th>' + esc(t('invoices.room')) + ' / ' + esc(t('invoices.tenant')) + '</th>' +
               '<th>' + esc(t('meters.electricity')) + ' (' + esc(t('common.kwh')) + ')</th>' +
               '<th>' + esc(t('meters.water')) + ' (' + esc(t('common.m3')) + ')</th>' +
+              '<th class="align-right">' + esc(t('invoices.batchRowEst')) + '</th>' +
             '</tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
@@ -2105,24 +2384,41 @@
     var handle = modalForm({
       title: t('invoices.generateTitle'),
       kicker: t('nav.billing'),
-      submitKey: 'invoices.generate',
+      submitKey: 'invoices.batchReviewBtn',
       size: 'xl',
       rules: getRules,
       intro: t('invoices.generateHint'),
       body:
-        formField(t('invoices.filterPeriod'), selectInput('period', Store.monthOptions().map(function (item) {
-          return option(item, F.monthLabel(item), defaultPeriod);
-        }).join('')), '', true) +
-        formField(t('invoices.filterLocation'), selectInput('locationId', locationOptions('all', true))) +
-        formField(t('invoices.issueDate'), dateInput('issueDate', issueDate), '', true) +
-        formField(t('invoices.dueDate'), dateInput('dueDate', dueDate), '', true) +
-        formField(t('invoices.readingDate'), dateInput('readingDate', todayIso()), '', true) +
-        formField(t('invoices.otherCharges'), numberInput('otherCharges', 0)) +
-        formField(t('invoices.discount'), numberInput('discount', 0)) +
-        checkField('carryForward', t('invoices.carryForward'), false, t('invoices.carryForwardHint')) +
-        '<div class="mgmt-field-wide" id="batchRoomsMount">' + renderBatchRooms(defaultPeriod, 'all') + '</div>' +
-        '<div class="mgmt-field-wide">' + formField(t('common.notes'), textareaInput('notes', '', 2)) + '</div>',
+        '<div class="mgmt-field-wide batch-stepper">' +
+          '<button type="button" class="batch-step is-active" data-batch-step="1"><span>1</span><strong>' + esc(t('invoices.batchStep1')) + '</strong></button>' +
+          '<button type="button" class="batch-step" data-batch-step="2"><span>2</span><strong>' + esc(t('invoices.batchStep2')) + '</strong></button>' +
+        '</div>' +
+        '<div class="mgmt-field-wide batch-stage" data-batch-stage="1"><div class="form-grid">' +
+          formField(t('invoices.filterPeriod'), selectInput('period', Store.monthOptions().map(function (item) {
+            return option(item, F.monthLabel(item), defaultPeriod);
+          }).join('')), '', true) +
+          formField(t('invoices.filterLocation'), selectInput('locationId', locationOptions('all', true))) +
+          formField(t('invoices.issueDate'), dateInput('issueDate', issueDate), '', true) +
+          formField(t('invoices.dueDate'), dateInput('dueDate', dueDate), '', true) +
+          formField(t('invoices.readingDate'), dateInput('readingDate', todayIso()), '', true) +
+          formField(t('invoices.otherCharges'), numberInput('otherCharges', 0)) +
+          formField(t('invoices.discount'), numberInput('discount', 0)) +
+          checkField('carryForward', t('invoices.carryForward'), false, t('invoices.carryForwardHint')) +
+          '<div class="mgmt-field-wide" id="batchRoomsMount">' + renderBatchRooms(defaultPeriod, 'all') + '</div>' +
+          '<div class="mgmt-field-wide">' + formField(t('common.notes'), textareaInput('notes', '', 2)) + '</div>' +
+        '</div></div>' +
+        '<div class="mgmt-field-wide batch-stage" data-batch-stage="2" hidden></div>',
       onSubmit: function (dialog) {
+        var selectedPeriod = formValue(dialog, 'period');
+        if (Store.isPeriodClosed(selectedPeriod)) {
+          UI.toast(t('error.periodClosed', { period: selectedPeriod }), 'error');
+          return;
+        }
+        if (currentStep === 1) {
+          if (!validateForm(dialog, getRules)) return;
+          if (dialog._enterBatchStep2) dialog._enterBatchStep2();
+          return;
+        }
         if (!validateForm(dialog, getRules)) return;
 
         var readings = [];
@@ -2141,7 +2437,7 @@
           }
         });
         var result = Store.generateInvoices({
-          period: formValue(dialog, 'period'),
+          period: selectedPeriod,
           locationId: formValue(dialog, 'locationId'),
           issueDate: formValue(dialog, 'issueDate'),
           dueDate: formValue(dialog, 'dueDate'),
@@ -2176,11 +2472,173 @@
       var issueInput = dialog.querySelector('[name="issueDate"]');
       var dueInput = dialog.querySelector('[name="dueDate"]');
       var mount = dialog.querySelector('#batchRoomsMount');
+      var stage1 = dialog.querySelector('[data-batch-stage="1"]');
+      var stage2 = dialog.querySelector('[data-batch-stage="2"]');
+      var stepBtns = dialog.querySelectorAll('[data-batch-step]');
+      var submitBtn = dialog.querySelector('[data-form-submit]');
+      var backBtn = null;
+      if (submitBtn && submitBtn.parentNode) {
+        backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'button button-secondary';
+        backBtn.hidden = true;
+        backBtn.setAttribute('data-batch-back', '1');
+        backBtn.textContent = t('invoices.batchBackBtn');
+        submitBtn.parentNode.insertBefore(backBtn, submitBtn);
+      }
+
+      function computeBatchState() {
+        var readyCount = 0;
+        var missingCount = 0;
+        var skippedCount = 0;
+        var createCount = 0;
+        var estTotal = 0;
+        var reviewRows = [];
+        var other = Math.max(formNumber(dialog, 'otherCharges'), 0);
+        var discount = Math.max(formNumber(dialog, 'discount'), 0);
+        var carry = formChecked(dialog, 'carryForward');
+        dialog.querySelectorAll('[data-batch-room]').forEach(function (row) {
+          var isBilled = row.getAttribute('data-billed') === '1';
+          if (isBilled) {
+            skippedCount += 1;
+            return;
+          }
+          createCount += 1;
+          var rent = Number(row.getAttribute('data-rent')) || 0;
+          var openBal = carry ? (Number(row.getAttribute('data-open-balance')) || 0) : 0;
+          var eInput = row.querySelector('[data-batch-utility="electricity"]');
+          var wInput = row.querySelector('[data-batch-utility="water"]');
+          var eRaw = eInput ? String(eInput.value).trim() : '';
+          var wRaw = wInput ? String(wInput.value).trim() : '';
+          var hasE = eRaw !== '' && isFinite(Number(eRaw));
+          var hasW = wRaw !== '' && isFinite(Number(wRaw));
+          var eAmt = hasE ? Math.max(Number(eRaw) - (Number(eInput.getAttribute('data-prev')) || 0), 0) * (Number(eInput.getAttribute('data-rate')) || 0) : 0;
+          var wAmt = hasW ? Math.max(Number(wRaw) - (Number(wInput.getAttribute('data-prev')) || 0), 0) * (Number(wInput.getAttribute('data-rate')) || 0) : 0;
+          var rowEst = Math.max(Math.round((rent + eAmt + wAmt + other + openBal - discount) * 100) / 100, 0);
+          estTotal += rowEst;
+          var rowTotalEl = row.querySelector('[data-batch-row-total]');
+          if (rowTotalEl) rowTotalEl.textContent = money(rowEst);
+          var badgeHost = row.querySelector('[data-batch-row-status]');
+          if (hasE && hasW) {
+            readyCount += 1;
+            if (badgeHost) badgeHost.innerHTML = '<span class="batch-status is-ready">' + esc(t('invoices.statusReady')) + '</span>';
+          } else {
+            missingCount += (!hasE ? 1 : 0) + (!hasW ? 1 : 0);
+            if (badgeHost) badgeHost.innerHTML = '<span class="batch-status is-missing">' + esc(t('invoices.statusMissing')) + '</span>';
+          }
+          reviewRows.push({
+            roomNumber: row.getAttribute('data-room-number') || '—',
+            tenantName: row.getAttribute('data-tenant-name') || '—',
+            rent: rent,
+            util: Math.round((eAmt + wAmt) * 100) / 100,
+            total: rowEst,
+            ready: hasE && hasW
+          });
+        });
+        return {
+          readyCount: readyCount,
+          missingCount: missingCount,
+          skippedCount: skippedCount,
+          createCount: createCount,
+          estTotal: estTotal,
+          reviewRows: reviewRows
+        };
+      }
+
+      function updateBatchPreview() {
+        if (!mount) return;
+        var st = computeBatchState();
+        var readyEl = mount.querySelector('[data-batch-ready-count]');
+        var missEl = mount.querySelector('[data-batch-missing-count]');
+        var skipEl = mount.querySelector('[data-batch-skipped-count]');
+        var totalEl = mount.querySelector('[data-batch-est-total]');
+        var missBtn = mount.querySelector('[data-batch-open-missing]');
+        if (readyEl) readyEl.textContent = F.number(st.readyCount);
+        if (missEl) missEl.textContent = F.number(st.missingCount);
+        if (skipEl) skipEl.textContent = F.number(st.skippedCount);
+        if (totalEl) totalEl.textContent = money(st.estTotal);
+        if (missBtn) missBtn.hidden = st.missingCount === 0;
+        if (submitBtn && currentStep === 1) {
+          var periodClosed = Store.isPeriodClosed(periodSel ? periodSel.value : defaultPeriod);
+          submitBtn.disabled = periodClosed;
+        }
+      }
+
+      function setBatchStep(step) {
+        currentStep = step;
+        stepBtns.forEach(function (btn) {
+          btn.classList.toggle('is-active', Number(btn.getAttribute('data-batch-step')) === step);
+        });
+        if (stage1) stage1.hidden = step !== 1;
+        if (stage2) stage2.hidden = step !== 2;
+        if (backBtn) backBtn.hidden = step !== 2;
+        if (step === 2 && stage2) {
+          var st = computeBatchState();
+          var periodVal = periodSel ? periodSel.value : defaultPeriod;
+          stage2.innerHTML =
+            '<div class="batch-preview-bar">' +
+              '<div class="batch-preview-stats">' +
+                '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchCreateCount')) + '</small><strong>' + F.number(st.createCount) + '</strong></div>' +
+                '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchMissing')) + '</small><strong class="text-warning">' + F.number(st.missingCount) + '</strong></div>' +
+                '<div class="batch-preview-stat"><small>' + esc(t('invoices.batchSkipped')) + '</small><strong>' + F.number(st.skippedCount) + '</strong></div>' +
+                '<div class="batch-preview-stat is-total"><small>' + esc(t('invoices.batchEstimatedTotal')) + '</small><strong>' + money(st.estTotal) + '</strong></div>' +
+              '</div>' +
+              (st.missingCount > 0
+                ? '<button type="button" class="button button-ghost button-small" data-batch-open-missing>' +
+                    icon('gauge', 14) + '<span>' + esc(t('invoices.openMissingMeters')) + '</span></button>'
+                : '') +
+            '</div>' +
+            (st.reviewRows.length
+              ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+                  '<th>' + esc(t('invoices.room')) + '</th><th>' + esc(t('invoices.tenant')) + '</th>' +
+                  '<th class="align-right">' + esc(t('rooms.rent')) + '</th>' +
+                  '<th class="align-right">' + esc(t('invoices.batchRowEst')) + '</th>' +
+                  '<th>' + esc(t('common.status')) + '</th>' +
+                '</tr></thead><tbody>' + st.reviewRows.map(function (r) {
+                  return '<tr>' +
+                    cell(t('invoices.room'), r.roomNumber) +
+                    cell(t('invoices.tenant'), r.tenantName) +
+                    cell(t('rooms.rent'), money(r.rent), 'align-right') +
+                    cell(t('invoices.batchRowEst'), money(r.total), 'align-right') +
+                    '<td><span class="batch-status ' + (r.ready ? 'is-ready' : 'is-missing') + '">' +
+                      esc(t(r.ready ? 'invoices.statusReady' : 'invoices.statusMissing')) + '</span></td>' +
+                  '</tr>';
+                }).join('') + '</tbody></table></div>'
+              : '<div class="empty-inline">' + esc(t('invoices.noCreated')) + ' (' + esc(F.monthLabel(periodVal)) + ')</div>');
+          Icons.hydrate(stage2);
+          if (submitBtn) {
+            submitBtn.textContent = t('invoices.generate');
+            submitBtn.disabled = st.createCount === 0 || Store.isPeriodClosed(periodVal);
+          }
+        } else if (submitBtn) {
+          submitBtn.textContent = t('invoices.batchReviewBtn');
+          submitBtn.disabled = Store.isPeriodClosed(periodSel ? periodSel.value : defaultPeriod);
+        }
+      }
+      dialog._enterBatchStep2 = function () { setBatchStep(2); };
+
+      if (backBtn) {
+        backBtn.addEventListener('click', function () { setBatchStep(1); });
+      }
+      stepBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = Number(btn.getAttribute('data-batch-step')) || 1;
+          if (target === currentStep) return;
+          if (target === 2) {
+            if (!validateForm(dialog, getRules)) return;
+          }
+          setBatchStep(target);
+        });
+      });
 
       function refreshBatch() {
         var period = periodSel ? periodSel.value : defaultPeriod;
         var locId = locSel ? locSel.value : 'all';
-        if (mount) mount.innerHTML = renderBatchRooms(period, locId);
+        if (mount) {
+          mount.innerHTML = renderBatchRooms(period, locId);
+          Icons.hydrate(mount);
+          updateBatchPreview();
+        }
       }
       if (periodSel) {
         periodSel.addEventListener('change', function () {
@@ -2193,22 +2651,42 @@
         });
       }
       if (locSel) locSel.addEventListener('change', refreshBatch);
+      dialog.addEventListener('click', function (event) {
+        var missBtn = event.target.closest('[data-batch-open-missing]');
+        if (!missBtn) return;
+        var period = periodSel ? periodSel.value : defaultPeriod;
+        var locId = locSel ? locSel.value : 'all';
+        UI.closeModal();
+        if (RRMS.Manager && typeof RRMS.Manager.navigateFiltered === 'function') {
+          RRMS.Manager.navigateFiltered('meters', { period: period, locationId: locId, missing: 'missing' });
+        }
+      });
+      dialog.addEventListener('change', function (event) {
+        if (event.target.matches('[name="carryForward"]')) updateBatchPreview();
+      });
       dialog.addEventListener('input', function (event) {
+        if (event.target.matches('[name="otherCharges"], [name="discount"]')) {
+          updateBatchPreview();
+          return;
+        }
         var input = event.target.closest('[data-batch-utility]');
         if (!input) return;
         var row = input.closest('[data-batch-room]');
         var utility = input.getAttribute('data-batch-utility');
         var calcNode = row ? row.querySelector('[data-batch-calc="' + utility + '"]') : null;
-        if (!calcNode) return;
-        if (String(input.value).trim() === '') {
-          calcNode.textContent = '—';
-          return;
+        if (calcNode) {
+          if (String(input.value).trim() === '') {
+            calcNode.textContent = '—';
+          } else {
+            var prev = Number(input.getAttribute('data-prev')) || 0;
+            var rate = Number(input.getAttribute('data-rate')) || 0;
+            var usage = Math.max(Number(input.value) - prev, 0);
+            calcNode.textContent = money(usage * rate);
+          }
         }
-        var prev = Number(input.getAttribute('data-prev')) || 0;
-        var rate = Number(input.getAttribute('data-rate')) || 0;
-        var usage = Math.max(Number(input.value) - prev, 0);
-        calcNode.textContent = money(usage * rate);
+        updateBatchPreview();
       });
+      updateBatchPreview();
     }
   }
 
@@ -2237,7 +2715,35 @@
             : '') + '</div>' +
         '<div class="payment-meta"><span>' + esc(F.date(payment.date)) + '</span>' +
           '<small>' + esc(payment.paymentNumber) + '</small>' +
-          (payment.status === 'void' ? UI.statusBadge('void', t) : '') + '</div>' +
+          (payment.status === 'void'
+            ? UI.statusBadge('void', t)
+            : actionButton('payment-receipt', payment.id, 'printer', 'payments.receipt')) +
+        '</div>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
+  function invoiceCreditsMarkup(details) {
+    var list = details.creditNotes || [];
+    if (!list.length) {
+      return '<p class="empty-inline">' + esc(t('credit.empty')) + '</p>';
+    }
+    var periodLocked = Store.isPeriodClosed(details.invoice.billingPeriod);
+    return '<div class="payment-list">' + list.map(function (cn) {
+      return '<div class="payment-row' + (cn.status === 'void' ? ' is-voided' : '') + '">' +
+        '<div class="payment-main"><strong>' + money(cn.amount) + '</strong>' +
+          '<span>' + esc(cn.reason || '—') + '</span>' +
+          (cn.status === 'void'
+            ? '<small class="void-note">' + esc(t('payments.voidReason')) + ': ' + esc(cn.voidReason || '—') + '</small>'
+            : '') + '</div>' +
+        '<div class="payment-meta"><span>' + esc(F.date(cn.date)) + '</span>' +
+          '<small>' + esc(cn.creditNumber) + '</small>' +
+          (cn.status === 'void'
+            ? UI.statusBadge('void', t)
+            : (can('invoices.manage') && !periodLocked
+                ? actionButton('credit-void', cn.id, 'x', 'credit.void', 'is-danger')
+                : UI.statusBadge('applied', t))) +
+        '</div>' +
         '</div>';
     }).join('') + '</div>';
   }
@@ -2248,11 +2754,15 @@
     var invoice = details.invoice;
     var isDraft = invoice.status === 'draft';
     var isOpen = ['finalized', 'paid', 'partial', 'unpaid', 'overdue'].indexOf(invoice.displayStatus) !== -1;
-    var canPay = isOpen && invoice.balance > 0.005;
-    var canCancel = isOpen && !(invoice.paid > 0.005);
-    var canEdit = isDraft;
-    var canFinalize = isDraft;
-    var canDelete = invoice.displayStatus === 'draft' || invoice.displayStatus === 'cancelled';
+    var periodLocked = Store.isPeriodClosed(invoice.billingPeriod);
+    var canManageInv = can('invoices.manage');
+    var canManagePay = can('payments.manage');
+    var canPay = canManagePay && isOpen && invoice.balance > 0.005;
+    var canCredit = canManageInv && isOpen && invoice.balance > 0.005 && !periodLocked;
+    var canCancel = canManageInv && isOpen && !(invoice.paid > 0.005) && !periodLocked;
+    var canEdit = canManageInv && isDraft && !periodLocked;
+    var canFinalize = canManageInv && isDraft && !periodLocked;
+    var canDelete = canManageInv && (invoice.displayStatus === 'draft' || invoice.displayStatus === 'cancelled') && !periodLocked;
 
     var body =
       '<div class="invoice-hero">' +
@@ -2283,12 +2793,18 @@
         '<div class="line-totals">' +
           '<div><span>' + esc(t('invoices.paidAmount')) + '</span><span class="text-success">' +
             money(invoice.paid) + '</span></div>' +
+          (invoice.credited > 0.005
+            ? '<div><span>' + esc(t('credit.appliedTotal')) + '</span><span class="text-success">' +
+                money(invoice.credited) + '</span></div>'
+            : '') +
           '<div class="line-total"><span>' + esc(t('invoices.balance')) + '</span><span>' +
             money(invoice.balance) + '</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="detail-section"><h3>' + esc(t('invoices.paymentsTitle')) + '</h3>' +
-        invoicePaymentsMarkup(details) + '</div>';
+        invoicePaymentsMarkup(details) + '</div>' +
+      '<div class="detail-section"><h3>' + esc(t('credit.sectionTitle')) + '</h3>' +
+        invoiceCreditsMarkup(details) + '</div>';
 
     UI.modal({
       title: invoice.invoiceNumber,
@@ -2306,6 +2822,8 @@
           esc(invoice.id) + '">' + icon('edit', 15) + '<span>' + esc(t('invoices.editUsage')) + '</span></button>' : '') +
         (canFinalize ? '<button type="button" class="button button-secondary" data-mgmt="invoice-finalize" data-id="' +
           esc(invoice.id) + '">' + icon('check', 15) + '<span>' + esc(t('invoices.finalize')) + '</span></button>' : '') +
+        (canCredit ? '<button type="button" class="button button-secondary" data-mgmt="invoice-credit" data-id="' +
+          esc(invoice.id) + '">' + icon('chart', 15) + '<span>' + esc(t('credit.issue')) + '</span></button>' : '') +
         (canDelete ? '<button type="button" class="button button-ghost is-danger" data-mgmt="invoice-del" data-id="' +
           esc(invoice.id) + '">' + icon('x', 15) + '<span>' + esc(t('common.delete')) + '</span></button>' : '') +
         (canCancel ? '<button type="button" class="button button-ghost" data-mgmt="invoice-cancel" data-id="' +
@@ -2505,9 +3023,19 @@
         '<div><span>' + esc(t('invoices.total')) + '</span><strong>' + money(invoice.total) + '</strong></div>' +
         '<div><span>' + esc(t('invoices.pdfKhrEquivalent')) + '</span><span>' + esc(F.moneyKhr(invoice.total)) + '</span></div>' +
         '<div><span>' + esc(t('invoices.paidAmount')) + '</span><span class="text-success">' + money(invoice.paid) + '</span></div>' +
+        (invoice.credited > 0.005
+          ? '<div><span>' + esc(t('credit.appliedTotal')) + '</span><span class="text-success">' + money(invoice.credited) + '</span></div>'
+          : '') +
         '<div class="pdf-balance"><span>' + esc(t('invoices.balance')) + '</span><strong>' + money(invoice.balance) + '</strong></div>' +
       '</div>' +
       paymentsHtml +
+      ((details.creditNotes || []).some(function (cn) { return cn.status === 'applied'; })
+        ? '<div class="pdf-payments"><h4>' + esc(t('credit.sectionTitle')) + '</h4><ul>' +
+            details.creditNotes.filter(function (cn) { return cn.status === 'applied'; }).map(function (cn) {
+              return '<li><span>' + esc(cn.creditNumber) + ' • ' + esc(F.date(cn.date)) + ' • ' + esc(cn.reason) + '</span>' +
+                '<strong>−' + money(cn.amount) + '</strong></li>';
+            }).join('') + '</ul></div>'
+        : '') +
       (invoice.notes ? '<p class="pdf-notes"><strong>' + esc(t('common.notes')) + ':</strong> ' + esc(invoice.notes) + '</p>' : '') +
       '<footer class="pdf-footer">' +
         '<div class="pdf-sign"><span>' + esc(t('invoices.pdfPreparedBy')) + '</span><div class="pdf-sign-line"></div></div>' +
@@ -2601,18 +3129,47 @@
         (invoice.tenant ? tenantName(invoice.tenant) : '') + ' • ' + money(invoice.balance), invoiceId || '');
     }).join('');
 
-    var rules = [
-      { name: 'amount', required: true, type: 'number', min: 0.01, code: 'paymentAmount' },
-      { name: 'date', required: true, type: 'date', code: 'dateRequired' }
-    ];
-    if (!preset) rules.unshift({ name: 'invoiceId', required: true, code: 'invoiceNotFound' });
+    var tenantTotals = {};
+    list.forEach(function (inv) {
+      if (!inv.tenantId) return;
+      if (!tenantTotals[inv.tenantId]) {
+        tenantTotals[inv.tenantId] = { tenant: inv.tenant, balance: 0, count: 0 };
+      }
+      tenantTotals[inv.tenantId].balance += Number(inv.balance) || 0;
+      tenantTotals[inv.tenantId].count += 1;
+    });
+    var tenantOptions = Object.keys(tenantTotals).map(function (tId) {
+      var info = tenantTotals[tId];
+      return option(tId, tenantName(info.tenant) + ' (' + F.number(info.count) + ' • ' + money(info.balance) + ')', '');
+    }).join('');
+
+    var payMode = 'single';
+
+    function getRules() {
+      var rules = [
+        { name: 'amount', required: true, type: 'number', min: 0.01, code: 'paymentAmount' },
+        { name: 'date', required: true, type: 'date', code: 'dateRequired' }
+      ];
+      if (!preset && payMode === 'single') rules.unshift({ name: 'invoiceId', required: true, code: 'invoiceNotFound' });
+      if (!preset && payMode === 'allocate') rules.unshift({ name: 'tenantId', required: true, code: 'tenantRequired' });
+      return rules;
+    }
+
+    var modeSwitchHtml = !preset && tenantOptions
+      ? '<div class="mgmt-field-wide payment-mode-tabs" role="tablist">' +
+          '<button type="button" class="payment-mode-tab is-active" data-payment-mode="single">' + esc(t('payments.modeSingle')) + '</button>' +
+          '<button type="button" class="payment-mode-tab" data-payment-mode="allocate">' + esc(t('payments.modeAllocate')) + '</button>' +
+        '</div>'
+      : '';
 
     var handle = modalForm({
       title: t('payments.formTitle'),
       kicker: preset ? preset.invoiceNumber : t('nav.billing'),
       submitKey: 'payments.add',
-      rules: rules,
+      rules: getRules,
       body:
+        modeSwitchHtml +
+        '<div class="mgmt-field-wide inline-warning" data-payment-dup-ref hidden></div>' +
         (preset
           ? '<div class="mgmt-field-wide"><div class="pay-summary">' +
             '<div><small>' + esc(t('invoices.tenant')) + '</small><strong>' +
@@ -2621,16 +3178,42 @@
             '<div><small>' + esc(t('invoices.balance')) + '</small><strong class="text-danger">' +
               money(preset.balance) + '</strong></div>' +
             '</div></div>'
-          : formField(t('invoices.selectInvoice'), selectInput('invoiceId', invoiceOptions), '', true)) +
+          : '<div class="mgmt-field-wide" data-payment-section="single">' +
+              formField(t('invoices.selectInvoice'), selectInput('invoiceId', invoiceOptions), '', true) +
+            '</div>' +
+            '<div class="mgmt-field-wide" data-payment-section="allocate" hidden>' +
+              formField(t('payments.selectTenant'), selectInput('tenantId', tenantOptions), '', true) +
+            '</div>') +
         formField(t('payments.amount'), numberInput('amount', preset ? preset.balance : ''), '', true) +
         formField(t('payments.date'), dateInput('date', todayIso()), '', true) +
         formField(t('payments.method'), selectInput('method', PAYMENT_METHODS.map(function (method) {
           return option(method, t('method.' + method), 'cash');
         }).join(''))) +
         formField(t('payments.reference'), textInput('reference', '')) +
+        '<div class="mgmt-field-wide"><div class="allocation-preview" data-payment-allocation></div><div class="allocation-fifo-wrap" data-payment-fifo hidden></div></div>' +
         '<div class="mgmt-field-wide">' + formField(t('payments.notes'), textareaInput('notes', '')) + '</div>',
       onSubmit: function (dialog) {
-        if (!validateForm(dialog, rules)) return;
+        if (!validateForm(dialog, getRules)) return;
+        if (!preset && payMode === 'allocate') {
+          var allocRes = Store.recordAllocatedPayment({
+            tenantId: formValue(dialog, 'tenantId'),
+            amount: formNumber(dialog, 'amount'),
+            date: formValue(dialog, 'date'),
+            method: formValue(dialog, 'method'),
+            reference: formValue(dialog, 'reference'),
+            notes: formValue(dialog, 'notes')
+          });
+          if (allocRes && allocRes.ok) {
+            UI.toast(t('payments.allocatedBatch', {
+              count: F.number(allocRes.record.payments.length),
+              amount: money(allocRes.record.total)
+            }), 'success');
+            UI.closeModal();
+          } else {
+            handleResult(allocRes, 'payments.saved');
+          }
+          return;
+        }
         var result = Store.recordPayment({
           invoiceId: preset ? preset.id : formValue(dialog, 'invoiceId'),
           amount: formNumber(dialog, 'amount'),
@@ -2643,16 +3226,130 @@
       }
     });
 
-    if (!preset && handle && handle.dialog) {
-      var invoiceSelect = handle.dialog.querySelector('[name="invoiceId"]');
-      var amountInput = handle.dialog.querySelector('[name="amount"]');
+    if (handle && handle.dialog) {
+      var payDialog = handle.dialog;
+      var invoiceSelect = payDialog.querySelector('[name="invoiceId"]');
+      var tenantSelect = payDialog.querySelector('[name="tenantId"]');
+      var amountInput = payDialog.querySelector('[name="amount"]');
+      var refInput = payDialog.querySelector('[name="reference"]');
+      var allocBox = payDialog.querySelector('[data-payment-allocation]');
+      var fifoBox = payDialog.querySelector('[data-payment-fifo]');
+      var dupRefBox = payDialog.querySelector('[data-payment-dup-ref]');
+      var singleSec = payDialog.querySelector('[data-payment-section="single"]');
+      var allocateSec = payDialog.querySelector('[data-payment-section="allocate"]');
+      var modeTabs = payDialog.querySelectorAll('[data-payment-mode]');
+
+      var updateAllocation = function () {
+        var amount = Math.max(Number(amountInput ? amountInput.value : 0) || 0, 0);
+        if (!preset && payMode === 'allocate') {
+          if (allocBox) allocBox.hidden = true;
+          if (!fifoBox || !tenantSelect) return;
+          fifoBox.hidden = false;
+          var preview = Store.previewPaymentAllocation(tenantSelect.value, amount);
+          fifoBox.innerHTML = preview.lines.length
+            ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+                '<th>' + esc(t('payments.invoice')) + '</th>' +
+                '<th>' + esc(t('invoices.period')) + '</th>' +
+                '<th class="align-right">' + esc(t('invoices.balance')) + '</th>' +
+                '<th class="align-right">' + esc(t('payments.allocated')) + '</th>' +
+                '<th class="align-right">' + esc(t('payments.remainingBalance')) + '</th>' +
+              '</tr></thead><tbody>' + preview.lines.map(function (line) {
+                return '<tr>' +
+                  cell(t('payments.invoice'), line.invoice.invoiceNumber) +
+                  cell(t('invoices.period'), F.monthLabel(line.invoice.billingPeriod)) +
+                  cell(t('invoices.balance'), money(line.currentBalance), 'align-right') +
+                  cell(t('payments.allocated'), money(line.allocated), 'align-right text-success') +
+                  cell(t('payments.remainingBalance'), money(line.remainingBalance), 'align-right') +
+                '</tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<p class="empty-inline">' + esc(t('invoices.noOutstanding')) + '</p>';
+          return;
+        }
+        if (fifoBox) fifoBox.hidden = true;
+        if (allocBox) allocBox.hidden = false;
+        var inv = preset || (invoiceSelect ? Store.getInvoice(invoiceSelect.value) : null);
+        if (!allocBox || !inv) return;
+        var allocated = Math.min(amount, inv.balance);
+        var remaining = Math.max(inv.balance - allocated, 0);
+        allocBox.innerHTML =
+          '<div><small>' + esc(t('payments.invoiceTotal')) + '</small><strong>' + money(inv.total) + '</strong></div>' +
+          '<div><small>' + esc(t('invoices.paidAmount')) + '</small><strong>' + money(inv.paid) + '</strong></div>' +
+          '<div><small>' + esc(t('payments.allocated')) + '</small><strong class="text-success">' + money(allocated) + '</strong></div>' +
+          '<div><small>' + esc(t('payments.remainingBalance')) + '</small><strong class="' +
+            (remaining > 0.005 ? 'text-warning' : 'text-success') + '">' + money(remaining) + '</strong></div>';
+      };
+
+      var checkDupRef = function () {
+        if (!refInput || !dupRefBox) return;
+        var ref = normalize(refInput.value);
+        if (!ref) { dupRefBox.hidden = true; return; }
+        var dup = Store.getPayments().find(function (p) {
+          return p.status === 'completed' && normalize(p.reference) === ref;
+        });
+        if (dup) {
+          dupRefBox.innerHTML = icon('warning', 15) +
+            '<span>' + esc(t('payments.duplicateRefWarning', { number: dup.paymentNumber })) + '</span>';
+          dupRefBox.hidden = false;
+        } else {
+          dupRefBox.hidden = true;
+        }
+      };
+
+      modeTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var nextMode = tab.getAttribute('data-payment-mode') || 'single';
+          if (nextMode === payMode) return;
+          payMode = nextMode;
+          modeTabs.forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-payment-mode') === payMode);
+          });
+          if (singleSec) singleSec.hidden = payMode !== 'single';
+          if (allocateSec) allocateSec.hidden = payMode !== 'allocate';
+          if (payMode === 'allocate' && tenantSelect && amountInput) {
+            var preview = Store.previewPaymentAllocation(tenantSelect.value, 0);
+            amountInput.value = preview.totalOpen;
+          } else if (payMode === 'single' && invoiceSelect && amountInput) {
+            var inv = Store.getInvoice(invoiceSelect.value);
+            if (inv) amountInput.value = inv.balance;
+          }
+          clearFormErrors(payDialog);
+          updateAllocation();
+        });
+      });
+
       if (invoiceSelect && amountInput) {
         invoiceSelect.addEventListener('change', function () {
           var invoice = Store.getInvoice(invoiceSelect.value);
           if (invoice) amountInput.value = invoice.balance;
+          updateAllocation();
         });
       }
+      if (tenantSelect && amountInput) {
+        tenantSelect.addEventListener('change', function () {
+          var preview = Store.previewPaymentAllocation(tenantSelect.value, 0);
+          amountInput.value = preview.totalOpen;
+          updateAllocation();
+        });
+      }
+      if (amountInput) amountInput.addEventListener('input', updateAllocation);
+      if (refInput) refInput.addEventListener('input', checkDupRef);
+      updateAllocation();
     }
+  }
+
+  function exportReconciliationCsv() {
+    var filters = filtersFor('payments');
+    var rec = Store.getCashReconciliation({ period: filters.period });
+    var lines = [['Date', 'Payments', 'Cash', 'ABA', 'ACLEDA', 'Bank Transfer', 'Other', 'Total'].join(',')];
+    rec.byDate.forEach(function (d) {
+      lines.push([
+        d.date, d.count,
+        d.byMethod.cash || 0, d.byMethod.aba || 0, d.byMethod.acleda || 0,
+        d.byMethod.bank_transfer || 0, d.byMethod.other || 0, d.total
+      ].join(','));
+    });
+    download('rbms-reconciliation-' + (filters.period || 'all') + '.csv', lines.join('\r\n'), 'text/csv;charset=utf-8');
+    UI.toast(t('payments.reconcileExported'), 'success');
   }
 
   /* -------------------------------------------------------------- payments */
@@ -2670,6 +3367,43 @@
       statCard({ icon: 'home', tone: 'blue', label: t('method.cash'), value: F.number(cash), meta: t('payments.method') }),
       statCard({ icon: 'chart', tone: 'slate', label: t('method.bank_transfer'), value: F.number(transfers), meta: t('payments.method') })
     ];
+
+    var rec = Store.getCashReconciliation({ period: filters.period });
+    var reconcileMethodsHtml = ['cash', 'aba', 'acleda', 'bank_transfer', 'other'].map(function (m) {
+      var bucket = rec.byMethod[m] || { count: 0, amount: 0 };
+      return '<div class="reconcile-method-box"><small>' + esc(t('method.' + m)) + '</small>' +
+        '<strong>' + money(bucket.amount) + '</strong>' +
+        '<span>' + F.number(bucket.count) + '</span></div>';
+    }).join('');
+    var reconcileDailyRows = rec.byDate.map(function (d) {
+      return '<tr>' +
+        cell(t('payments.date'), F.date(d.date)) +
+        cell(t('payments.paymentCount'), F.number(d.count), 'align-right') +
+        cell(t('method.cash'), money(d.byMethod.cash || 0), 'align-right') +
+        cell(t('method.aba'), money(d.byMethod.aba || 0), 'align-right') +
+        cell(t('method.acleda'), money(d.byMethod.acleda || 0), 'align-right') +
+        cell(t('method.bank_transfer'), money(d.byMethod.bank_transfer || 0), 'align-right') +
+        cell(t('payments.total'), money(d.total), 'align-right text-success') +
+      '</tr>';
+    }).join('');
+    var reconcileCard =
+      '<section class="section"><article class="card reconcile-card">' +
+        '<div class="section-heading"><div><h2>' + esc(t('payments.reconcileTitle')) + '</h2>' +
+          '<p>' + esc(filters.period === 'all' ? t('common.all') : F.monthLabel(filters.period)) + ' • ' +
+            esc(money(rec.totalCollected)) + '</p></div>' +
+          '<button type="button" class="button button-secondary button-small" data-mgmt="payments-reconcile-csv">' +
+            icon('download', 14) + '<span>' + esc(t('payments.reconcileExport')) + '</span></button></div>' +
+        '<div class="reconcile-methods">' + reconcileMethodsHtml + '</div>' +
+        (rec.byDate.length
+          ? '<details class="reconcile-daily-details"><summary>' + esc(t('payments.dailyBreakdown')) + ' (' + F.number(rec.byDate.length) + ')</summary>' +
+              '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+                '<th>' + esc(t('payments.date')) + '</th><th class="align-right">' + esc(t('payments.paymentCount')) + '</th>' +
+                '<th class="align-right">' + esc(t('method.cash')) + '</th><th class="align-right">' + esc(t('method.aba')) + '</th>' +
+                '<th class="align-right">' + esc(t('method.acleda')) + '</th><th class="align-right">' + esc(t('method.bank_transfer')) + '</th>' +
+                '<th class="align-right">' + esc(t('payments.total')) + '</th>' +
+              '</tr></thead><tbody>' + reconcileDailyRows + '</tbody></table></div></details>'
+          : '') +
+      '</article></section>';
 
     var periodOptions = option('all', t('common.all'), filters.period) +
       Store.monthOptions().map(function (period) {
@@ -2690,63 +3424,89 @@
 
     var body = rows.length
       ? tableCard([
-        { label: t('payments.number'), sort: 'text' },
-        { label: t('payments.date'), sort: 'date' },
+        { label: t('payments.paymentDateCol'), sort: 'date' },
         { label: t('payments.invoice'), sort: 'text' },
-        { label: t('payments.tenant'), sort: 'text' },
-        { label: t('payments.room'), sort: 'text' },
-        { label: t('payments.method'), sort: 'text' },
+        { label: t('payments.tenantRoom'), sort: 'text' },
+        { label: t('payments.methodRef'), sort: 'text' },
         { label: t('payments.amount'), align: 'right', sort: 'number' },
         { label: t('common.status'), sort: 'text' },
-        { label: t('common.updatedAt'), sort: 'date' },
         { label: t('common.actions'), align: 'right', noSort: true }
       ], rows.map(function (row) {
         var payment = row.payment;
+        var payPeriod = String(payment.date || '').slice(0, 7);
+        var payLocked = /^\d{4}-\d{2}$/.test(payPeriod) && Store.isPeriodClosed(payPeriod);
         return '<tr data-search-text="' + esc(normalize(payment.paymentNumber + ' ' +
+          (payment.allocationGroupId || '') + ' ' +
           (row.invoice ? row.invoice.invoiceNumber : '') + ' ' + tenantName(row.tenant) + ' ' +
           (row.room ? row.room.number : '') + ' ' + payment.reference)) + '">' +
-          cell(t('payments.number'), payment.paymentNumber) +
-          cell(t('payments.date'), F.date(payment.date), '', false, payment.date) +
+          '<td data-label="' + esc(t('payments.paymentDateCol')) + '" data-sort-value="' + esc(payment.date) + '">' +
+            '<strong>' + esc(payment.paymentNumber) + '</strong>' +
+            '<small class="cell-sub">' + esc(F.date(payment.date)) +
+              (payment.allocationGroupId ? ' • ' + esc(payment.allocationGroupId) : '') + '</small></td>' +
           '<td data-label="' + esc(t('payments.invoice')) + '">' + (row.invoice
             ? '<button type="button" class="link-button mgmt-link" data-mgmt="invoice-view" data-id="' +
-              esc(row.invoice.id) + '">' + esc(row.invoice.invoiceNumber) + '</button>'
+              esc(row.invoice.id) + '">' + esc(row.invoice.invoiceNumber) + '</button>' +
+              '<small class="cell-sub">' + esc(row.invoice.balance <= 0.005
+                ? t('payments.settled')
+                : t('payments.remainingShort', { amount: money(row.invoice.balance) })) + '</small>'
             : '—') + '</td>' +
-          cell(t('payments.tenant'), tenantName(row.tenant)) +
-          cell(t('payments.room'), row.room ? row.room.number : '—') +
-          cell(t('payments.method'), t('method.' + payment.method)) +
+          '<td data-label="' + esc(t('payments.tenantRoom')) + '"><strong>' + esc(tenantName(row.tenant)) + '</strong>' +
+            '<small class="cell-sub">' + esc(t('invoices.room')) + ' ' + esc(row.room ? row.room.number : '—') + '</small></td>' +
+          '<td data-label="' + esc(t('payments.methodRef')) + '"><span>' + esc(t('method.' + payment.method)) + '</span>' +
+            (payment.reference ? '<small class="cell-sub">' + esc(payment.reference) + '</small>' : '') + '</td>' +
           cell(t('payments.amount'), money(payment.amount), 'align-right' +
             (payment.status === 'void' ? ' text-muted is-voided' : ' text-success')) +
           '<td data-label="' + esc(t('common.status')) + '">' + UI.statusBadge(payment.status, t) + '</td>' +
-          cell(t('common.updatedAt'), F.shortDateTime(payment.updatedAt), 'cell-updated', false, payment.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
             (payment.status === 'completed'
-              ? actionButton('payment-void', payment.id, 'refresh', 'payments.void', 'is-danger')
+              ? actionButton('payment-receipt', payment.id, 'printer', 'payments.receipt') +
+                (can('payments.manage') && !payLocked
+                  ? actionButton('payment-void', payment.id, 'refresh', 'payments.void', 'is-danger')
+                  : '')
               : '') +
           '</div></td>' +
           '</tr>';
       }), emptyState('payments.empty', 'wallet'))
       : '<div class="card mgmt-table-card">' + emptyState('payments.empty', 'wallet') + '</div>';
 
-    return summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return summaryGrid(cards) + reconcileCard + filtersHtml + '<section class="section">' + body + '</section>';
   }
 
   /* --------------------------------------------------------------- reports */
   function viewReports() {
+    if (!can('reports.view')) {
+      return '<div class="card mgmt-table-card">' + emptyState('permission.denied', 'key') + '</div>';
+    }
     var filters = filtersFor('reports');
     var data = Store.getReportData(filters.period, filters.locationId);
     state.reportData = data;
-    var summary = data.summary;
-    var collectionRate = summary.monthlyBilled
-      ? (summary.collected / summary.monthlyBilled) * 100
-      : 0;
+    var range = filters.from || filters.to
+      ? Store.getReportRange(filters.from, filters.to, filters.locationId)
+      : null;
+    state.reportRange = range;
+    var profitLoss = range ? range.profitLoss : data.profitLoss;
+    var cashFlow = (range ? range.cashFlow : data.cashFlow) || profitLoss.cashFlow || {
+      collected: range ? range.summary.collected : data.summary.collected,
+      expensesPaid: profitLoss.expenses,
+      netCash: Math.round(((range ? range.summary.collected : data.summary.collected) - profitLoss.expenses) * 100) / 100
+    };
+    var aging = range ? range.aging : data.aging;
+    var rentRoll = range ? range.rentRoll : data.rentRoll;
+    var expenseRows = range ? range.expenseRows : data.expenseRows;
+    var billed = range ? range.summary.billed : profitLoss.revenue;
+    var collected = cashFlow.collected;
+    var collectionRate = billed ? (collected / billed) * 100 : 0;
 
     var cards = [
-      statCard({ icon: 'chart', tone: 'blue', label: t('reports.billed'), value: money(summary.monthlyBilled), meta: F.monthLabel(data.period) }),
-      statCard({ icon: 'wallet', tone: 'green', label: t('reports.collected'), value: money(summary.collected), meta: F.percent(collectionRate, 0) + ' ' + t('reports.collectionRate') }),
-      statCard({ icon: 'clock', tone: 'orange', label: t('reports.outstanding'), value: money(summary.outstanding), meta: F.number(summary.overdueCount) + ' ' + t('status.overdue') }),
-      statCard({ icon: 'users', tone: 'navy', label: t('reports.occupancy'), value: F.percent(summary.occupancyRate, 0), meta: F.number(summary.occupiedRooms) + ' / ' + F.number(summary.totalRooms) + ' ' + t('common.rooms') }),
-      statCard({ icon: 'receipt', tone: 'slate', label: t('reports.invoiceCount'), value: F.number(data.invoiceCount), meta: F.monthLabel(data.period) }),
-      statCard({ icon: 'home', tone: 'slate', label: t('reports.vacantRate'), value: F.percent(data.vacantRate, 0), meta: F.number(summary.vacantRooms) + ' ' + t('properties.vacant') })
+      statCard({ icon: 'chart', tone: 'blue', label: t('reports.billed'), value: money(billed),
+        meta: range ? F.date(range.from) + ' → ' + F.date(range.to) : F.monthLabel(data.period) }),
+      statCard({ icon: 'wallet', tone: 'green', label: t('reports.collected'), value: money(collected),
+        meta: F.percent(collectionRate, 0) + ' ' + t('reports.collectionRate') }),
+      statCard({ icon: 'wallet', tone: 'orange', label: t('reports.expenses'), value: money(profitLoss.expenses),
+        meta: F.number(profitLoss.expenseCount) + ' ' + t('expenses.title') }),
+      statCard({ icon: profitLoss.net >= 0 ? 'checkout' : 'warning', tone: profitLoss.net >= 0 ? 'green' : 'red',
+        label: t('reports.netProfit'), value: money(profitLoss.net),
+        meta: F.percent(profitLoss.margin, 1) + ' ' + t('reports.margin') })
     ];
 
     var filtersHtml = filterBar(
@@ -2754,17 +3514,31 @@
         return option(period, F.monthLabel(period), filters.period);
       }).join(''), 'data-mgmt-filter="reports.period"') +
       selectField('reportLocation', t('invoices.filterLocation'),
-        locationOptions(filters.locationId, true), 'data-mgmt-filter="reports.locationId"'),
+        locationOptions(filters.locationId, true), 'data-mgmt-filter="reports.locationId"') +
+      '<div class="filter-field"><label for="reportFrom">' + esc(t('common.from')) + '</label>' +
+        '<input type="date" id="reportFrom" value="' + esc(filters.from || '') + '" data-mgmt-filter="reports.from"></div>' +
+      '<div class="filter-field"><label for="reportTo">' + esc(t('common.to')) + '</label>' +
+        '<input type="date" id="reportTo" value="' + esc(filters.to || '') + '" data-mgmt-filter="reports.to"></div>',
       'reports'
     );
 
+    var pnlByLoc = {};
+    (profitLoss.byLocation || []).forEach(function (locEntry) {
+      if (locEntry.location) pnlByLoc[locEntry.location.id] = locEntry;
+    });
     var propertyRows = data.properties.map(function (property) {
+      var locPnl = pnlByLoc[property.location.id] || {
+        revenue: property.billed, expenses: 0, net: property.billed
+      };
+      var colRate = locPnl.revenue > 0.005 ? Math.min((property.collected / locPnl.revenue) * 100, 100) : 0;
       return '<tr>' +
         cell(t('reports.location'), locationName(property.location)) +
         cell(t('reports.rooms'), F.number(property.totalRooms), 'align-right') +
         cell(t('reports.occupancyShort'), F.percent(property.occupancyRate, 0), 'align-right') +
-        cell(t('reports.billedShort'), money(property.billed), 'align-right') +
-        cell(t('reports.collectedShort'), money(property.collected), 'align-right text-success') +
+        cell(t('reports.revenue'), money(locPnl.revenue), 'align-right') +
+        cell(t('reports.expenses'), money(locPnl.expenses), 'align-right') +
+        cell(t('reports.netProfit'), money(locPnl.net), 'align-right ' + (locPnl.net >= 0 ? 'text-success' : 'text-danger')) +
+        cell(t('dashboard.collectionRate'), F.percent(colRate, 0), 'align-right') +
         cell(t('reports.outstandingShort'), money(property.outstanding), 'align-right' +
           (property.outstanding > 0.005 ? ' text-danger' : '')) +
         '</tr>';
@@ -2778,57 +3552,197 @@
           : '—') + '</td>' +
         cell(t('tenants.invoices'), F.number(item.count), 'align-right') +
         cell(t('reports.balance'), money(item.balance), 'align-right text-danger') +
+        '<td class="align-right"><div class="row-actions">' +
+          (item.tenant ? actionButton('tenant-statement', item.tenant.id, 'receipt', 'statement.open') : '') +
+        '</div></td>' +
+        '</tr>';
+    });
+
+    var agingRows = ['current', 'd1_30', 'd31_60', 'd61_90', 'd90plus'].map(function (bucket) {
+      var bucketCount = aging.rows.filter(function (row) { return row.bucket === bucket; }).length;
+      return '<tr>' +
+        cell(t('aging.bucket'), t('aging.bucket.' + bucket)) +
+        cell(t('reports.invoiceCount'), F.number(bucketCount), 'align-right') +
+        cell(t('reports.balance'), money(aging.buckets[bucket] || 0), 'align-right' +
+          (bucket === 'd90plus' && aging.buckets[bucket] > 0.005 ? ' text-danger' : '')) +
+        '</tr>';
+    });
+
+    var agingDetailRows = aging.rows.map(function (row) {
+      var inv = row.invoice;
+      return '<tr>' +
+        '<td><button type="button" class="link-button mgmt-link" data-mgmt="invoice-view" data-id="' +
+          esc(inv.id) + '">' + esc(inv.invoiceNumber) + '</button></td>' +
+        '<td><button type="button" class="link-button mgmt-link" data-mgmt="tenant-statement" data-id="' +
+          esc(inv.tenantId) + '">' + esc(inv.tenant ? tenantName(inv.tenant) : '—') + '</button></td>' +
+        cell(t('aging.bucket'), t('aging.bucket.' + row.bucket)) +
+        cell(t('reports.balance'), money(row.balance), 'align-right text-danger') +
+      '</tr>';
+    }).join('');
+
+    var ib = profitLoss.incomeBreakdown || {
+      rent: profitLoss.revenue, electricity: 0, water: 0, other: 0, discounts: 0, creditNotes: profitLoss.creditNotes || 0
+    };
+    var incomeRowsHtml =
+      '<tr><td>' + esc(t('reports.rentIncome')) + '</td><td class="align-right">' + money(ib.rent) + '</td></tr>' +
+      '<tr><td>' + esc(t('reports.electricityIncome')) + '</td><td class="align-right">' + money(ib.electricity) + '</td></tr>' +
+      '<tr><td>' + esc(t('reports.waterIncome')) + '</td><td class="align-right">' + money(ib.water) + '</td></tr>' +
+      (ib.other > 0.005 ? '<tr><td>' + esc(t('reports.otherIncome')) + '</td><td class="align-right">' + money(ib.other) + '</td></tr>' : '') +
+      (ib.discounts > 0.005 ? '<tr><td>' + esc(t('reports.discounts')) + '</td><td class="align-right text-success">−' + money(ib.discounts) + '</td></tr>' : '') +
+      (ib.creditNotes > 0.005 ? '<tr><td>' + esc(t('reports.creditNotes')) + '</td><td class="align-right text-success">−' + money(ib.creditNotes) + '</td></tr>' : '');
+
+    var pnlRows = Object.keys(profitLoss.byCategory).sort(function (a, b) {
+      return profitLoss.byCategory[b] - profitLoss.byCategory[a];
+    }).map(function (category) {
+      return '<tr>' +
+        cell(t('expenses.category'), categoryLabel('expenses', category)) +
+        cell(t('expenses.amount'), money(profitLoss.byCategory[category]), 'align-right') +
+        '</tr>';
+    }).join('');
+
+    var rentRows = rentRoll.rows.map(function (row) {
+      return '<tr>' +
+        '<td data-label="' + esc(t('tenancies.tenant')) + '">' +
+          '<button type="button" class="link-button mgmt-link" data-mgmt="tenant-statement" data-id="' +
+            esc(row.tenancy.tenantId) + '">' + esc(tenantName(row.tenant)) + '</button></td>' +
+        cell(t('tenancies.room'), row.room ? row.room.number : '—') +
+        cell(t('rooms.filterLocation'), locationName(row.location)) +
+        cell(t('contract.monthlyRent'), money(row.monthlyRent), 'align-right') +
+        cell(t('tenancies.deposit'), money(row.deposit), 'align-right') +
+        '<td class="align-right"><div class="row-actions">' +
+          actionButton('tenant-statement', row.tenancy.tenantId, 'receipt', 'statement.open') +
+        '</div></td>' +
+        '</tr>';
+    });
+
+    var expenseReportRows = expenseRows.map(function (expense) {
+      return '<tr>' +
+        cell(t('common.date'), F.date(expense.date), '', false, expense.date) +
+        cell(t('expenses.number'), expense.expenseNumber) +
+        cell(t('expenses.category'), categoryLabel('expenses', expense.category)) +
+        cell(t('expenses.vendor'), expense.vendor || '—') +
+        cell(t('invoices.filterLocation'), locationName(Store.getLocation(expense.locationId))) +
+        cell(t('expenses.amount'), money(expense.amount), 'align-right') +
         '</tr>';
     });
 
     return summaryGrid(cards) + filtersHtml +
+      '<section class="section">' +
+        '<div class="section-heading"><div><h2>' + esc(t('reports.cashFlow')) + '</h2>' +
+          '<p>' + esc(range ? F.date(range.from) + ' → ' + F.date(range.to) : F.monthLabel(data.period)) + '</p></div></div>' +
+        '<div class="card cashflow-grid">' +
+          '<div><small>' + esc(t('reports.collected')) + '</small><strong class="text-success">' + money(cashFlow.collected) + '</strong></div>' +
+          '<div><small>' + esc(t('reports.expenses')) + '</small><strong class="text-danger">' + money(cashFlow.expensesPaid) + '</strong></div>' +
+          '<div><small>' + esc(t('reports.netCash')) + '</small><strong class="' + (cashFlow.netCash >= 0 ? 'text-success' : 'text-danger') + '">' + money(cashFlow.netCash) + '</strong></div>' +
+          '<div><small>' + esc(t('reports.depositLiability')) + '</small><strong>' + money(rentRoll.totalDeposit) + '</strong>' +
+            (rentRoll.totalDepositRequired ? '<small class="cell-sub">' + esc(t('contract.depositRequired')) + ': ' + money(rentRoll.totalDepositRequired) + '</small>' : '') + '</div>' +
+        '</div>' +
+      '</section>' +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('reports.kpis')) + '</h2>' +
           '<p>' + esc(t('reports.subtitle')) + '</p></div></div>' +
         '<div class="charts-grid mgmt-charts">' +
           '<article class="chart-card chart-revenue">' +
             '<div class="chart-heading"><h3>' + esc(t('reports.revenueChart')) + '</h3>' +
-              '<p>' + esc(F.monthLabel(data.period)) + '</p></div>' +
+              '<p>' + esc(range ? F.date(range.from) + ' → ' + F.date(range.to) : F.monthLabel(data.period)) + '</p></div>' +
             '<div class="chart-body"><canvas id="reportRevenueChart" role="img" aria-label="' +
               esc(t('reports.revenueChart')) + '"></canvas></div>' +
           '</article>' +
-          '<article class="chart-card chart-occupancy">' +
-            '<div class="chart-heading"><h3>' + esc(t('reports.methodChart')) + '</h3>' +
-              '<p>' + esc(t('payments.paymentCount')) + ': ' + F.number(data.paymentCount) + '</p></div>' +
-            '<div class="chart-body chart-doughnut-body"><canvas id="reportMethodChart" role="img" aria-label="' +
-              esc(t('reports.methodChart')) + '"></canvas></div>' +
-          '</article>' +
-          '<article class="chart-card chart-occupancy">' +
-            '<div class="chart-heading"><h3>' + esc(t('reports.statusChart')) + '</h3>' +
-              '<p>' + esc(t('reports.invoiceCount')) + ': ' + F.number(data.invoiceCount) + '</p></div>' +
-            '<div class="chart-body chart-doughnut-body"><canvas id="reportStatusChart" role="img" aria-label="' +
-              esc(t('reports.statusChart')) + '"></canvas></div>' +
-          '</article>' +
         '</div>' +
+      '</section>' +
+      '<section class="section">' +
+        '<div class="section-heading"><div><h2>' + esc(t('reports.propertyPnl')) + '</h2></div></div>' +
+        tableCard([
+          { label: t('reports.location'), sort: 'text' },
+          { label: t('reports.rooms'), align: 'right', sort: 'number' },
+          { label: t('reports.occupancyShort'), align: 'right', sort: 'number' },
+          { label: t('reports.revenue'), align: 'right', sort: 'number' },
+          { label: t('reports.expenses'), align: 'right', sort: 'number' },
+          { label: t('reports.netProfit'), align: 'right', sort: 'number' },
+          { label: t('dashboard.collectionRate'), align: 'right', sort: 'number' },
+          { label: t('reports.outstandingShort'), align: 'right', sort: 'number' }
+        ], propertyRows, emptyState('reports.empty', 'chart')) +
       '</section>' +
       '<div class="mgmt-two-col">' +
         '<section class="section">' +
-          '<div class="section-heading"><div><h2>' + esc(t('reports.propertyTable')) + '</h2></div></div>' +
-          tableCard([
-            { label: t('reports.location'), sort: 'text' },
-            { label: t('reports.rooms'), align: 'right', sort: 'number' },
-            { label: t('reports.occupancyShort'), align: 'right', sort: 'number' },
-            { label: t('reports.billedShort'), align: 'right', sort: 'number' },
-            { label: t('reports.collectedShort'), align: 'right', sort: 'number' },
-            { label: t('reports.outstandingShort'), align: 'right', sort: 'number' }
-          ], propertyRows, emptyState('reports.empty', 'chart')) +
+          '<div class="section-heading"><div><h2>' + esc(t('reports.profitLoss')) + '</h2>' +
+            '<p>' + esc(F.date(profitLoss.from) + ' → ' + F.date(profitLoss.to)) + '</p></div></div>' +
+          '<div class="card pl-summary-card">' +
+            '<div class="pl-metrics">' +
+              '<div><small>' + esc(t('reports.revenue')) + '</small><strong>' + money(profitLoss.revenue) + '</strong></div>' +
+              '<div><small>' + esc(t('reports.expenses')) + '</small><strong>' + money(profitLoss.expenses) + '</strong></div>' +
+              '<div class="is-net"><small>' + esc(t('reports.netProfit')) + '</small><strong class="' +
+                (profitLoss.net >= 0 ? 'text-success' : 'text-danger') + '">' + money(profitLoss.net) + '</strong></div>' +
+            '</div>' +
+            '<div class="pnl-breakdown">' +
+              '<h4>' + esc(t('reports.incomeBreakdown')) + '</h4>' +
+              '<div class="table-wrap"><table class="data-table"><tbody>' + incomeRowsHtml + '</tbody></table></div>' +
+            '</div>' +
+            (pnlRows
+              ? '<div class="pnl-breakdown"><h4>' + esc(t('expenses.category')) + '</h4>' +
+                '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+                '<th>' + esc(t('expenses.category')) + '</th><th class="align-right">' + esc(t('expenses.amount')) + '</th>' +
+                '</tr></thead><tbody>' + pnlRows + '</tbody></table></div></div>'
+              : emptyState('expenses.empty', 'wallet')) +
+          '</div>' +
         '</section>' +
+        '<section class="section">' +
+          '<div class="section-heading"><div><h2>' + esc(t('aging.title')) + '</h2>' +
+            '<p>' + esc(t('aging.asOf') + ': ' + F.date(aging.asOf)) + '</p></div>' +
+            '<span class="count-pill">' + money(aging.total) + '</span></div>' +
+          tableCard([
+            { label: t('aging.bucket'), sort: 'text' },
+            { label: t('reports.invoiceCount'), align: 'right', sort: 'number' },
+            { label: t('reports.balance'), align: 'right', sort: 'number' }
+          ], agingRows, emptyState('reports.noOutstanding', 'checkout')) +
+          (aging.rows.length
+            ? '<details class="card aging-detail-toggle"><summary>' + esc(t('reports.agingDetail')) + ' (' + F.number(aging.rows.length) + ')</summary>' +
+                '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+                  '<th>' + esc(t('invoices.number')) + '</th><th>' + esc(t('invoices.tenant')) + '</th>' +
+                  '<th>' + esc(t('aging.bucket')) + '</th><th class="align-right">' + esc(t('reports.balance')) + '</th>' +
+                '</tr></thead><tbody>' + agingDetailRows + '</tbody></table></div></details>'
+            : '') +
+        '</section>' +
+      '</div>' +
+      '<div class="mgmt-two-col">' +
         '<section class="section">' +
           '<div class="section-heading"><div><h2>' + esc(t('reports.topOutstanding')) + '</h2></div></div>' +
           (outstandingRows.length
             ? tableCard([
               { label: t('reports.tenant'), sort: 'text' },
               { label: t('tenants.invoices'), align: 'right', sort: 'number' },
-              { label: t('reports.balance'), align: 'right', sort: 'number' }
+              { label: t('reports.balance'), align: 'right', sort: 'number' },
+              { label: t('common.actions'), align: 'right', noSort: true }
             ], outstandingRows, '')
             : '<div class="card mgmt-table-card">' + emptyState('reports.noOutstanding', 'checkout') + '</div>') +
         '</section>' +
-      '</div>';
+        '<section class="section">' +
+          '<div class="section-heading"><div><h2>' + esc(t('reports.rentRoll')) + '</h2>' +
+            '<p>' + esc(t('reports.rentRollHint')) + '</p></div>' +
+            '<span class="count-pill">' + money(rentRoll.totalRent) + '</span></div>' +
+          tableCard([
+            { label: t('tenancies.tenant'), sort: 'text' },
+            { label: t('tenancies.room'), sort: 'text' },
+            { label: t('rooms.filterLocation'), sort: 'text' },
+            { label: t('contract.monthlyRent'), align: 'right', sort: 'number' },
+            { label: t('tenancies.deposit'), align: 'right', sort: 'number' },
+            { label: t('common.actions'), align: 'right', noSort: true }
+          ], rentRows, emptyState('reports.empty', 'key')) +
+        '</section>' +
+      '</div>' +
+      '<section class="section">' +
+        '<div class="section-heading"><div><h2>' + esc(t('reports.expenseDetail')) + '</h2>' +
+          '<p>' + esc(t('reports.expenseDetailHint')) + '</p></div>' +
+          '<span class="count-pill">' + money(profitLoss.expenses) + '</span></div>' +
+        tableCard([
+          { label: t('common.date'), sort: 'date' },
+          { label: t('expenses.number'), sort: 'text' },
+          { label: t('expenses.category'), sort: 'text' },
+          { label: t('expenses.vendor'), sort: 'text' },
+          { label: t('invoices.filterLocation'), sort: 'text' },
+          { label: t('expenses.amount'), align: 'right', sort: 'number' }
+        ], expenseReportRows, emptyState('expenses.empty', 'wallet')) +
+      '</section>';
   }
 
   function reportChartPalette() {
@@ -2916,22 +3830,24 @@
           ticks: { color: p.text, callback: function (value) { return F.compactMoney(value); } }
         }
       };
+      var ranged = state.reportRange && state.reportRange.profitLoss;
+      var series = ranged ? ranged.monthly : data.revenueSeries;
       charts.revenue = new Chart(revenueCanvas, {
         type: 'bar',
         data: {
-          labels: data.revenueSeries.map(function (item) { return F.monthShort(item.period); }),
+          labels: series.map(function (item) { return F.monthShort(item.period); }),
           datasets: [
             {
-              label: t('reports.billedShort'),
-              data: data.revenueSeries.map(function (item) { return item.billed; }),
+              label: t(ranged ? 'reports.revenue' : 'reports.billedShort'),
+              data: series.map(function (item) { return ranged ? item.revenue : item.billed; }),
               backgroundColor: p.blue,
               borderRadius: 7,
               maxBarThickness: 24
             },
             {
-              label: t('reports.collectedShort'),
-              data: data.revenueSeries.map(function (item) { return item.collected; }),
-              backgroundColor: p.green,
+              label: t(ranged ? 'reports.expenses' : 'reports.collectedShort'),
+              data: series.map(function (item) { return ranged ? item.expenses : item.collected; }),
+              backgroundColor: ranged ? p.orange : p.green,
               borderRadius: 7,
               maxBarThickness: 24
             }
@@ -2939,62 +3855,6 @@
         },
         options: options
       });
-    }
-
-    var methodCanvas = document.getElementById('reportMethodChart');
-    if (methodCanvas) {
-      var methods = Object.keys(data.methodTotals);
-      var values = methods.map(function (method) { return data.methodTotals[method]; });
-      if (methods.length) {
-        var methodOptions = chartDefaults(p);
-        methodOptions.plugins.legend.position = 'bottom';
-        methodOptions.plugins.legend.align = 'center';
-        methodOptions.cutout = '72%';
-        methodOptions.plugins.tooltip.callbacks = {
-          label: function (context) { return ' ' + context.label + ': ' + money(context.parsed); }
-        };
-        charts.method = new Chart(methodCanvas, {
-          type: 'doughnut',
-          data: {
-            labels: methods.map(function (method) { return t('method.' + method); }),
-            datasets: [{
-              data: values,
-              backgroundColor: [p.green, p.blue, p.orange, p.teal, p.neutral],
-              borderWidth: 0,
-              hoverOffset: 5
-            }]
-          },
-          options: methodOptions
-        });
-      }
-    }
-
-    var statusCanvas = document.getElementById('reportStatusChart');
-    if (statusCanvas) {
-      var keys = ['paid', 'partial', 'unpaid', 'overdue'];
-      var counts = keys.map(function (key) { return data.statusCounts[key] || 0; });
-      if (counts.some(function (value) { return value > 0; })) {
-        var statusOptions = chartDefaults(p);
-        statusOptions.plugins.legend.position = 'bottom';
-        statusOptions.plugins.legend.align = 'center';
-        statusOptions.cutout = '72%';
-        statusOptions.plugins.tooltip.callbacks = {
-          label: function (context) { return ' ' + context.label + ': ' + context.parsed; }
-        };
-        charts.status = new Chart(statusCanvas, {
-          type: 'doughnut',
-          data: {
-            labels: keys.map(function (key) { return t('status.' + key); }),
-            datasets: [{
-              data: counts,
-              backgroundColor: [p.green, p.orange, p.neutral, p.red],
-              borderWidth: 0,
-              hoverOffset: 5
-            }]
-          },
-          options: statusOptions
-        });
-      }
     }
   }
 
@@ -3008,38 +3868,110 @@
   function exportReportCsv() {
     var data = state.reportData;
     if (!data) return;
+    var range = state.reportRange;
+    var pl = range ? range.profitLoss : data.profitLoss;
+    var cashFlow = (range ? range.cashFlow : data.cashFlow) || pl.cashFlow || { collected: data.summary.collected, expensesPaid: pl.expenses, netCash: 0 };
+    var aging = range ? range.aging : data.aging;
+    var rentRoll = range ? range.rentRoll : data.rentRoll;
+    var expenses = range ? range.expenseRows : data.expenseRows;
     function csvCell(value) {
       return '"' + String(value === null || value === undefined ? '' : value).replace(/"/g, '""') + '"';
     }
     var lines = [];
-    lines.push([t('reports.title'), F.monthLabel(data.period)].map(csvCell).join(','));
+    lines.push([t('reports.title'), range ? F.date(range.from) + ' - ' + F.date(range.to) : F.monthLabel(data.period)].map(csvCell).join(','));
     lines.push([t('common.lastChanged'), F.dateTime(Store.getLastUpdated('reports'))].map(csvCell).join(','));
     lines.push('');
-    lines.push([t('reports.billed'), data.summary.monthlyBilled].map(csvCell).join(','));
-    lines.push([t('reports.collected'), data.summary.collected].map(csvCell).join(','));
-    lines.push([t('reports.outstanding'), data.summary.outstanding].map(csvCell).join(','));
+    lines.push([t('reports.billed'), pl.grossRevenue !== undefined ? pl.grossRevenue : data.summary.monthlyBilled].map(csvCell).join(','));
+    lines.push([t('reports.creditNotes'), pl.creditNotes || 0].map(csvCell).join(','));
+    lines.push([t('reports.revenue'), pl.revenue].map(csvCell).join(','));
+    lines.push([t('reports.collected'), cashFlow.collected].map(csvCell).join(','));
+    lines.push([t('reports.outstanding'), aging.total].map(csvCell).join(','));
+    lines.push([t('reports.expenses'), pl.expenses].map(csvCell).join(','));
+    lines.push([t('reports.netProfit'), pl.net].map(csvCell).join(','));
+    lines.push([t('reports.margin'), pl.margin.toFixed(1)].map(csvCell).join(','));
+    lines.push([t('reports.netCash'), cashFlow.netCash].map(csvCell).join(','));
+    lines.push([t('reports.depositLiability'), rentRoll.totalDeposit].map(csvCell).join(','));
     lines.push([t('reports.occupancyShort'), data.summary.occupancyRate.toFixed(1)].map(csvCell).join(','));
     lines.push('');
+    lines.push([t('reports.incomeBreakdown')].map(csvCell).join(','));
+    if (pl.incomeBreakdown) {
+      lines.push([t('reports.rentIncome'), pl.incomeBreakdown.rent].map(csvCell).join(','));
+      lines.push([t('reports.electricityIncome'), pl.incomeBreakdown.electricity].map(csvCell).join(','));
+      lines.push([t('reports.waterIncome'), pl.incomeBreakdown.water].map(csvCell).join(','));
+      lines.push([t('reports.otherIncome'), pl.incomeBreakdown.other].map(csvCell).join(','));
+      lines.push([t('reports.discounts'), -pl.incomeBreakdown.discounts].map(csvCell).join(','));
+      lines.push([t('reports.creditNotes'), -pl.incomeBreakdown.creditNotes].map(csvCell).join(','));
+    }
+    lines.push('');
+    lines.push([t('reports.propertyPnl')].map(csvCell).join(','));
     lines.push([
       t('reports.location'), t('reports.rooms'), t('reports.occupancyShort'),
-      t('reports.billedShort'), t('reports.outstandingShort')
+      t('reports.revenue'), t('reports.expenses'), t('reports.netProfit'),
+      t('reports.collectedShort'), t('reports.outstandingShort')
     ].map(csvCell).join(','));
+    var pnlByLoc = {};
+    (pl.byLocation || []).forEach(function (e) { if (e.location) pnlByLoc[e.location.id] = e; });
     data.properties.forEach(function (property) {
+      var lp = pnlByLoc[property.location.id] || { revenue: property.billed, expenses: 0, net: property.billed };
       lines.push([
         locationName(property.location),
         property.totalRooms,
         property.occupancyRate.toFixed(1),
-        property.billed,
+        lp.revenue,
+        lp.expenses,
+        lp.net,
+        property.collected,
         property.outstanding
       ].map(csvCell).join(','));
     });
-    var ok = download('rrms-report-' + data.period + '.csv', lines.join('\r\n'), 'text/csv;charset=utf-8');
+    lines.push('');
+    lines.push([t('aging.title')].map(csvCell).join(','));
+    ['current', 'd1_30', 'd31_60', 'd61_90', 'd90plus'].forEach(function (bucket) {
+      lines.push([t('aging.bucket.' + bucket), aging.buckets[bucket] || 0].map(csvCell).join(','));
+    });
+    if (aging.rows.length) {
+      lines.push('');
+      lines.push([t('reports.agingDetail')].map(csvCell).join(','));
+      lines.push([t('invoices.number'), t('invoices.tenant'), t('aging.bucket'), t('reports.balance')].map(csvCell).join(','));
+      aging.rows.forEach(function (r) {
+        lines.push([
+          r.invoice.invoiceNumber, r.invoice.tenant ? tenantName(r.invoice.tenant) : '',
+          t('aging.bucket.' + r.bucket), r.balance
+        ].map(csvCell).join(','));
+      });
+    }
+    lines.push('');
+    lines.push([t('reports.rentRoll')].map(csvCell).join(','));
+    lines.push([t('tenancies.tenant'), t('tenancies.room'), t('rooms.filterLocation'),
+      t('contract.monthlyRent'), t('tenancies.deposit')].map(csvCell).join(','));
+    rentRoll.rows.forEach(function (row) {
+      lines.push([
+        tenantName(row.tenant), row.room ? row.room.number : '',
+        locationName(row.location), row.monthlyRent, row.deposit
+      ].map(csvCell).join(','));
+    });
+    lines.push('');
+    lines.push([t('reports.expenseDetail')].map(csvCell).join(','));
+    lines.push([t('common.date'), t('expenses.number'), t('expenses.category'), t('expenses.vendor'),
+      t('invoices.filterLocation'), t('expenses.amount')].map(csvCell).join(','));
+    expenses.forEach(function (expense) {
+      lines.push([
+        expense.date, expense.expenseNumber, expense.category, expense.vendor,
+        locationName(Store.getLocation(expense.locationId)), expense.amount
+      ].map(csvCell).join(','));
+    });
+    var stamp = range ? range.from + '_' + range.to : data.period;
+    var ok = download('rrms-report-' + stamp + '.csv', lines.join('\r\n'), 'text/csv;charset=utf-8');
     UI.toast(ok ? t('reports.exported') : t('error.generic'), ok ? 'success' : 'error');
   }
 
   /* -------------------------------------------------------------- settings */
-  function settingsCard(title, subtitle, inner, actions) {
-    return '<section class="card mgmt-settings-card">' +
+  function settingsCard(title, subtitle, inner, actions, sectionKey) {
+    var activeSection = state.settingsSection || 'all';
+    var isHidden = sectionKey && activeSection !== 'all' && activeSection !== sectionKey;
+    return '<section class="card mgmt-settings-card"' +
+      (sectionKey ? ' data-settings-panel="' + esc(sectionKey) + '"' : '') +
+      (isHidden ? ' hidden' : '') + '>' +
       '<div class="mgmt-settings-head"><div><h2>' + esc(title) + '</h2>' +
         (subtitle ? '<p>' + esc(subtitle) + '</p>' : '') + '</div>' +
         (actions || '') + '</div>' +
@@ -3047,7 +3979,35 @@
       '</section>';
   }
 
+  function settingsSectionNav() {
+    var active = state.settingsSection || 'all';
+    var items = [
+      ['all', 'settings.section.all'],
+      ['company', 'settings.company'],
+      ['billing', 'settings.billing'],
+      ['appearance', 'settings.language'],
+      ['data', 'settings.data'],
+      ['governance', 'settings.roles']
+    ];
+    return '<nav class="settings-section-nav" role="tablist" aria-label="' + esc(t('nav.settings')) + '">' +
+      items.map(function (entry) {
+        var isSel = active === entry[0];
+        return '<button type="button" class="settings-section-tab' +
+          (isSel ? ' is-active' : '') +
+          '" role="tab" aria-selected="' + (isSel ? 'true' : 'false') +
+          '" data-mgmt="settings-section" data-id="' + esc(entry[0]) + '">' +
+          esc(t(entry[1])) + '</button>';
+      }).join('') +
+      '</nav>';
+  }
+
   function settingsSaveBar() {
+    if (!can('settings.manage')) {
+      return '<div class="settings-save-bar is-readonly" data-settings-save-bar>' +
+        '<div class="settings-save-status">' + icon('key', 15) +
+          '<span>' + esc(t('settings.readOnlyNotice')) + '</span></div>' +
+        '</div>';
+    }
     return '<div class="settings-save-bar" data-settings-save-bar>' +
       '<div class="settings-save-status">' +
         '<span class="settings-save-dot" aria-hidden="true"></span>' +
@@ -3058,12 +4018,29 @@
       '</div>';
   }
 
+  function prefixRule(name) {
+    return {
+      name: name,
+      required: true,
+      code: 'settingsPrefix',
+      validate: function (val) {
+        return /^[A-Za-z0-9]{2,6}$/.test(String(val || '').trim()) ? null : 'settingsPrefix';
+      }
+    };
+  }
+
   var SETTINGS_RULES = [
     { name: 'exchangeRateKhr', required: true, type: 'number', min: 0.01, code: 'settingsExchangeRate' },
     { name: 'defaultElectricityRate', type: 'number', min: 0 },
     { name: 'defaultWaterRate', type: 'number', min: 0 },
     { name: 'defaultMonthlyRent', type: 'number', min: 0 },
-    { name: 'invoiceDueDay', required: true, type: 'number', integer: true, min: 1, max: 28, code: 'settingsDueDay' }
+    { name: 'invoiceDueDay', required: true, type: 'number', integer: true, min: 1, max: 28, code: 'settingsDueDay' },
+    prefixRule('prefixInvoice'),
+    prefixRule('prefixPayment'),
+    prefixRule('prefixContract'),
+    prefixRule('prefixExpense'),
+    prefixRule('prefixMaintenance'),
+    prefixRule('prefixCredit')
   ];
 
   function wireSettingsDirty() {
@@ -3082,8 +4059,13 @@
       if (status) status.textContent = t('settings.unsavedChanges');
     }
 
+    var readOnly = !can('settings.manage');
     moduleEl.querySelectorAll('[data-settings-scope] input, [data-settings-scope] select, [data-settings-scope] textarea')
       .forEach(function (control) {
+        if (readOnly) {
+          control.disabled = true;
+          return;
+        }
         control.addEventListener('input', function () {
           clearFieldError(control);
           markDirty();
@@ -3100,6 +4082,9 @@
 
   function viewSettings() {
     var settings = Store.getSettings();
+    var prefixes = typeof Store.getDocumentPrefixes === 'function'
+      ? Store.getDocumentPrefixes()
+      : (settings.prefixes || { invoice: 'INV', payment: 'PAY', contract: 'CTR', expense: 'EXP', maintenance: 'MNT', credit: 'CN' });
     var counts = {
       locations: Store.getLocations().length,
       rooms: Store.getRooms().length,
@@ -3107,6 +4092,8 @@
       tenancies: Store.getTenancies().length,
       invoices: Store.getInvoices().length,
       payments: Store.getPayments().length,
+      expenses: Store.getExpenses().length,
+      maintenance: Store.getMaintenance().length,
       readings: Store.getReadings().length
     };
 
@@ -3133,6 +4120,22 @@
         formField(t('settings.waterRate'), numberInput('defaultWaterRate', settings.defaultWaterRate)) +
         formField(t('settings.monthlyRent'), numberInput('defaultMonthlyRent', settings.defaultMonthlyRent, '0.01', 0)) +
         formField(t('settings.dueDay'), numberInput('invoiceDueDay', settings.invoiceDueDay, '1', 1), '', true) +
+        formField(t('settings.expenseCategories'), textInput('expenseCategories',
+          (settings.expenseCategories || []).join(', ')), t('settings.categoriesHint')) +
+        formField(t('settings.maintenanceCategories'), textInput('maintenanceCategories',
+          (settings.maintenanceCategories || []).join(', ')), t('settings.categoriesHint')) +
+        '<div class="mgmt-field-wide prefix-section-head">' +
+          '<strong>' + esc(t('settings.prefixesTitle')) + '</strong>' +
+          '<small>' + esc(t('settings.prefixesHint')) + '</small>' +
+        '</div>' +
+        '<div class="mgmt-field-wide prefix-grid">' +
+          formField(t('settings.prefixInvoice'), textInput('prefixInvoice', prefixes.invoice), '', true) +
+          formField(t('settings.prefixPayment'), textInput('prefixPayment', prefixes.payment), '', true) +
+          formField(t('settings.prefixContract'), textInput('prefixContract', prefixes.contract), '', true) +
+          formField(t('settings.prefixExpense'), textInput('prefixExpense', prefixes.expense), '', true) +
+          formField(t('settings.prefixMaintenance'), textInput('prefixMaintenance', prefixes.maintenance), '', true) +
+          formField(t('settings.prefixCredit'), textInput('prefixCredit', prefixes.credit), '', true) +
+        '</div>' +
       '</div>';
 
     var currentTheme = RRMS.Motion && typeof RRMS.Motion.getTheme === 'function'
@@ -3156,18 +4159,21 @@
       '</div>';
 
     var backup = Store.getBackupInfo();
+    var canData = can('data.manage');
     var dataButtons =
       '<div class="mgmt-settings-actions">' +
         '<button type="button" class="button button-secondary button-icon-text" data-mgmt="settings-export">' +
           icon('download', 16) + '<span>' + esc(t('settings.export')) + '</span></button>' +
-        '<button type="button" class="button button-secondary button-icon-text" data-mgmt="settings-import">' +
-          icon('fileText', 16) + '<span>' + esc(t('settings.import')) + '</span></button>' +
-        (backup ? '<button type="button" class="button button-secondary button-icon-text" data-mgmt="settings-restore">' +
-          icon('refresh', 16) + '<span>' + esc(t('settings.restoreBackup')) + '</span>' +
-          (backup.savedAt ? '<small>' + esc(F.dateTime(backup.savedAt)) + '</small>' : '') + '</button>' : '') +
-        '<button type="button" class="button button-ghost button-icon-text is-danger" data-mgmt="settings-reset">' +
-          icon('refresh', 16) + '<span>' + esc(t('settings.reset')) + '</span></button>' +
-        '<input type="file" accept=".json,application/json" data-import-file class="sr-only" tabindex="-1">' +
+        (canData
+          ? '<button type="button" class="button button-secondary button-icon-text" data-mgmt="settings-import">' +
+              icon('fileText', 16) + '<span>' + esc(t('settings.import')) + '</span></button>' +
+            (backup ? '<button type="button" class="button button-secondary button-icon-text" data-mgmt="settings-restore">' +
+              icon('refresh', 16) + '<span>' + esc(t('settings.restoreBackup')) + '</span>' +
+              (backup.savedAt ? '<small>' + esc(F.dateTime(backup.savedAt)) + '</small>' : '') + '</button>' : '') +
+            '<button type="button" class="button button-ghost button-icon-text is-danger" data-mgmt="settings-reset">' +
+              icon('refresh', 16) + '<span>' + esc(t('settings.reset')) + '</span></button>' +
+            '<input type="file" accept=".json,application/json" data-import-file class="sr-only" tabindex="-1">'
+          : '') +
       '</div>';
 
     var countCells = Object.keys(counts).map(function (key) {
@@ -3183,79 +4189,68 @@
         '<div><strong>' + esc(t('settings.localData')) + '</strong>' +
           '<p>' + esc(t('settings.storageNote')) + '</p></div>' +
       '</div>' +
-      '<div class="mgmt-counts">' + countCells + '</div>' + dataButtons
+      '<div class="mgmt-counts">' + countCells + '</div>' + dataButtons,
+      '',
+      'data'
     );
 
-    var aboutCard = settingsCard(
-      t('about.title'),
-      t('app.tagline'),
-      '<div class="detail-meta-grid">' +
-        detailItem(t('settings.version'), RRMS.Config.version) +
-        detailItem(t('settings.dataSource'), t('settings.dataSourceLocal')) +
-        detailItem(t('settings.storage'), t('settings.localData')) +
-        detailItem(t('app.short'), RRMS.Config.appName(lang())) +
-        detailItem(t('common.lastChanged'), F.dateTime(Store.getLastUpdated('settings'))) +
-        detailItem(t('common.updatedAt'), F.dateTime(Store.getLastUpdated('overall'))) +
-      '</div>'
-    );
-
-    var permissionChip = function (permission) {
-      return '<span class="permission-chip">' + esc(t('permission.' + permission)) + '</span>';
-    };
-    var roleRows = Store.getRoleMatrix().map(function (entry) {
-      var permissions = entry.permissions.indexOf('*') !== -1
-        ? [permissionChip('all')]
-        : entry.permissions.map(permissionChip);
-      return '<tr>' +
-        '<td data-label="' + esc(t('settings.role')) + '"><strong>' +
-          esc(t('roles.' + entry.role)) + '</strong>' +
-          (entry.role === Store.getRole() ? ' <span class="filter-chip">' +
-            esc(t('settings.currentRole')) + '</span>' : '') + '</td>' +
-        '<td data-label="' + esc(t('settings.permissions')) + '"><div class="permission-list">' +
-          permissions.join('') + '</div></td>' +
-        '</tr>';
+    var activeRole = Store.getRole();
+    var demoRoleSwitcher = (RRMS.Auth && typeof RRMS.Auth.isDemo === 'function' && RRMS.Auth.isDemo())
+      ? '<div class="demo-role-bar">' +
+          '<div><strong>' + esc(t('users.switchRole')) + '</strong><p>' + esc(t('users.switchRoleHint')) + '</p></div>' +
+          '<div class="lang-segment" role="group" aria-label="' + esc(t('users.switchRole')) + '">' +
+            ['admin', 'manager', 'accountant', 'viewer'].map(function (roleKey) {
+              return '<button type="button" data-mgmt="settings-set-role" data-id="' + roleKey + '"' +
+                (activeRole === roleKey ? ' class="is-active"' : '') + '>' + esc(t('roles.' + roleKey)) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+    var usersList = Store.getUsers ? Store.getUsers() : [];
+    var roleSummaryPills = Store.getRoleMatrix().map(function (entry) {
+      var userCount = usersList.filter(function (u) { return u.role === entry.role && u.status === 'active'; }).length;
+      return '<div class="governance-role-pill">' +
+        '<div><strong>' + esc(t('roles.' + entry.role)) + '</strong>' +
+          (entry.role === activeRole ? ' <span class="filter-chip">' + esc(t('settings.currentRole')) + '</span>' : '') +
+        '</div>' +
+        '<small>' + esc(F.number(userCount)) + ' ' + esc(t('users.active')) + ' • ' +
+          esc(entry.permissions.indexOf('*') !== -1 ? t('permission.all') : F.number(entry.permissions.length) + ' ' + t('settings.permissions')) +
+        '</small>' +
+      '</div>';
     }).join('');
+    var governanceLinks = '<div class="governance-links">' +
+      (can('users.manage')
+        ? '<button type="button" class="button button-secondary button-small button-icon-text" data-mgmt="nav-users">' +
+            icon('users', 15) + '<span>' + esc(t('settings.manageUsers')) + '</span></button>'
+        : '') +
+      (can('audit.view')
+        ? '<button type="button" class="button button-secondary button-small button-icon-text" data-mgmt="nav-audit">' +
+            icon('clock', 15) + '<span>' + esc(t('settings.openAudit')) + '</span></button>'
+        : '') +
+    '</div>';
     var roleCard = settingsCard(
       t('settings.roles'),
       t('settings.rolesHint'),
-      '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-        '<th>' + esc(t('settings.role')) + '</th><th>' + esc(t('settings.permissions')) + '</th>' +
-        '</tr></thead><tbody>' + roleRows + '</tbody></table></div>'
+      demoRoleSwitcher +
+      '<div class="governance-role-strip">' + roleSummaryPills + '</div>' +
+      governanceLinks,
+      '',
+      'governance'
     );
 
-    function auditActionLabel(action) {
-      var key = 'audit.action.' + action;
-      var translated = t(key);
-      return translated === key ? action : translated;
-    }
-    var audit = Store.getAuditLog(20);
-    var auditBody = audit.length
-      ? '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-          '<th>' + esc(t('audit.time')) + '</th><th>' + esc(t('audit.action')) + '</th>' +
-          '<th>' + esc(t('audit.entity')) + '</th><th>' + esc(t('audit.role')) + '</th>' +
-        '</tr></thead><tbody>' + audit.map(function (entry) {
-          return '<tr>' +
-            cell(t('audit.time'), F.shortDateTime(entry.at), 'cell-updated') +
-            cell(t('audit.action'), auditActionLabel(entry.action)) +
-            cell(t('audit.entity'), (entry.entity || '—') +
-              (entry.entityId ? ' • ' + entry.entityId : '')) +
-            cell(t('audit.role'), t('roles.' + entry.role)) +
-            '</tr>';
-        }).join('') + '</tbody></table></div>'
-      : emptyState('audit.empty', 'clock');
-    var auditCard = settingsCard(t('settings.audit'), t('settings.auditHint'), auditBody);
+    var activeSection = state.settingsSection || 'all';
+    var showMiddleCol = activeSection === 'all' || activeSection === 'billing' || activeSection === 'appearance';
 
     return settingsSaveBar() +
+      settingsSectionNav() +
       '<section class="section mgmt-settings-grid">' +
-        settingsCard(t('settings.company'), t('locations.subtitle'), company) +
-        '<div class="mgmt-settings-col">' +
-          settingsCard(t('settings.billing'), t('locations.rates'), billing) +
-          settingsCard(t('settings.language'), t('settings.languageHint'), language) +
+        settingsCard(t('settings.company'), t('locations.subtitle'), company, '', 'company') +
+        '<div class="mgmt-settings-col"' + (showMiddleCol ? '' : ' hidden') + '>' +
+          settingsCard(t('settings.billing'), t('locations.rates'), billing, '', 'billing') +
+          settingsCard(t('settings.language'), t('settings.languageHint'), language, '', 'appearance') +
         '</div>' +
         dataCard +
         roleCard +
-        auditCard +
-        aboutCard +
       '</section>';
   }
 
@@ -3270,6 +4265,7 @@
       return isFinite(number) ? number : 0;
     }
     if (!validateForm(moduleEl, SETTINGS_RULES)) return;
+    var nextLang = value('defaultLanguage');
     var result = Store.updateSettings({
       companyNameKm: value('companyNameKm'),
       companyNameEn: value('companyNameEn'),
@@ -3281,9 +4277,22 @@
       defaultWaterRate: numeric('defaultWaterRate'),
       defaultMonthlyRent: numeric('defaultMonthlyRent'),
       invoiceDueDay: numeric('invoiceDueDay'),
-      defaultLanguage: value('defaultLanguage')
+      defaultLanguage: nextLang,
+      expenseCategories: value('expenseCategories'),
+      maintenanceCategories: value('maintenanceCategories'),
+      prefixes: {
+        invoice: value('prefixInvoice'),
+        payment: value('prefixPayment'),
+        contract: value('prefixContract'),
+        expense: value('prefixExpense'),
+        maintenance: value('prefixMaintenance'),
+        credit: value('prefixCredit')
+      }
     });
     if (handleResult(result, 'settings.saved')) {
+      if (nextLang && I18n && typeof I18n.getLanguage === 'function' && I18n.getLanguage() !== nextLang) {
+        I18n.setLanguage(nextLang);
+      }
       // Currency, date format, due day and rates affect every screen, so
       // re-render rather than leaving stale formatted values on this page.
       renderModule('settings');
@@ -3331,7 +4340,10 @@
         ['settings.tenancies', counts.tenancies],
         ['settings.readings', counts.readings],
         ['settings.invoices', counts.invoices],
-        ['settings.payments', counts.payments]
+        ['settings.payments', counts.payments],
+        ['settings.expenses', counts.expenses || 0],
+        ['settings.maintenance', counts.maintenance || 0],
+        ['settings.users', counts.users || 0]
       ].map(function (entry) {
         return '<div class="import-count"><span>' + esc(t(entry[0])) + '</span>' +
           '<strong>' + F.number(entry[1]) + '</strong></div>';
@@ -3376,6 +4388,11 @@
     if (action === 'loc-rooms') {
       filtersFor('rooms').locationId = id;
       return navigate('rooms');
+    }
+    if (action === 'loc-maintenance') {
+      filtersFor('maintenance').locationId = id || 'all';
+      filtersFor('maintenance').status = 'active';
+      return navigate('maintenance');
     }
 
     if (action === 'room-add') return openRoomForm();
@@ -3447,6 +4464,7 @@
 
     if (action === 'payment-add') return openPaymentForm();
     if (action === 'payment-void' || action === 'payment-del') return openPaymentVoidForm(id);
+    if (action === 'payments-reconcile-csv') return exportReconciliationCsv();
 
     if (action === 'report-csv') return exportReportCsv();
     if (action === 'report-print') { window.print(); return; }
@@ -3469,6 +4487,48 @@
         RRMS.Motion.setTheme(id);
       }
       return;
+    }
+    if (action === 'settings-section') {
+      state.settingsSection = id || 'all';
+      if (moduleEl) {
+        moduleEl.querySelectorAll('[data-mgmt="settings-section"]').forEach(function (tab) {
+          var isSel = tab.getAttribute('data-id') === state.settingsSection;
+          tab.classList.toggle('is-active', isSel);
+          tab.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        });
+        moduleEl.querySelectorAll('[data-settings-panel]').forEach(function (panel) {
+          var key = panel.getAttribute('data-settings-panel');
+          panel.hidden = state.settingsSection !== 'all' && state.settingsSection !== key;
+        });
+        var midCol = moduleEl.querySelector('.mgmt-settings-col');
+        if (midCol) {
+          midCol.hidden = !(state.settingsSection === 'all' || state.settingsSection === 'billing' || state.settingsSection === 'appearance');
+        }
+      }
+      return;
+    }
+    if (action === 'settings-set-role') {
+      if (RRMS.Auth && typeof RRMS.Auth.setRole === 'function') {
+        RRMS.Auth.setRole(id);
+        UI.toast(t('users.roleSwitched', { role: t('roles.' + id) }), 'success');
+      }
+      return;
+    }
+    if (action === 'app-about') {
+      if (RRMS.App && typeof RRMS.App.openAboutModal === 'function') RRMS.App.openAboutModal();
+      return;
+    }
+    if (action === 'nav-users') return navigate('users');
+    if (action === 'nav-audit') return navigate('audit');
+    if (action === 'tenancy-pipeline') {
+      var tenFilters = filtersFor('tenancies');
+      tenFilters.expiring = tenFilters.expiring === id ? 'all' : id;
+      if (tenFilters.expiring !== 'all') tenFilters.status = 'active';
+      renderModule('tenancies');
+      return;
+    }
+    if (RRMS.Extra && RRMS.Extra.actions && typeof RRMS.Extra.actions[action] === 'function') {
+      return RRMS.Extra.actions[action](id);
     }
   }
 
@@ -3658,19 +4718,30 @@
   }
 
   function confirmReset() {
-    confirmAction({
-      titleKey: 'settings.resetTitle',
-      bodyKey: 'settings.resetBody',
-      confirmKey: 'settings.reset',
-      danger: true,
-      onConfirm: function () {
-        var result = Store.resetDemoData();
-        if (result.ok) {
-          UI.toast(t('settings.saved'), 'success');
-          renderModule('settings');
-        } else {
-          UI.toast(errorText(result), 'error');
-        }
+    UI.modal({
+      title: t('settings.resetTitle'),
+      size: 'sm',
+      body: '<p class="modal-lead">' + esc(t('settings.resetBody')) + '</p>',
+      footer:
+        '<button type="button" class="button button-ghost" data-close-modal>' + esc(t('common.cancel')) + '</button>' +
+        '<button type="button" class="button button-secondary button-icon-text" data-export-before-reset>' +
+          icon('download', 15) + '<span>' + esc(t('settings.exportBeforeReset')) + '</span></button>' +
+        '<button type="button" class="button button-danger" data-confirm-reset>' + esc(t('settings.reset')) + '</button>',
+      onOpen: function (dialog) {
+        dialog.querySelector('[data-close-modal]').addEventListener('click', UI.closeModal);
+        dialog.querySelector('[data-export-before-reset]').addEventListener('click', function () {
+          exportAllData();
+        });
+        dialog.querySelector('[data-confirm-reset]').addEventListener('click', function () {
+          var result = Store.resetDemoData();
+          UI.closeModal();
+          if (result.ok) {
+            UI.toast(t('settings.saved'), 'success');
+            renderModule('settings');
+          } else {
+            UI.toast(errorText(result), 'error');
+          }
+        });
       }
     });
   }
@@ -3794,6 +4865,11 @@
       renderModule(state.route);
     });
 
+    document.addEventListener('rrms:role-change', function () {
+      if (state.route === 'dashboard') return;
+      renderModule(state.route);
+    });
+
     document.addEventListener('rrms:theme', function (event) {
       if (state.route === 'reports') {
         buildReportCharts();
@@ -3838,6 +4914,9 @@
       else if (target === 'tenancies') openTenancyForm();
       else if (target === 'invoices') openCreateInvoiceForm();
       else if (target === 'payments') openPaymentForm();
+      else if (RRMS.Extra && RRMS.Extra.openCreate && typeof RRMS.Extra.openCreate[target] === 'function') {
+        RRMS.Extra.openCreate[target]();
+      }
       else if (target === 'meters') {
         var first = moduleEl.querySelector('[data-reading]');
         if (first) first.focus();
@@ -3858,10 +4937,45 @@
     openCreate: openCreate,
     openEntity: openEntity,
     openCreateInvoiceForm: openCreateInvoiceForm,
+    openGenerateInvoices: openGenerateForm,
+    openPaymentForm: openPaymentForm,
     openInvoiceEdit: openInvoiceEdit,
     openInvoicePdfPreview: openInvoicePdfPreview,
     renderInvoicePdfMarkup: renderInvoicePdfMarkup,
+    openContract: function (id) {
+      if (RRMS.Extra && RRMS.Extra.actions && typeof RRMS.Extra.actions['tenancy-contract'] === 'function') {
+        RRMS.Extra.actions['tenancy-contract'](id);
+      }
+    },
+    openPaymentReceipt: function (id) {
+      if (RRMS.Extra && RRMS.Extra.actions && typeof RRMS.Extra.actions['payment-receipt'] === 'function') {
+        RRMS.Extra.actions['payment-receipt'](id);
+      }
+    },
+    navigateFiltered: function (route, filters) {
+      var target = ALIASES[route] || route;
+      if (!ROUTES[target]) return;
+      if (!state.filters) state.filters = defaults();
+      state.filters[target] = Object.assign({}, state.filters[target] || {}, filters || {});
+      navigate(target);
+    },
+    refresh: function () { if (state.route !== 'dashboard') renderModule(state.route); },
     getRoute: function () { return state.route; },
-    isModuleActive: function () { return state.route !== 'dashboard'; }
+    isModuleActive: function () { return state.route !== 'dashboard'; },
+    helpers: {
+      t: t, esc: esc, icon: icon, langPick: langPick, can: can, money: money, normalize: normalize,
+      locationName: locationName, tenantName: tenantName, locationAddress: locationAddress,
+      statCard: statCard, summaryGrid: summaryGrid, emptyState: emptyState,
+      actionButton: actionButton, primaryButton: primaryButton, filterBar: filterBar,
+      selectField: selectField, searchField: searchField, tableCard: tableCard, cell: cell,
+      detailItem: detailItem, formField: formField, textInput: textInput, numberInput: numberInput,
+      dateInput: dateInput, selectInput: selectInput, textareaInput: textareaInput,
+      todayIso: todayIso, formValue: formValue, formNumber: formNumber, formChecked: formChecked,
+      checkField: checkField, collectFormValues: collectFormValues, modalForm: modalForm,
+      confirmAction: confirmAction, download: download, handleResult: handleResult,
+      errorText: errorText, validateForm: validateForm, optionsFromList: optionsFromList,
+      option: option, statusOption: statusOption, filtersFor: filtersFor, renderModule: renderModule,
+      locationOptions: locationOptions, roomOptions: roomOptions, tenantSelectOptions: tenantSelectOptions
+    }
   };
 })();

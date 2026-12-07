@@ -52,15 +52,19 @@
 
 .status-paid,
 .status-active,
+.status-applied,
 .status-completed,
-.status-occupied {
+.status-occupied,
+.status-badge.tone-success {
   background: var(--ap-green-fill);
   color: var(--ap-green);
 }
 
 .status-partial,
 .status-pending,
-.status-reserved {
+.status-open,
+.status-reserved,
+.status-badge.tone-warning {
   background: var(--ap-orange-fill);
   color: var(--ap-orange);
 }
@@ -68,13 +72,15 @@
 .status-unpaid,
 .status-vacant,
 .status-ended,
-.status-inactive {
+.status-inactive,
+.status-badge.tone-neutral {
   background: var(--ap-fill);
   color: var(--ap-label-2);
 }
 
 .status-overdue,
-.status-cancelled {
+.status-cancelled,
+.status-badge.tone-danger {
   background: var(--ap-red-fill);
   color: var(--ap-red);
 }
@@ -85,9 +91,28 @@
 }
 
 .status-draft,
-.status-finalized {
+.status-finalized,
+.status-in_progress,
+.status-badge.tone-info {
   background: var(--ap-blue-fill);
   color: var(--ap-blue-text);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ap-fill-2);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-warning {
+  color: var(--ap-orange);
 }
 
 .status-carried {

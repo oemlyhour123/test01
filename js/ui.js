@@ -32,16 +32,21 @@
     return stack;
   }
 
+  function closeLabel() {
+    return RRMS.I18n && typeof RRMS.I18n.t === 'function' ? RRMS.I18n.t('common.close') : 'Close';
+  }
+
   function toast(message, type, duration) {
     var stack = toastStack();
     var variant = type || 'success';
     var node = document.createElement('div');
     node.className = 'toast toast-' + variant;
-    node.setAttribute('role', 'status');
+    node.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+    if (variant === 'error') node.setAttribute('aria-live', 'assertive');
     var iconName = variant === 'success' ? 'checkout' : variant === 'error' ? 'warning' : 'info';
     node.innerHTML = '<span class="toast-icon">' + RRMS.Icons.svg(iconName, 18) + '</span>' +
       '<span class="toast-message">' + esc(message) + '</span>' +
-      '<button type="button" class="toast-close" aria-label="Close">' + RRMS.Icons.svg('x', 15) + '</button>';
+      '<button type="button" class="toast-close" aria-label="' + esc(closeLabel()) + '">' + RRMS.Icons.svg('x', 15) + '</button>';
     stack.appendChild(node);
 
     var dismissed = false;
@@ -75,9 +80,10 @@
   function trapFocus(event, container) {
     if (event.key !== 'Tab') return;
     var focusable = container.querySelectorAll(
-      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
     );
     var visible = Array.prototype.filter.call(focusable, function (node) {
+      if (typeof node.closest === 'function' && node.closest('[hidden]')) return false;
       return node.offsetWidth > 0 || node.offsetHeight > 0 || node === document.activeElement;
     });
     if (!visible.length) return;
@@ -110,7 +116,10 @@
       window.setTimeout(finalize, 160);
     }
 
-    if (lastFocused && lastFocused.focus) lastFocused.focus();
+    if (lastFocused && (typeof document.contains !== 'function' || document.contains(lastFocused)) &&
+        typeof lastFocused.focus === 'function') {
+      lastFocused.focus();
+    }
     lastFocused = null;
     if (typeof modal.onClose === 'function') modal.onClose();
   }
@@ -127,11 +136,12 @@
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'modalTitle');
+    if (opts.subtitle) dialog.setAttribute('aria-describedby', 'modalSubtitle');
     var kicker = opts.kicker
       ? '<p class="modal-kicker">' + esc(opts.kicker) + '</p>'
       : '';
     var subtitle = opts.subtitle
-      ? '<p class="modal-subtitle">' + esc(opts.subtitle) + '</p>'
+      ? '<p class="modal-subtitle" id="modalSubtitle">' + esc(opts.subtitle) + '</p>'
       : '';
 
     dialog.innerHTML =
@@ -140,7 +150,7 @@
           '<h2 class="modal-title" id="modalTitle">' + esc(opts.title || '') + '</h2>' +
           subtitle +
         '</div>' +
-        '<button type="button" class="icon-button modal-close" aria-label="Close">' +
+        '<button type="button" class="icon-button modal-close" aria-label="' + esc(closeLabel()) + '">' +
           RRMS.Icons.svg('x', 18) +
         '</button>' +
       '</div>' +
@@ -179,6 +189,7 @@
     };
 
     var focusTarget = dialog.querySelector('[data-autofocus]') ||
+      dialog.querySelector('.modal-body input:not([type="hidden"]):not([readonly]):not([disabled]):not(.sr-only), .modal-body select:not([disabled]), .modal-body textarea:not([readonly]):not([disabled])') ||
       dialog.querySelector('.modal-close');
     if (focusTarget) window.setTimeout(function () { focusTarget.focus(); }, 30);
 

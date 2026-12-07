@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body class="login-body" data-page="login">
+  <a class="skip-link" href="#loginForm" data-i18n="skip.main">រំលងទៅខ្លឹមសារសំខាន់</a>
 
   <main class="login-layout">
     <section class="login-brand" aria-label="RBMS">
@@ -66,7 +67,7 @@
           <span class="theme-icon-sun" data-icon="sun" data-size="17"></span>
           <span class="theme-icon-moon" data-icon="moon" data-size="17"></span>
         </button>
-        <div class="lang-segment" id="loginLangSegment" role="group" aria-label="Language">
+        <div class="lang-segment" id="loginLangSegment" role="group" aria-label="Language" data-i18n-aria-label="nav.language">
           <button type="button" data-lang-inline="km" class="is-active">ខ្មែរ</button>
           <button type="button" data-lang-inline="en">English</button>
         </div>
@@ -81,7 +82,7 @@
         <p class="eyebrow" data-i18n="login.welcome"></p>
         <h2 class="login-title" data-i18n="login.subtitle"></h2>
 
-        <form id="loginForm" class="login-form" novalidate>
+        <form id="loginForm" class="login-form" novalidate tabindex="-1">
           <div class="form-field">
             <label for="email" data-i18n="login.email"></label>
             <div class="input-with-icon">

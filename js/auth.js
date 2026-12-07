@@ -186,12 +186,27 @@
     return session.user.name || session.user.email || '';
   }
 
+  function setRole(role) {
+    var allowed = ['admin', 'manager', 'accountant', 'viewer'];
+    if (allowed.indexOf(role) === -1) return null;
+    var session = readSession();
+    if (!session || !session.user) return null;
+    session.user.role = role;
+    saveSession(session);
+    if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+      document.dispatchEvent(new CustomEvent('rrms:role-change', { detail: { role: role } }));
+      document.dispatchEvent(new CustomEvent('rrms:data-change', { detail: { type: 'auth:role', role: role } }));
+    }
+    return session;
+  }
+
   RRMS.Auth = {
     init: init,
     signIn: signInPassword,
     signInDemo: signInDemo,
     signOut: signOut,
     getSession: getSession,
+    setRole: setRole,
     requireAuth: requireAuth,
     displayName: displayName,
     isDemo: function () { return Config.demoMode; }

@@ -12,7 +12,6 @@
   var state = { period: null, locationId: 'all' };
   var charts = {};
   var latest = null;
-  var quickFilterIndicator = null;
 
   function t(key, params) { return I18n.t(key, params); }
   function langPick(km, en) { return I18n.getLanguage() === 'en' ? en : km; }
@@ -59,65 +58,226 @@
     var grid = document.getElementById('summaryGrid');
     if (!grid || !latest) return;
     var s = latest.summary;
-    var asOf = t('stats.asOf', { month: F.monthLabel(latest.period) });
+    var periodInvoicesCount = (latest.allInvoices || []).filter(function (inv) {
+      return inv.billingPeriod === latest.period && inv.status !== 'cancelled';
+    }).length;
+    var collectionRate = s.monthlyBilled > 0.005 ? Math.min((s.collected / s.monthlyBilled) * 100, 100) : 0;
     var cards = [
-      { key: 'totalLocations', icon: 'building', tone: 'navy', value: F.number(s.totalLocations), meta: asOf },
-      { key: 'totalRooms', icon: 'door', tone: 'blue', value: F.number(s.totalRooms), meta: asOf },
-      { key: 'occupiedRooms', icon: 'users', tone: 'green', value: F.number(s.occupiedRooms), meta: F.percent(s.occupancyRate, 0) + ' ' + esc(t('stats.occupancyMeta')) },
-      { key: 'vacantRooms', icon: 'home', tone: 'slate', value: F.number(s.vacantRooms), meta: asOf },
-      { key: 'monthlyRevenue', icon: 'chart', tone: 'blue', value: F.money(s.monthlyBilled), trend: s.billedTrend, meta: t('stats.billedMeta') },
-      { key: 'collected', icon: 'wallet', tone: 'green', value: F.money(s.collected), trend: s.collectedTrend, meta: t('stats.collectedMeta') },
-      { key: 'outstanding', icon: 'clock', tone: 'orange', value: F.money(s.outstanding), meta: t('stats.outstandingMeta') },
-      { key: 'overdueInvoices', icon: 'warning', tone: 'red', value: F.number(s.overdueCount), meta: t('stats.overdueMeta') }
+      {
+        key: 'monthlyRevenue', icon: 'chart', tone: 'blue', value: F.money(s.monthlyBilled),
+        trend: s.billedTrend,
+        sub: t('dashboard.kpi.invoicesCount', { count: F.number(periodInvoicesCount) }),
+        route: 'invoices', filter: { status: 'all' }
+      },
+      {
+        key: 'collected', icon: 'wallet', tone: 'green', value: F.money(s.collected),
+        trend: s.collectedTrend,
+        sub: t('dashboard.kpi.collectionRate', { rate: F.percent(collectionRate, 0) }),
+        route: 'payments', filter: { method: 'all' }
+      },
+      {
+        key: 'outstanding', icon: 'clock', tone: s.overdueCount > 0 ? 'red' : 'orange',
+        value: F.money(s.outstanding),
+        meta: t('dashboard.kpi.overdueCount', { count: F.number(s.overdueCount) }),
+        route: 'invoices', filter: { status: s.overdueCount > 0 ? 'overdue' : 'unpaid' }
+      },
+      {
+        key: 'occupancy', icon: 'users', tone: 'green', value: F.percent(s.occupancyRate, 0),
+        meta: F.number(s.occupiedRooms) + ' / ' + F.number(s.totalRooms) + ' ' + t('stats.roomsUnit') +
+          ' • ' + t('dashboard.kpi.vacantCount', { count: F.number(s.vacantRooms) }),
+        route: 'rooms', filter: { status: 'all' }
+      }
     ];
 
     grid.innerHTML = cards.map(function (card) {
-      var meta = card.trend ? trendMarkup(card.trend) : '<span class="stat-meta-text">' + card.meta + '</span>';
+      var meta = card.trend
+        ? trendMarkup(card.trend) + (card.sub ? '<span class="stat-meta-sub">' + esc(card.sub) + '</span>' : '')
+        : '<span class="stat-meta-text">' + esc(card.meta) + '</span>';
       return '<article class="stat-card tone-' + card.tone + '">' +
-        '<div class="stat-head">' +
-          '<span class="stat-icon">' + icon(card.icon, 20) + '</span>' +
-          '<span class="stat-label">' + esc(t('stats.' + card.key)) + '</span>' +
-        '</div>' +
-        '<p class="stat-value">' + card.value + '</p>' +
-        '<div class="stat-meta">' + meta + '</div>' +
+        '<button type="button" class="stat-card-link" data-dashboard-route="' + esc(card.route) + '"' +
+          ' data-dashboard-filter="' + esc(JSON.stringify(card.filter)) + '"' +
+          ' aria-label="' + esc(t('stats.' + card.key) + ': ' + card.value) + '">' +
+          '<div class="stat-head">' +
+            '<span class="stat-icon">' + icon(card.icon, 20) + '</span>' +
+            '<span class="stat-label">' + esc(t('stats.' + card.key)) + '</span>' +
+          '</div>' +
+          '<p class="stat-value">' + card.value + '</p>' +
+          '<div class="stat-meta">' + meta + '</div>' +
+        '</button>' +
         '</article>';
     }).join('');
   }
 
-  function renderProperties() {
-    var grid = document.getElementById('propertyGrid');
-    if (!grid || !latest) return;
-    grid.innerHTML = latest.properties.map(function (property) {
-      var location = property.location;
-      var name = langPick(location.nameKm, location.nameEn);
-      var address = langPick(location.addressKm, location.addressEn);
-      var rate = Math.round(property.occupancyRate);
-      return '<article class="property-card">' +
-        '<div class="property-top">' +
-          '<span class="property-icon">' + icon('building', 21) + '</span>' +
-          '<div class="property-name">' +
-            '<h3>' + esc(name) + '</h3>' +
-            '<p>' + icon('mapPin', 13) + '<span>' + esc(address) + '</span></p>' +
-          '</div>' +
-          '<div class="occupancy-ring" style="--pct:' + rate + '" role="img" aria-label="' +
-            esc(t('properties.occupancy')) + ' ' + F.percent(property.occupancyRate, 0) + '">' +
-            '<span>' + F.percent(property.occupancyRate, 0) + '</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="property-stats">' +
-          '<div><span>' + F.number(property.totalRooms) + '</span><small>' + esc(t('properties.totalRooms')) + '</small></div>' +
-          '<div><span class="text-success">' + F.number(property.occupied) + '</span><small>' + esc(t('properties.occupied')) + '</small></div>' +
-          '<div><span>' + F.number(property.vacant) + '</span><small>' + esc(t('properties.vacant')) + '</small></div>' +
-        '</div>' +
-        '<div class="property-finance">' +
-          '<div><small>' + esc(t('properties.billed')) + '</small><strong>' + F.money(property.billed) + '</strong></div>' +
-          '<div><small>' + esc(t('properties.outstanding')) + '</small><strong class="' +
-            (property.outstanding > 0 ? 'text-danger' : 'text-success') + '">' + F.money(property.outstanding) + '</strong></div>' +
-        '</div>' +
-        '<button type="button" class="property-link" data-location-id="' + esc(location.id) + '">' +
-          '<span>' + esc(t('properties.viewData')) + '</span>' + icon('arrowRight', 16) +
-        '</button>' +
-        '</article>';
+  function alertFilterFor(alert) {
+    if (alert.key === 'missingReadings') return { missing: 'missing', period: latest ? latest.period : Store.getMeta().currentPeriod };
+    if (alert.key === 'expiring') return { status: 'active', expiring: 'expiring' };
+    if (alert.key === 'overdue') return { status: 'overdue', period: 'all' };
+    if (alert.key === 'maintenance') return { status: 'active' };
+    return { status: alert.filter };
+  }
+
+  function renderAlerts() {
+    var strip = document.getElementById('alertStrip');
+    if (!strip || !latest) return;
+    var section = strip.closest('.dashboard-alerts-section');
+    var visible = latest.alerts.filter(function (alert) {
+      if (alert.route === 'maintenance' && Store.can && !Store.can('maintenance.view')) return false;
+      return true;
+    });
+    var hasActive = visible.some(function (alert) { return (Number(alert.count) || 0) > 0; });
+    if (section) section.hidden = !hasActive;
+    if (!hasActive) {
+      strip.innerHTML = '';
+      return;
+    }
+    strip.innerHTML = visible.map(function (alert) {
+      var count = Number(alert.count) || 0;
+      var tone = count ? alert.tone : 'neutral';
+      var amountText = alert.amount ? ' • ' + F.money(alert.amount) : '';
+      return '<button type="button" class="alert-chip tone-' + esc(tone) + '"' +
+        ' data-dashboard-route="' + esc(alert.route) + '"' +
+        ' data-dashboard-filter="' + esc(JSON.stringify(alertFilterFor(alert))) + '">' +
+        '<span class="alert-chip-icon">' + icon(alert.icon, 18) + '</span>' +
+        '<span class="alert-chip-copy"><strong>' + esc(t('dashboard.alert.' + alert.key)) + '</strong>' +
+          '<small>' + (count
+            ? esc(t('dashboard.alert.' + alert.key + 'Count', { count: F.number(count) }) + amountText)
+            : esc(t('dashboard.alert.clear'))) + '</small></span>' +
+        '<span class="alert-chip-count">' + F.number(count) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function queueEmpty(messageKey, iconName) {
+    return '<div class="queue-empty">' + icon(iconName || 'checkout', 22) +
+      '<p>' + esc(t(messageKey)) + '</p></div>';
+  }
+
+  function renderAttention() {
+    var list = document.getElementById('attentionList');
+    var count = document.getElementById('attentionCount');
+    if (!list || !latest) return;
+    var items = latest.needsAttention;
+    if (count) count.textContent = String(items.length);
+    if (!items.length) {
+      list.innerHTML = queueEmpty('dashboard.attentionEmpty', 'checkout');
+      return;
+    }
+    list.innerHTML = items.map(function (item) {
+      if (item.key === 'draftInvoices') {
+        return '<button type="button" class="queue-item" data-dashboard-route="invoices" data-dashboard-filter="' +
+          esc(JSON.stringify({ status: 'draft' })) + '">' +
+          '<span class="queue-icon tone-info">' + icon('receipt', 17) + '</span>' +
+          '<span class="queue-copy"><strong>' + esc(t('dashboard.attention.drafts', { count: F.number(item.count) })) + '</strong>' +
+            '<small>' + esc(t('dashboard.attention.draftsHint')) + '</small></span>' +
+          '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+      }
+      if (item.key === 'missingReading') {
+        return '<button type="button" class="queue-item" data-dashboard-route="meters" data-dashboard-filter="' +
+          esc(JSON.stringify({ missing: 'missing' })) + '">' +
+          '<span class="queue-icon tone-warning">' + icon('gauge', 17) + '</span>' +
+          '<span class="queue-copy"><strong>' + esc(t('dashboard.attention.missing', { room: item.room })) + '</strong>' +
+            '<small>' + esc(item.period || '') + '</small></span>' +
+          '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+      }
+      return '<button type="button" class="queue-item" data-invoice-id="' + esc(item.invoiceId) + '">' +
+        '<span class="queue-icon tone-danger">' + icon('receipt', 17) + '</span>' +
+        '<span class="queue-copy"><strong>' + esc(t('dashboard.attention.overdue', { number: item.reference })) + '</strong>' +
+          '<small>' + esc([item.tenant, item.room, F.money(item.amount)].filter(Boolean).join(' • ')) + '</small></span>' +
+        '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+    }).join('');
+  }
+
+  function renderUpcoming() {
+    var list = document.getElementById('upcomingList');
+    var count = document.getElementById('upcomingCount');
+    if (!list || !latest) return;
+    var items = latest.upcoming.filter(function (item) {
+      if (item.key === 'maintenanceDue' && Store.can && !Store.can('maintenance.view')) return false;
+      return true;
+    });
+    if (count) count.textContent = String(items.length);
+    if (!items.length) {
+      list.innerHTML = queueEmpty('dashboard.upcomingEmpty', 'calendar');
+      return;
+    }
+    list.innerHTML = items.map(function (item) {
+      if (item.key === 'contractEnd') {
+        return '<button type="button" class="queue-item" data-contract-id="' + esc(item.tenancyId) + '">' +
+          '<span class="queue-icon tone-warning">' + icon('key', 17) + '</span>' +
+          '<span class="queue-copy"><strong>' + esc(t('dashboard.upcoming.contract', { tenant: item.tenant })) + '</strong>' +
+            '<small>' + esc([item.room, F.date(item.date)].filter(Boolean).join(' • ')) + '</small></span>' +
+          '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+      }
+      if (item.key === 'maintenanceDue') {
+        return '<button type="button" class="queue-item" data-dashboard-route="maintenance" data-dashboard-filter="' +
+          esc(JSON.stringify({ status: 'active' })) + '">' +
+          '<span class="queue-icon tone-info">' + icon('warning', 17) + '</span>' +
+          '<span class="queue-copy"><strong>' + esc(item.title) + '</strong>' +
+            '<small>' + esc([item.room, t('maintenance.priority.' + item.priority), F.date(item.date)].filter(Boolean).join(' • ')) + '</small></span>' +
+          '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+      }
+      return '<button type="button" class="queue-item" data-contract-id="' + esc(item.tenancyId) + '">' +
+        '<span class="queue-icon tone-info">' + icon('chart', 17) + '</span>' +
+        '<span class="queue-copy"><strong>' + esc(t('dashboard.upcoming.rentReview')) + '</strong>' +
+          '<small>' + esc([F.money(item.amount), F.date(item.date)].filter(Boolean).join(' • ')) + '</small></span>' +
+        '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
+    }).join('');
+  }
+
+  function renderPortfolio() {
+    var body = document.getElementById('portfolioTableBody');
+    var cards = document.getElementById('portfolioCardList');
+    if (!latest) return;
+    var properties = latest.properties;
+    if (body) {
+      body.innerHTML = properties.length
+        ? properties.map(function (property) {
+          var location = property.location;
+          var rate = property.billed > 0.005 ? Math.min((property.collected / property.billed) * 100, 100) : 0;
+          return '<tr class="portfolio-row" data-location-id="' + esc(location.id) + '" tabindex="0" role="button">' +
+            '<td data-label="' + esc(t('dashboard.property')) + '"><strong>' +
+              esc(langPick(location.nameKm, location.nameEn)) + '</strong>' +
+              '<small class="cell-sub">' + esc(langPick(location.addressKm, location.addressEn)) + '</small></td>' +
+            '<td class="align-right" data-label="' + esc(t('dashboard.rooms')) + '">' + F.number(property.totalRooms) + '</td>' +
+            '<td class="align-right" data-label="' + esc(t('dashboard.occupancy')) + '">' + F.percent(property.occupancyRate, 0) + '</td>' +
+            '<td class="align-right" data-label="' + esc(t('dashboard.billed')) + '">' + F.money(property.billed) + '</td>' +
+            '<td class="align-right" data-label="' + esc(t('dashboard.collectionRate')) + '">' + F.percent(rate, 0) + '</td>' +
+            '<td class="align-right ' + (property.outstanding > 0.005 ? 'text-danger' : 'text-success') +
+              '" data-label="' + esc(t('dashboard.outstanding')) + '">' + F.money(property.outstanding) + '</td>' +
+          '</tr>';
+        }).join('')
+        : '<tr><td colspan="6">' + emptyState(t('common.noData'), 'building') + '</td></tr>';
+    }
+    if (cards) {
+      cards.innerHTML = properties.map(function (property) {
+        var location = property.location;
+        var rate = property.billed > 0.005 ? Math.min((property.collected / property.billed) * 100, 100) : 0;
+        return '<button type="button" class="portfolio-card" data-location-id="' + esc(location.id) + '">' +
+          '<span class="portfolio-card-top"><strong>' + esc(langPick(location.nameKm, location.nameEn)) + '</strong>' +
+            '<span class="pill">' + F.percent(property.occupancyRate, 0) + '</span></span>' +
+          '<span class="portfolio-card-meta">' + esc(langPick(location.addressKm, location.addressEn)) + '</span>' +
+          '<span class="portfolio-card-stats"><span>' + F.number(property.totalRooms) + ' ' + esc(t('common.rooms')) + '</span>' +
+            '<span>' + esc(t('dashboard.collectionRate')) + ': ' + F.percent(rate, 0) + '</span>' +
+            '<span class="' + (property.outstanding > 0.005 ? 'text-danger' : 'text-success') + '">' +
+              esc(t('dashboard.outstanding')) + ': ' + F.money(property.outstanding) + '</span></span></button>';
+      }).join('');
+    }
+  }
+
+  function renderActivity() {
+    var list = document.getElementById('activityList');
+    if (!list || !latest) return;
+    if (!latest.recentActivity.length) {
+      list.innerHTML = queueEmpty('dashboard.activityEmpty', 'clock');
+      return;
+    }
+    list.innerHTML = latest.recentActivity.map(function (item) {
+      return '<button type="button" class="activity-item" data-invoice-id="' + esc(item.invoiceId) + '">' +
+        '<span class="activity-icon ' + (item.type === 'payment' ? 'tone-green' : 'tone-blue') + '">' +
+          icon(item.type === 'payment' ? 'wallet' : 'receipt', 16) + '</span>' +
+        '<span class="activity-copy"><strong>' + esc(item.reference) + '</strong>' +
+          '<small>' + esc(t('dashboard.activity.' + item.type)) + ' • ' + esc(F.date(item.date)) + '</small></span>' +
+        '<span class="activity-amount">' + F.money(item.amount) + '</span></button>';
     }).join('');
   }
 
@@ -144,8 +304,10 @@
       tooltipBody: dark ? '#d1d1d6' : '#3a3a3f',
       pointBorder: dark ? '#1c1c1e' : '#ffffff',
       blue: dark ? '#0a84ff' : '#007aff',
+      blueMuted: dark ? 'rgba(10, 132, 255, 0.42)' : 'rgba(0, 122, 255, 0.36)',
       blueHover: dark ? '#409cff' : '#0062c4',
       green: dark ? '#30d158' : '#34c759',
+      greenMuted: dark ? 'rgba(48, 209, 88, 0.42)' : 'rgba(52, 199, 89, 0.36)',
       greenHover: dark ? '#5de27e' : '#1d7a36',
       orange: dark ? '#ff9f0a' : '#d9730d',
       orangeFill: dark ? 'rgba(255, 159, 10, 0.14)' : 'rgba(217, 115, 13, 0.10)',
@@ -202,7 +364,13 @@
 
     var p = chartPalette();
     var labels = latest.chartPeriods.map(function (period) { return F.monthShort(period); });
-    var lang = I18n.getLanguage();
+    var selectedPeriod = state.period;
+    var billedColors = latest.chartPeriods.map(function (period) {
+      return period === selectedPeriod ? p.blue : p.blueMuted;
+    });
+    var collectedColors = latest.chartPeriods.map(function (period) {
+      return period === selectedPeriod ? p.green : p.greenMuted;
+    });
     Chart.defaults.font.family = p.font;
     Chart.defaults.font.size = 11.5;
     Chart.defaults.color = p.text;
@@ -219,7 +387,16 @@
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
+          ticks: {
+            color: function (ctx) {
+              var period = latest.chartPeriods[ctx.index];
+              return period === selectedPeriod ? p.tooltipTitle : p.text;
+            },
+            font: function (ctx) {
+              var period = latest.chartPeriods[ctx.index];
+              return { family: p.font, size: 11, weight: period === selectedPeriod ? '700' : '500' };
+            }
+          }
         },
         y: {
           beginAtZero: true,
@@ -236,207 +413,24 @@
             {
               label: t('charts.billed'),
               data: latest.revenueSeries.map(function (item) { return item.billed; }),
-              backgroundColor: p.blue,
+              backgroundColor: billedColors,
               hoverBackgroundColor: p.blueHover,
               borderRadius: 7,
-              maxBarThickness: 24
+              maxBarThickness: 26
             },
             {
               label: t('charts.collected'),
               data: latest.revenueSeries.map(function (item) { return item.collected; }),
-              backgroundColor: p.green,
+              backgroundColor: collectedColors,
               hoverBackgroundColor: p.greenHover,
               borderRadius: 7,
-              maxBarThickness: 24
+              maxBarThickness: 26
             }
           ]
         },
         options: revenueOptions
       });
     }
-
-    var utilityCanvas = document.getElementById('utilityChart');
-    if (utilityCanvas) {
-      var utilityOptions = chartBaseOptions(p);
-      utilityOptions.plugins.tooltip.callbacks = {
-        label: function (context) {
-          var unit = context.dataset.yAxisID === 'y1' ? t('common.m3') : t('common.kwh');
-          return ' ' + context.dataset.label + ': ' + F.number(context.parsed.y, 0) + ' ' + unit;
-        }
-      };
-      utilityOptions.scales = {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
-        },
-        y: {
-          beginAtZero: true,
-          position: 'left',
-          grid: { color: p.grid },
-          border: { display: false },
-          title: {
-            display: true,
-            text: t('charts.electricity') + ' (' + t('common.kwh') + ')',
-            font: { family: p.font, size: 10.5 },
-            color: p.muted
-          },
-          ticks: { color: p.text, callback: function (value) { return F.number(value, 0); } }
-        },
-        y1: {
-          beginAtZero: true,
-          position: 'right',
-          grid: { drawOnChartArea: false },
-          border: { display: false },
-          title: {
-            display: true,
-            text: t('charts.water') + ' (' + t('common.m3') + ')',
-            font: { family: p.font, size: 10.5 },
-            color: p.muted
-          },
-          ticks: { color: p.text, callback: function (value) { return F.number(value, 0); } }
-        }
-      };
-      charts.utility = new Chart(utilityCanvas, {
-        type: 'line',
-        data: {
-          labels: labels,
-          datasets: [
-            {
-              label: t('charts.electricity'),
-              data: latest.utilitySeries.map(function (item) { return item.electricity; }),
-              borderColor: p.orange,
-              backgroundColor: p.orangeFill,
-              pointBackgroundColor: p.orange,
-              pointBorderColor: p.pointBorder,
-              pointBorderWidth: 1.5,
-              pointRadius: 3,
-              pointHoverRadius: 5,
-              borderWidth: 2.2,
-              tension: 0.35,
-              fill: true,
-              yAxisID: 'y'
-            },
-            {
-              label: t('charts.water'),
-              data: latest.utilitySeries.map(function (item) { return item.water; }),
-              borderColor: p.teal,
-              backgroundColor: p.tealFill,
-              pointBackgroundColor: p.teal,
-              pointBorderColor: p.pointBorder,
-              pointBorderWidth: 1.5,
-              pointRadius: 3,
-              pointHoverRadius: 5,
-              borderWidth: 2.2,
-              tension: 0.35,
-              fill: true,
-              yAxisID: 'y1'
-            }
-          ]
-        },
-        options: utilityOptions
-      });
-    }
-
-    var occupancyCanvas = document.getElementById('occupancyChart');
-    if (occupancyCanvas) {
-      var occupancyOptions = chartBaseOptions(p);
-      occupancyOptions.plugins.legend.position = 'bottom';
-      occupancyOptions.plugins.legend.align = 'center';
-      occupancyOptions.plugins.tooltip.callbacks = {
-        label: function (context) {
-          return ' ' + context.label + ': ' + F.number(context.parsed, 0) + ' ' + t('common.rooms');
-        }
-      };
-      occupancyOptions.cutout = '75%';
-      charts.occupancy = new Chart(occupancyCanvas, {
-        type: 'doughnut',
-        data: {
-          labels: [t('charts.occupied'), t('charts.vacant'), t('charts.otherStatuses')],
-          datasets: [{
-            data: [latest.occupancy.occupied, latest.occupancy.vacant, latest.occupancy.other],
-            backgroundColor: [p.green, p.neutral, p.orange],
-            hoverBackgroundColor: [p.greenHover, p.neutralHover, p.orangeHover],
-            borderWidth: 0,
-            hoverOffset: 4
-          }]
-        },
-        options: occupancyOptions
-      });
-    }
-
-    var outstandingCanvas = document.getElementById('outstandingChart');
-    if (outstandingCanvas) {
-      var outstandingOptions = chartBaseOptions(p);
-      outstandingOptions.plugins.legend.display = false;
-      outstandingOptions.plugins.tooltip.callbacks = {
-        label: function (context) { return ' ' + F.money(context.parsed.y); }
-      };
-      outstandingOptions.scales = {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: p.text, font: { family: p.font, size: 10.5 } }
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: p.grid },
-          border: { display: false },
-          ticks: { color: p.text, callback: function (value) { return F.compactMoney(value); } }
-        }
-      };
-      charts.outstanding = new Chart(outstandingCanvas, {
-        type: 'bar',
-        data: {
-          labels: labels,
-          datasets: [{
-            label: t('charts.outstanding'),
-            data: latest.outstandingSeries.map(function (item) { return item.amount; }),
-            backgroundColor: p.red,
-            hoverBackgroundColor: p.redHover,
-            borderRadius: 7,
-            maxBarThickness: 24
-          }]
-        },
-        options: outstandingOptions
-      });
-    }
-
-    var rate = document.getElementById('occupancyRate');
-    if (rate) rate.textContent = F.percent(latest.occupancy.rate, 0);
-    // Language-sensitive canvas labels
-    if (lang) { /* language is read through t() during chart creation */ }
-  }
-
-  function invoiceRow(invoice) {
-    var tenantName = invoice.tenant ? langPick(invoice.tenant.nameKm, invoice.tenant.nameEn) : '—';
-    var locationName = langPick(invoice.locationNameKm, invoice.locationNameEn);
-    return '<tr class="invoice-row" data-invoice-id="' + esc(invoice.id) + '" tabindex="0" role="button">' +
-      '<td><span class="invoice-number">' + esc(invoice.invoiceNumber) + '</span>' +
-        '<small class="cell-sub">' + esc(F.shortDate(invoice.issueDate)) + '</small></td>' +
-      '<td><div class="tenant-cell"><strong>' + esc(tenantName) + '</strong>' +
-        '<span>' + esc(t('invoices.room')) + ' ' + esc(invoice.roomLabel) + ' • ' + esc(locationName) + '</span></div></td>' +
-      '<td class="align-right"><span class="amount">' + F.money(invoice.total) + '</span></td>' +
-      '<td class="align-right"><span class="amount ' + (invoice.balance > 0 ? 'text-danger' : 'text-success') + '">' +
-        F.money(invoice.balance) + '</span></td>' +
-      '<td>' + statusBadge(invoice.displayStatus) + '</td>' +
-      '<td class="cell-arrow">' + icon('chevronRight', 16) + '</td>' +
-      '</tr>';
-  }
-
-  function invoiceCard(invoice) {
-    var tenantName = invoice.tenant ? langPick(invoice.tenant.nameKm, invoice.tenant.nameEn) : '—';
-    var locationName = langPick(invoice.locationNameKm, invoice.locationNameEn);
-    return '<button type="button" class="invoice-list-card" data-invoice-id="' + esc(invoice.id) + '">' +
-      '<span class="invoice-card-top"><span class="invoice-number">' + esc(invoice.invoiceNumber) + '</span>' +
-        statusBadge(invoice.displayStatus) + '</span>' +
-      '<span class="invoice-card-main"><span class="tenant-cell"><strong>' + esc(tenantName) + '</strong>' +
-        '<span>' + esc(t('invoices.room')) + ' ' + esc(invoice.roomLabel) + ' • ' + esc(locationName) + '</span></span>' +
-        '<span class="invoice-card-total">' + F.money(invoice.total) + '</span></span>' +
-      '<span class="invoice-card-foot"><span>' + esc(F.monthLabel(invoice.billingPeriod)) + '</span>' +
-        '<span class="' + (invoice.balance > 0 ? 'text-danger' : 'text-success') + '">' +
-          esc(t('invoices.balance')) + ': ' + F.money(invoice.balance) + '</span></span>' +
-      '</button>';
   }
 
   function emptyState(message, iconName) {
@@ -444,61 +438,29 @@
       '<p>' + esc(message) + '</p></div>';
   }
 
-  function renderInvoices() {
-    var body = document.getElementById('invoiceTableBody');
-    var cards = document.getElementById('invoiceCardList');
-    var count = document.getElementById('invoiceCount');
-    if (!latest) return;
-    var invoices = latest.recentInvoices;
-    if (count) count.textContent = t('invoices.count', { count: invoices.length });
-
-    if (body) {
-      body.innerHTML = invoices.length
-        ? invoices.map(invoiceRow).join('')
-        : '<tr><td colspan="6">' + emptyState(t('common.noData'), 'receipt') + '</td></tr>';
-    }
-    if (cards) {
-      cards.innerHTML = invoices.length
-        ? invoices.map(invoiceCard).join('')
-        : emptyState(t('common.noData'), 'receipt');
-    }
-  }
-
-  function renderReminders() {
-    var container = document.getElementById('remindersList');
-    if (!container || !latest) return;
-    if (!latest.reminders.length) {
-      container.innerHTML = '<div class="reminder-empty">' +
-        '<span class="reminder-empty-icon">' + icon('checkout', 24) + '</span>' +
-        '<p>' + esc(t('reminders.empty')) + '</p></div>';
-      return;
-    }
-    container.innerHTML = latest.reminders.map(function (reminder) {
-      var title = t(reminder.titleKey, reminder.titleParams);
-      var body = t(reminder.bodyKey, reminder.bodyParams);
-      return '<button type="button" class="reminder-item" data-reminder-id="' + esc(reminder.id) + '"' +
-        (reminder.invoiceId ? ' data-invoice-id="' + esc(reminder.invoiceId) + '"' : '') +
-        (reminder.roomId ? ' data-room-id="' + esc(reminder.roomId) + '"' : '') + '>' +
-        '<span class="reminder-icon reminder-' + esc(reminder.severity) + '">' + icon(reminder.icon, 18) + '</span>' +
-        '<span class="reminder-copy"><strong>' + esc(title) + '</strong><small>' + esc(body) + '</small></span>' +
-        '<span class="reminder-chevron">' + icon('chevronRight', 16) + '</span>' +
-        '</button>';
-    }).join('');
+  function syncHeaderActions() {
+    var genBtn = document.getElementById('dashGenerateBtn');
+    var payBtn = document.getElementById('dashPaymentBtn');
+    if (genBtn) genBtn.hidden = !(Store && Store.can && Store.can('invoices.manage'));
+    if (payBtn) payBtn.hidden = !(Store && Store.can && Store.can('payments.manage'));
   }
 
   function render() {
     latest = Store.getDashboard({ period: state.period, locationId: state.locationId });
+    syncHeaderActions();
     var periodLabel = document.getElementById('periodLabel');
     if (periodLabel) periodLabel.textContent = F.monthLabel(state.period);
     var lastUpdated = document.getElementById('dashboardLastUpdated');
     if (lastUpdated) {
       lastUpdated.textContent = t('common.lastChanged') + ': ' + F.dateTime(Store.getLastUpdated('dashboard'));
     }
+    renderAlerts();
     renderSummary();
-    renderProperties();
+    renderAttention();
+    renderUpcoming();
     renderCharts();
-    renderInvoices();
-    renderReminders();
+    renderPortfolio();
+    renderActivity();
   }
 
   /* ------------------------------------------------------------ details */
@@ -711,10 +673,18 @@
       subtitle: room ? t('details.roomNumber') + ' ' + room.number + ' • ' +
         (location ? langPick(location.nameKm, location.nameEn) : '') : '',
       body: body,
-      footer: '<button type="button" class="button button-primary" data-close-modal>' +
+      footer: '<button type="button" class="button button-secondary" data-tenant-statement>' +
+        esc(t('statement.open')) + '</button>' +
+        '<button type="button" class="button button-primary" data-close-modal>' +
         esc(t('common.close')) + '</button>',
       onOpen: function (dialog) {
         dialog.querySelector('[data-close-modal]').addEventListener('click', UI.closeModal);
+        var statement = dialog.querySelector('[data-tenant-statement]');
+        if (statement) {
+          statement.addEventListener('click', function () {
+            if (RRMS.Extra && RRMS.Extra.statement) RRMS.Extra.statement.open(tenant.id);
+          });
+        }
         dialog.querySelectorAll('[data-open-invoice]').forEach(function (button) {
           button.addEventListener('click', function () {
             var id = button.getAttribute('data-open-invoice');
@@ -826,51 +796,94 @@
       });
     }
 
-    var propertyGrid = document.getElementById('propertyGrid');
-    if (propertyGrid) {
-      propertyGrid.addEventListener('click', function (event) {
-        var button = event.target.closest('[data-location-id]');
-        if (!button) return;
-        var id = button.getAttribute('data-location-id');
-        state.locationId = id;
-        if (locationSelect) locationSelect.value = id;
-        render();
-        var location = Store.getLocation(id);
-        UI.toast(t('toast.filtered', {
-          location: location ? langPick(location.nameKm, location.nameEn) : id
-        }), 'success');
-        var main = document.getElementById('mainContent');
-        if (main) main.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    function applyLocation(id) {
+      var location = Store.getLocation(id);
+      if (!location) return;
+      state.locationId = id;
+      if (locationSelect) locationSelect.value = id;
+      render();
+      UI.toast(t('toast.filtered', {
+        location: langPick(location.nameKm, location.nameEn)
+      }), 'success');
+      var main = document.getElementById('mainContent');
+      if (main) main.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function invoiceHandler(event) {
-      var target = event.target.closest('[data-invoice-id]');
-      if (!target) return;
+    function dashboardHandler(event) {
       if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
-      if (event.type === 'keydown') event.preventDefault();
-      openInvoice(target.getAttribute('data-invoice-id'));
+      var target = event.target.closest('[data-dashboard-route]');
+      if (target) {
+        if (event.type === 'keydown') event.preventDefault();
+        var route = target.getAttribute('data-dashboard-route');
+        var filter = null;
+        try { filter = JSON.parse(target.getAttribute('data-dashboard-filter') || '{}'); } catch (error) { filter = null; }
+        if (RRMS.Manager && typeof RRMS.Manager.navigateFiltered === 'function') {
+          RRMS.Manager.navigateFiltered(route, filter || {});
+        }
+        return;
+      }
+      var contract = event.target.closest('[data-contract-id]');
+      if (contract) {
+        if (event.type === 'keydown') event.preventDefault();
+        if (RRMS.Manager && typeof RRMS.Manager.openContract === 'function') {
+          RRMS.Manager.openContract(contract.getAttribute('data-contract-id'));
+        }
+        return;
+      }
+      var invoice = event.target.closest('[data-invoice-id]');
+      if (invoice) {
+        if (event.type === 'keydown') event.preventDefault();
+        openInvoice(invoice.getAttribute('data-invoice-id'));
+        return;
+      }
+      var locationRow = event.target.closest('[data-location-id]');
+      if (locationRow) {
+        if (event.type === 'keydown') event.preventDefault();
+        applyLocation(locationRow.getAttribute('data-location-id'));
+      }
     }
 
-    var tableBody = document.getElementById('invoiceTableBody');
-    if (tableBody) {
-      tableBody.addEventListener('click', invoiceHandler);
-      tableBody.addEventListener('keydown', invoiceHandler);
-    }
-    var cardList = document.getElementById('invoiceCardList');
-    if (cardList) cardList.addEventListener('click', invoiceHandler);
-
-    var reminders = document.getElementById('remindersList');
-    if (reminders) {
-      reminders.addEventListener('click', function (event) {
-        var button = event.target.closest('[data-reminder-id]');
-        if (!button) return;
-        var invoiceId = button.getAttribute('data-invoice-id');
-        var roomId = button.getAttribute('data-room-id');
-        if (invoiceId) openInvoice(invoiceId);
-        else if (roomId) openRoom(roomId);
+    var dashboardView = document.getElementById('dashboardView');
+    if (dashboardView) {
+      dashboardView.addEventListener('click', dashboardHandler);
+      dashboardView.addEventListener('keydown', function (event) {
+        if (event.target.matches('.portfolio-row')) dashboardHandler(event);
       });
     }
+
+    var viewAll = document.getElementById('portfolioViewAll');
+    if (viewAll) {
+      viewAll.addEventListener('click', function () {
+        if (RRMS.Manager && typeof RRMS.Manager.navigate === 'function') RRMS.Manager.navigate('locations');
+      });
+    }
+
+    var dashGenerateBtn = document.getElementById('dashGenerateBtn');
+    if (dashGenerateBtn) {
+      dashGenerateBtn.addEventListener('click', function () {
+        if (RRMS.Manager && typeof RRMS.Manager.openGenerateInvoices === 'function') {
+          RRMS.Manager.openGenerateInvoices();
+        } else if (RRMS.Manager && typeof RRMS.Manager.navigate === 'function') {
+          RRMS.Manager.navigate('invoices');
+        }
+      });
+    }
+
+    var dashPaymentBtn = document.getElementById('dashPaymentBtn');
+    if (dashPaymentBtn) {
+      dashPaymentBtn.addEventListener('click', function () {
+        if (RRMS.Manager && typeof RRMS.Manager.openPaymentForm === 'function') {
+          RRMS.Manager.openPaymentForm();
+        } else if (RRMS.Manager && typeof RRMS.Manager.navigate === 'function') {
+          RRMS.Manager.navigate('payments');
+        }
+      });
+    }
+
+    document.addEventListener('rrms:role-change', function () {
+      if (!latest) return;
+      render();
+    });
 
     document.addEventListener('rrms:open-invoice', function (event) {
       openInvoice(event.detail.id);
@@ -893,23 +906,12 @@
     document.addEventListener('rrms:language', function () {
       buildFilters();
       render();
-      if (quickFilterIndicator) quickFilterIndicator.update(true);
     });
     document.addEventListener('rrms:theme', function () {
       if (!latest) return;
       var view = document.getElementById('dashboardView');
       if (view && view.hidden) return;
       renderCharts();
-    });
-  }
-
-  function initQuickFilterIndicator() {
-    var quickFilters = document.getElementById('quickFilters');
-    if (!quickFilters || !RRMS.Motion || typeof RRMS.Motion.attachSlidingIndicator !== 'function') return;
-    quickFilters.classList.add('has-indicator');
-    quickFilterIndicator = RRMS.Motion.attachSlidingIndicator(quickFilters, '.chip', '.is-active', {
-      axis: 'x',
-      response: 0.28
     });
   }
 
@@ -926,9 +928,7 @@
     state.locationId = 'all';
     buildFilters();
     bindEvents();
-    initQuickFilterIndicator();
     render();
-    if (quickFilterIndicator) quickFilterIndicator.update(true);
     document.body.classList.add('dashboard-ready');
   }
 
@@ -941,7 +941,6 @@
       if (!Store) return;
       buildFilters();
       render();
-      if (quickFilterIndicator) quickFilterIndicator.update(true);
     }
   };
 

@@ -18,7 +18,11 @@
     meterReadings: 'gauge',
     invoices: 'receipt',
     payments: 'wallet',
+    expenses: 'wallet',
     reports: 'chart',
+    maintenance: 'warning',
+    users: 'users',
+    audit: 'clock',
     settings: 'settings'
   };
 
@@ -30,7 +34,11 @@
     meterReadings: 'meters.subtitle',
     invoices: 'invoices.subtitle',
     payments: 'payments.subtitle',
+    expenses: 'expenses.subtitle',
     reports: 'reports.subtitle',
+    maintenance: 'maintenance.subtitle',
+    users: 'users.subtitle',
+    audit: 'audit.subtitle',
     settings: 'settings.subtitle'
   };
 
@@ -50,6 +58,9 @@
 
   function setPopover(panel, open, trigger) {
     if (!panel) return;
+    if (trigger && typeof trigger.setAttribute === 'function') {
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
     if (Motion && typeof Motion.setPopoverOpen === 'function') {
       Motion.setPopoverOpen(panel, open, trigger);
     } else {
@@ -59,9 +70,15 @@
 
   function openAboutModal() {
     var language = I18n.getLanguage() === 'km' ? t('lang.km') : t('lang.en');
+    var lastUpdated = Store && typeof Store.getLastUpdated === 'function'
+      ? Store.getLastUpdated('overall')
+      : null;
+    var lastChangedText = lastUpdated && F && typeof F.dateTime === 'function'
+      ? F.dateTime(lastUpdated)
+      : '—';
     UI.modal({
       title: t('about.title'),
-      kicker: 'RBMS',
+      kicker: RRMS.Config.appName(I18n.getLanguage()),
       size: 'sm',
       body:
         '<div class="about-badge">' + Icons.svg('info', 18) + '<span>' +
@@ -72,8 +89,16 @@
             UI.esc(RRMS.Config.version) + '</strong></div>' +
           '<div class="detail-item"><span>' + UI.esc(t('settings.dataSource')) + '</span><strong>' +
             UI.esc(t('settings.dataSourceLocal')) + '</strong></div>' +
+          '<div class="detail-item"><span>' + UI.esc(t('settings.storage')) + '</span><strong>' +
+            UI.esc(t('settings.localData')) + '</strong></div>' +
           '<div class="detail-item"><span>' + UI.esc(t('nav.language')) + '</span><strong>' +
             UI.esc(language) + '</strong></div>' +
+          '<div class="detail-item"><span>' + UI.esc(t('common.lastChanged')) + '</span><strong>' +
+            UI.esc(lastChangedText) + '</strong></div>' +
+        '</div>' +
+        '<div class="about-shortcuts">' +
+          '<strong>' + UI.esc(t('about.shortcutsTitle')) + '</strong>' +
+          '<p>' + UI.esc(t('about.shortcutsBody')) + '</p>' +
         '</div>' +
         '<p class="modal-note">' + UI.esc(t('about.dataNote')) + '</p>',
       footer: '<button type="button" class="button button-primary" data-close-modal>' +
@@ -84,15 +109,76 @@
     });
   }
 
+  var ROUTE_PERMISSIONS = {
+    expenses: 'expenses.view',
+    reports: 'reports.view',
+    maintenance: 'maintenance.view',
+    users: 'users.manage',
+    audit: 'audit.view'
+  };
+
+  var QUICK_ACTIONS = [
+    { key: 'addTenant', module: 'tenants', icon: 'userPlus', permission: 'tenants.manage' },
+    { key: 'addRoom', module: 'rooms', icon: 'door', permission: 'rooms.manage' },
+    { key: 'recordReading', module: 'meterReadings', icon: 'gauge', permission: 'readings.manage' },
+    { key: 'createInvoice', module: 'invoices', icon: 'receipt', permission: 'invoices.manage' },
+    { key: 'addExpense', module: 'expenses', icon: 'wallet', permission: 'expenses.manage' },
+    { key: 'addMaintenance', module: 'maintenance', icon: 'warning', permission: 'maintenance.manage' }
+  ];
+
+  function canPerm(permission) {
+    return !permission || !Store || typeof Store.can !== 'function' || Store.can(permission);
+  }
+
+  function canViewRoute(routeKey) {
+    var perm = ROUTE_PERMISSIONS[routeKey];
+    return canPerm(perm);
+  }
+
+  function availableQuickActions() {
+    return QUICK_ACTIONS.filter(function (action) {
+      return canPerm(action.permission);
+    });
+  }
+
+  function syncPermissions() {
+    var nav = document.getElementById('sidebarNav');
+    if (nav) {
+      nav.querySelectorAll('[data-nav]').forEach(function (button) {
+        var key = button.getAttribute('data-nav');
+        button.hidden = !canViewRoute(key);
+      });
+      // Hide empty group headers when every item until the next .nav-label is hidden
+      var children = Array.prototype.slice.call(nav.children);
+      for (var i = 0; i < children.length; i += 1) {
+        if (!children[i].classList.contains('nav-label')) continue;
+        var hasVisible = false;
+        for (var j = i + 1; j < children.length && !children[j].classList.contains('nav-label'); j += 1) {
+          if (!children[j].hidden) { hasVisible = true; break; }
+        }
+        children[i].hidden = !hasVisible;
+      }
+    }
+    var allowedQuick = availableQuickActions();
+    var fab = document.getElementById('fabButton');
+    var quickAdd = document.getElementById('desktopQuickAddBtn');
+    if (fab) fab.hidden = !allowedQuick.length;
+    if (quickAdd) quickAdd.hidden = !allowedQuick.length;
+    updateNavIndicator(true);
+  }
+
   function openMoreSheet() {
     var groups = [
       { label: 'nav.portfolio', keys: ['locations', 'tenancies'] },
       { label: 'nav.billing', keys: ['meterReadings', 'payments'] },
-      { label: 'nav.finance', keys: ['reports'] },
-      { label: 'nav.administration', keys: ['settings'] }
+      { label: 'nav.finance', keys: ['expenses', 'reports'] },
+      { label: 'nav.operations', keys: ['maintenance'] },
+      { label: 'nav.administration', keys: ['users', 'audit', 'settings'] }
     ];
     var moduleSections = groups.map(function (group) {
-      var rows = group.keys.map(function (key) {
+      var visibleKeys = group.keys.filter(canViewRoute);
+      if (!visibleKeys.length) return '';
+      var rows = visibleKeys.map(function (key) {
         return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
           '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 18) + '</span>' +
           '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
@@ -108,8 +194,21 @@
 
     var lang = I18n.getLanguage();
     var theme = Motion ? Motion.getTheme() : 'light';
+    var activeRole = Store && typeof Store.getRole === 'function' ? Store.getRole() : 'admin';
+    var roleSection = Auth && typeof Auth.isDemo === 'function' && Auth.isDemo()
+      ? '<div class="sheet-section">' +
+          '<p class="sheet-label">' + UI.esc(t('users.switchRole')) + '</p>' +
+          '<div class="lang-segment lang-segment-wide" data-role-segment role="group" aria-label="' + UI.esc(t('users.switchRole')) + '">' +
+            ['admin', 'manager', 'accountant', 'viewer'].map(function (roleKey) {
+              return '<button type="button" data-set-role="' + roleKey + '" class="' +
+                (activeRole === roleKey ? 'is-active' : '') + '">' + UI.esc(t('roles.' + roleKey)) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
     var body =
       moduleSections +
+      roleSection +
       '<div class="sheet-section">' +
         '<p class="sheet-label">' + UI.esc(t('theme.appearance')) + '</p>' +
         '<div class="lang-segment lang-segment-wide" data-theme-segment role="group" aria-label="' + UI.esc(t('theme.appearance')) + '">' +
@@ -183,6 +282,16 @@
         }, 160);
       });
     });
+    handle.dialog.querySelectorAll('[data-set-role]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var nextRole = button.getAttribute('data-set-role');
+        if (Auth && typeof Auth.setRole === 'function') {
+          session = Auth.setRole(nextRole) || session;
+          UI.closeModal();
+          UI.toast(t('users.roleSwitched', { role: t('roles.' + nextRole) }), 'success');
+        }
+      });
+    });
     handle.dialog.querySelectorAll('[data-set-lang]').forEach(function (button) {
       button.addEventListener('click', function () {
         var langValue = button.getAttribute('data-set-lang');
@@ -207,12 +316,11 @@
   }
 
   function openQuickActions() {
-    var actions = [
-      { key: 'addTenant', module: 'tenants', icon: 'userPlus' },
-      { key: 'addRoom', module: 'rooms', icon: 'door' },
-      { key: 'recordReading', module: 'meterReadings', icon: 'gauge' },
-      { key: 'createInvoice', module: 'invoices', icon: 'receipt' }
-    ];
+    var actions = availableQuickActions();
+    if (!actions.length) {
+      UI.toast(t('permission.denied'), 'error');
+      return;
+    }
     var body = '<div class="action-list">' + actions.map(function (action) {
       return '<button type="button" class="action-row" data-fab-action="' + action.module + '">' +
         '<span class="action-icon">' + Icons.svg(action.icon, 19) + '</span>' +
@@ -279,10 +387,12 @@
   }
 
   function updateUserUi() {
+    session = Auth.getSession() || session;
     if (!session) return;
     var name = Auth.displayName(session, t);
-    var role = t('topbar.userRole');
-    var avatar = session.user.demo ? 'A' : UI.initials(name || session.user.email);
+    var roleKey = Store && typeof Store.getRole === 'function' ? Store.getRole() : (session.user.role || 'admin');
+    var role = t('roles.' + roleKey);
+    var avatar = session.user.demo ? roleKey.charAt(0).toUpperCase() : UI.initials(name || session.user.email);
     document.querySelectorAll('[data-user-name]').forEach(function (node) { node.textContent = name; });
     document.querySelectorAll('[data-user-role]').forEach(function (node) { node.textContent = role; });
     document.querySelectorAll('[data-user-avatar]').forEach(function (node) {
@@ -312,7 +422,7 @@
       var title = langPick(result.titleKm, result.titleEn);
       var subtitle = langPick(result.subtitleKm, result.subtitleEn);
       var meta = langPick(result.metaKm, result.metaEn);
-      return '<button type="button" class="search-result" data-result-type="' + UI.esc(result.type) +
+      return '<button type="button" class="search-result" role="option" data-result-type="' + UI.esc(result.type) +
         '" data-result-id="' + UI.esc(result.id) + '">' +
         '<span class="search-result-icon">' + Icons.svg(
           result.type === 'tenant' ? 'user' :
@@ -419,9 +529,18 @@
         input.select();
       }
       if (event.key === 'Escape') {
+        var notifPanelEl = document.getElementById('notifPanel');
+        var notifBtnEl = document.getElementById('notifButton');
+        var langMenuEl = document.getElementById('langMenu');
+        var langBtnEl = document.getElementById('langButton');
+        var notifWasOpen = notifPanelEl && !notifPanelEl.hidden;
+        var langWasOpen = langMenuEl && !langMenuEl.hidden;
+        var activeEl = document.activeElement;
         closePanel();
-        setPopover(document.getElementById('notifPanel'), false, document.getElementById('notifButton'));
-        setPopover(document.getElementById('langMenu'), false, document.getElementById('langButton'));
+        setPopover(notifPanelEl, false, notifBtnEl);
+        setPopover(langMenuEl, false, langBtnEl);
+        if (langWasOpen && langMenuEl.contains(activeEl) && langBtnEl) langBtnEl.focus();
+        else if (notifWasOpen && notifPanelEl.contains(activeEl) && notifBtnEl) notifBtnEl.focus();
       }
     });
 
@@ -662,6 +781,25 @@
         }
         setPopover(menu, isOpening, button);
       });
+      button.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          setPopover(document.getElementById('notifPanel'), false, document.getElementById('notifButton'));
+          setPopover(menu, true, button);
+          var activeItem = menu.querySelector('[data-set-lang].is-active') || menu.querySelector('[data-set-lang]');
+          if (activeItem) activeItem.focus();
+        }
+      });
+      menu.addEventListener('keydown', function (event) {
+        var items = Array.prototype.slice.call(menu.querySelectorAll('[data-set-lang]'));
+        var idx = items.indexOf(document.activeElement);
+        if (!items.length || idx === -1) return;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          var step = event.key === 'ArrowDown' ? 1 : -1;
+          items[(idx + step + items.length) % items.length].focus();
+        }
+      });
       menu.querySelectorAll('[data-set-lang]').forEach(function (item) {
         item.addEventListener('click', function () {
           setPopover(menu, false, button);
@@ -718,9 +856,18 @@
     document.querySelectorAll('[data-app-version]').forEach(function (node) {
       node.textContent = 'v' + RRMS.Config.version;
     });
-    document.addEventListener('rrms:data-change', function () {
+    document.addEventListener('rrms:data-change', function (event) {
       renderNotifications();
+      var act = event && event.detail && event.detail.action;
+      if (act === 'role:update' || act === 'role:reset' || act === 'data:import' || act === 'data:restoreBackup' || act === 'demo:reset') {
+        syncPermissions();
+      }
     });
+    document.addEventListener('rrms:role-change', function () {
+      updateUserUi();
+      syncPermissions();
+    });
+    syncPermissions();
     if (RRMS.Manager) RRMS.Manager.init();
     updateNavIndicator(true);
 
@@ -732,7 +879,8 @@
     openMoreSheet: openMoreSheet,
     openAboutModal: openAboutModal,
     openDemoModal: openAboutModal,
-    updateNavIndicator: updateNavIndicator
+    updateNavIndicator: updateNavIndicator,
+    syncPermissions: syncPermissions
   };
 
   document.addEventListener('DOMContentLoaded', function () {

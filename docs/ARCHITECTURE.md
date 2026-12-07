@@ -15,10 +15,11 @@ payments, tenancy overlap validation, role checks, an audit trail and validated 
 imports with automatic backups. The SQL schema remains the durable target and adds
 line-item and payment-allocation ledgers that the demo does not yet model.
 
-All seven delivery phases are implemented. The interface is one shell with two view
-stacks: the dashboard (`#/dashboard`) and the management modules (`#/locations`,
-`#/rooms`, `#/tenants`, `#/tenancies`, `#/meters`, `#/invoices`, `#/payments`,
-`#/reports`, `#/settings`).
+All seven delivery phases and UX/workflow releases **R1–R6** are implemented. The interface
+is one shell with two view stacks: the action-first dashboard (`#/dashboard`) and thirteen
+management modules grouped by workflow (`#/locations`, `#/rooms`, `#/tenants`,
+`#/tenancies`, `#/meters`, `#/invoices`, `#/payments`, `#/expenses`, `#/reports`,
+`#/maintenance`, `#/users`, `#/audit`, `#/settings`).
 
 ---
 
@@ -31,11 +32,11 @@ flowchart TB
     Shell["app.js · ui.js · icons.js"]
     I18n["translations.js · translations-extended.js<br/>i18n.js · format.js"]
     Dashboard["dashboard.js<br/>filters · charts · modals"]
-    Manager["manager.js<br/>locations · rooms · tenants · tenancies<br/>meters · invoices · payments · reports · settings"]
-    Store["store.js<br/>domain queries, CRUD + aggregation"]
+    Manager["manager.js · extensions.js<br/>13 workflow modules + R3–R5 governance"]
+    Store["store.js<br/>domain queries, CRUD + migration"]
     Demo["demo-data.js<br/>deterministic records"]
     Chart["Chart.js 4.4.7<br/>(self-hosted)"]
-    Storage[("localStorage<br/>language · session · sidebar<br/>demo snapshot")]
+    Storage[("localStorage<br/>language · session · sidebar<br/>demo snapshot + backup")]
   end
 
   subgraph Backend["Supabase (target, Phase 2+)"]
@@ -77,17 +78,17 @@ Runtime rules:
 
 | Layer | Files | Responsibility |
 | --- | --- | --- |
-| Pages | `index.html`, `login.html`, `pages/dashboard.html` | Semantic shells, two view stacks (dashboard + modules), stable element IDs, accessible labels |
+| Pages | `index.html`, `login.html`, `pages/dashboard.html` | Semantic shells, two view stacks (dashboard + modules), skip links, ARIA landmarks/roles |
 | Configuration | `js/config.js` | Demo mode, language defaults, currency, storage keys, phase/version, Supabase placeholders |
-| Presentation shell | `js/app.js`, `js/ui.js`, `js/icons.js` | Sidebar/top bar, hash routing, search, notifications, modals, toasts |
-| Localization | `js/translations.js`, `js/translations-extended.js`, `js/i18n.js`, `js/format.js` | Central dictionaries (merged at load), DOM binding, language state, money/date/period formats |
-| Dashboard | `js/dashboard.js` | Filters, KPIs, property cards, four charts, invoice table, reminders, detail views |
-| Shared UI kits | `js/validation.js`, `js/table-kit.js` | Pure field-level validation rules (blur + submit) and progressive table enhancement (sort, pagination, sticky header, no-results state, row overflow menus) |
-| Management modules | `js/manager.js` | Locations, rooms, tenants, tenancies, readings, invoices, payments, reports, settings |
-| Domain/data | `js/store.js` | Joins, totals, balances, occupancy, search, CRUD, local persistence, reminder derivation |
+| Presentation shell | `js/app.js`, `js/ui.js`, `js/icons.js`, `js/motion.js` | RBAC-aware sidebar/top bar, hash routing, combobox Spotlight search, notifications, focus-trapped modals, toasts, About dialog & Light/Dark theme |
+| Localization | `js/translations.js`, `js/translations-extended.js`, `js/i18n.js`, `js/format.js` | Central dictionaries (1,342 bilingual keys merged at load; base keys self-contained for `login.html`), DOM binding, money/date/period formats |
+| Dashboard | `js/dashboard.js` | Priority alert strip, 4 KPIs, Needs attention & Upcoming queues, single 6-month revenue chart, 6-column portfolio table, recent activity & detail modals |
+| Shared UI kits | `js/validation.js`, `js/table-kit.js` | Pure field-level validation rules (blur + submit) and progressive table enhancement (sort, pagination, sticky header, `aria-live` status, keyboard row menus) |
+| Management modules | `js/manager.js`, `js/extensions.js` | Core portfolio/billing/ranged reports/sectioned settings (`manager.js`) plus R3–R5 extensions (`extensions.js`: contract workspace, receipts, tenant statements, expenses, maintenance detail/cancel, editable roles, audit drill-down) |
+| Domain/data | `js/store.js` | Joins, totals, balances, occupancy, search, CRUD, RBAC enforcement, legacy import migration (`migrateDataset`), local snapshot + restore backup |
 | Demo source | `js/demo-data.js` | Seeded 12-month record generator (seed `20261112`) |
 | Auth | `js/auth.js` | Demo session (12 h) and optional Supabase Auth adapter |
-| Styling | `css/*.css` | Design tokens, shell, components, dashboard, management modules, responsive and print rules |
+| Styling | `css/*.css` | Design tokens, shell, components, dashboard, management modules, `prefers-reduced-motion`, `prefers-contrast`, `forced-colors` & A4 print rules |
 
 ### Data flow: dashboard render
 
@@ -104,8 +105,8 @@ sequenceDiagram
   D->>S: getDashboard({ period, locationId })
   S->>G: build() (once per page load)
   G-->>S: locations, rooms, tenants, readings, invoices, payments
-  S-->>D: KPIs, property summaries, 12-month series, invoices, reminders
-  D->>C: render revenue, occupancy, utility, outstanding charts
+  S-->>D: alerts, 4 KPIs, attention/upcoming queues, 6-month revenue series, portfolio & activity
+  D->>C: render single 6-month Billed vs. Collected chart
   U->>D: Open invoice
   D->>S: getInvoiceDetails(id)
   S-->>D: invoice + line items + meter readings + payments
@@ -169,23 +170,33 @@ getTenantDetails(id)          getRoomDetails(id)      getOpenInvoicesForTenant(i
 tenancyForRoom(id)            displayStatus(invoice)  search(query)
 getLocationList()             getRoomList(f)          getTenantList(f)
 getTenancyList(f)             getInvoiceList(f)       getPaymentList(f)
-getReportData(period, loc)
+getExpenseList(f)             getMaintenanceList(f)   getUsers()
+getTenancyContract(id)        getRentReviews(id)      getDepositSummary(id)
+getAging(asOf, loc)           getTenantStatement(...) getProfitLoss(...)
+getRentRoll(period, loc)      getReportData(...)      getReportRange(...)
 
 -- writes (all return { ok, record } or { ok: false, code, params })
 createLocation / updateLocation / deleteLocation
 createRoom / updateRoom / deleteRoom
 createTenant / updateTenant / deleteTenant
 assignTenant / endTenancy / updateTenancy / deleteTenancy
+renewTenancy / reviewRent / addDepositTransaction
+setMoveOutChecklistItem / completeMoveOut
 saveReading / deleteReading
 generateInvoices / createInvoice / updateInvoice
 finalizeInvoice / finalizeInvoices / cancelInvoice / voidInvoice / deleteInvoice
 recordPayment / voidPayment / deletePayment (compatibility alias)
+createExpense / updateExpense / voidExpense
+createMaintenance / updateMaintenance / deleteMaintenance
+createUser / updateUser
 updateSettings / resetDemoData
 previewImport / importData / restoreBackup
 
--- Phase 7 helpers
+-- RBAC, audit & backup helpers
 can(permission)               getRole()               getRoleMatrix()
-getAuditLog(limit)            hasBackup()             getBackupInfo()
+getAuditLog(limit)            getAuditEntries(f)      getAuditFacets()
+hasBackup()                   getBackupInfo()         getExpenseCategories()
+getMaintenanceCategories()
 ```
 
 Domain validation lives in `Store` (for example `roomOccupied`, `tenantOccupied`,

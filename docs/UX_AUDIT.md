@@ -998,3 +998,98 @@ contracts preserved).
 - Note: `npm run test:db` was not run in this environment because `@electric-sql/pglite` is
   not installed locally.
 
+---
+
+## 16. Implementation log — Option C (R3–R6 Complete Roadmap)
+
+Status: **Implemented** across `js/store.js`, `js/dashboard.js`, `js/manager.js`,
+`js/extensions.js`, `js/app.js`, `js/auth.js`, `js/ui.js`, `js/translations-extended.js`,
+`pages/dashboard.html`, `login.html`, `css/dashboard.css`, `css/components.css`, and
+`css/management.css`.
+
+### Delivered in R3 (Dashboard & contract lifecycle)
+- Restructured `#/dashboard` into an action-first surface: permission-gated primary header
+  actions (**Generate invoices**, **Record payment**), auto-hiding 4-item priority alert
+  strip (overdue invoices, missing meter readings, expiring contracts, open maintenance), 4
+  balanced KPI cards (`2 × 2` on mobile), **Needs attention** and **Upcoming** queues, a
+  single 6-month Billed vs. Collected chart (selected month highlighted), 6-column compact
+  portfolio table/cards (with **Collection rate**), and recent activity feed.
+- Upgraded `#/tenancies` with a 4-chip **Expiry & Renewal Pipeline** strip, simplified
+  7-column table, contract terms metadata (`contractNumber`, `noticePeriodDays`, `occupants`,
+  `prorationRule`, `noticeDate`), mid-month rent proration (`calculateTenancyRentForPeriod`),
+  and a tabbed **Tenancy Contract Workspace** (`Overview`, `Deposit ledger` supporting all
+  5 transaction types `received`/`applied`/`deduction`/`forfeited`/`refund`, `Rent history`
+  with `%` delta, `Invoices & payments`, and `Move-out` checklist & settlement), plus
+  printable bilingual rental contract sheet.
+
+### Delivered in R4 (Billing & finance)
+- Upgraded **Invoices** (`#/invoices`) to a 7-column layout with a **Period Status Bar** and
+  period lock governance (`closePeriod` / `reopenPeriod`), enforcing immutable period locks
+  across readings, invoices, credit notes and expenses while allowing cash collections in
+  open months; upgraded Batch Generation to a **2-step workbench** (Period & Readings with
+  prorated rent & live row estimates → Review & Confirm).
+- Added **Credit Notes** (`createCreditNote`, `voidCreditNote`, `CN-YYYY-NNNN`) integrated into
+  invoice balances, detail modals, PDF sheets, Tenant Statements, and P&L net revenue.
+- Upgraded **Payments** (`#/payments`) to a 7-column layout with 2-mode **Single invoice** or
+  **FIFO multi-invoice allocation by tenant** (`recordAllocatedPayment`, `ALLOC-YYYY-NNNN`),
+  **Daily Cash Reconciliation** card & CSV export, and printable **Official Receipts** with
+  multi-invoice allocation breakdowns.
+- Upgraded **Reports** (`#/reports`) with 4 headline KPIs, **Cash Flow & Deposit Liability**,
+  per-property **P&L**, **Income Breakdown** (`rent`, `electricity`, `water`, `other`,
+  `discounts`, `creditNotes`), **Receivables Aging** with expandable overdue invoice links,
+  **Active Rent Roll** (`deposit` liability), 1-click Tenant Statements, maintenance-to-expense
+  cost posting (`postToExpense`), custom `from`/`to` ranges, print, and multi-section
+  Month-End Pack CSV export.
+
+### Delivered in R5 (Operations & administration)
+- Upgraded **Maintenance** (`#/maintenance` under **Operations**) with full intake & lifecycle
+  fields (`tenantId` auto-inferred from occupied rooms, `assignedTo`, `recurring` schedule,
+  `warrantyNote`, `photoRef`), overdue indicators & filter (`isOverdue`), detail modal
+  (`getMaintenanceDetails`), `cancelMaintenance` reason guard, and integration into **Rooms**
+  (Room Detail **Maintenance history** + **Log maintenance** quick action) and **Properties**
+  (clickable open-maintenance count pill).
+- Added editable **Role Permissions** in **Users & roles** (`#/users` — grouped 16-permission
+  editor per non-admin role with immutable `admin: ['*']`, live RBAC sync across sidebar/FAB,
+  and one-click **Reset defaults**), plus demo session role switching (`Auth.setRole`).
+- Upgraded **Audit log** (`#/audit`) with `from`/`to` date-range filters (`getAuditEntries`),
+  clickable entity drill-down links across invoices, rooms, tenants, tenancies, maintenance
+  requests, payments, expenses, properties, users/roles, periods, and settings, plus CSV export.
+- Refined **Settings** (`#/settings`) with section tabs (`All`, `Company`, `Billing`,
+  `Language & Appearance`, `Data`, `Roles & Governance`), configurable 6-series **Document
+  Numbering Prefixes** (`INV`, `PAY`, `CTR`, `EXP`, `MNT`, `CN`), configurable expense and
+  maintenance categories, deduplicated Governance summary linking to Users/Audit, and moved system
+  & keyboard-shortcut info cleanly into the header **About & Help** dialog (`openAboutModal`).
+
+### Delivered in R6 (Hardening & rollout)
+- Fixed `skip.main` missing-key warning on standalone `login.html` by including it in base
+  `js/translations.js`, and verified 100% base-dictionary coverage for `login.html` +
+  `js/login.js`.
+- Hardened keyboard navigation and ARIA semantics across `login.html`, `pages/dashboard.html`,
+  `js/ui.js`, `js/table-kit.js`, `js/app.js`, `js/manager.js`, and `js/extensions.js`:
+  - `tabindex="-1"` targets on `#loginForm` and `#mainContent` skip-link destinations;
+  - `role="combobox"` / `role="listbox"` / `role="option"` on Spotlight search and `role="menu"` /
+    `role="menuitem"` + arrow-key navigation on `#langMenu` and `TableKit` row menus with
+    `Escape` focus restoration;
+  - `aria-current="page"` tracking across sidebar and mobile navigation, `role="tablist"` /
+    `role="tab"` / `aria-selected` + arrow-key navigation on Settings & Contract Workspace tabs,
+    `aria-live="polite"` table pager status, `role="alert"` + `aria-live="assertive"` on error
+    toasts, and `aria-describedby` on subtitle modals;
+  - Windows High Contrast (`@media (forced-colors: active)`) and transparent focus-outline
+    preservation in `css/main.css` alongside `@media (prefers-reduced-motion: reduce)` and
+    `@media (prefers-contrast: more)`.
+- Hardened `Store` date-range parsing (`dateRangeOrDefault`, 120-month cap in `profitLoss`)
+  and unified `migrateDataset` upgrades on both startup and `importData` (verifying legacy v0.4
+  bundle migration + `restoreBackup` round-trip plus a 200-room / 1,200-invoice scale
+  benchmark).
+- Added [`tests/workflow-r3-r6.test.js`](../tests/workflow-r3-r6.test.js) and synchronized
+  `README.md`, `docs/ARCHITECTURE.md`, `docs/OPERATIONS.md`, and `docs/QA.md`.
+
+### Verification (R1–R6)
+- `npm test`: **121** assertions passed (`tests/store.test.js`).
+- `npm run test:phases`: **325** assertions passed (`tests/management.test.js`).
+- `npm run test:foundation`: **143** assertions passed (`tests/foundation.test.js`).
+- `npm run test:workflow`: **648** assertions passed (`tests/workflow-r3-r6.test.js`).
+- Total automated JS assertions: **1,237** passed (0 failures, 0 console warnings).
+- `node --check`: all `js/*.js` and `tests/*.js` files passed.
+- Translation audit: **1,342** bilingual keys, 0 incomplete `km`/`en` entries, 0 missing static keys across all 14 routes and standalone `login.html`.
+

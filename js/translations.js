@@ -367,7 +367,8 @@
     'theme.light': { km: 'ភ្លឺ', en: 'Light' },
     'theme.dark': { km: 'ងងឹត', en: 'Dark' },
     'theme.toggle': { km: 'ប្តូររូបរាងភ្លឺ ឬងងឹត', en: 'Switch appearance' },
-    'topbar.quickAdd': { km: 'បន្ថែមថ្មី', en: 'Quick add' }
+    'topbar.quickAdd': { km: 'បន្ថែមថ្មី', en: 'Quick add' },
+    'skip.main': { km: 'រំលងទៅខ្លឹមសារសំខាន់', en: 'Skip to main content' }
   };
 
   RRMS.Translations = dictionary;

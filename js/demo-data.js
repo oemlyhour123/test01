@@ -218,17 +218,24 @@
       var tenancyStamp = isoStamp(startDate > addDays(todayIso, -5) ? startDate : addDays(todayIso, -(index % 6)), 10 + (index % 7), (index * 11) % 60);
       var tenancy = {
         id: 'tenancy-' + pad(index + 1),
+        contractNumber: 'CTR-' + F.parsePeriod(currentPeriod).year + '-' + String(index + 1).padStart(4, '0'),
         tenantId: tenantId,
         roomId: room.id,
         locationId: room.locationId,
         startDate: startDate,
         endDate: endDate,
         moveOutDate: null,
+        noticeDate: null,
+        noticePeriodDays: 30,
+        occupants: (index % 2) + 1,
+        prorationRule: index % 5 === 0 ? 'prorated' : 'full_month',
         monthlyRent: room.monthlyRent,
         depositAmount: room.monthlyRent,
         depositPaid: room.monthlyRent,
         status: 'active',
         notes: '',
+        renewalCount: 0,
+        moveOutChecklist: [],
         updatedAt: tenancyStamp
       };
 
@@ -527,6 +534,163 @@
       invoice.balance = invoice.status === 'cancelled' ? 0 : round2(Math.max(invoice.total - paid, 0));
     });
 
+    /* ---------------------------------------------------- contract history */
+    var rentReviews = [];
+    var depositTransactions = [];
+    tenancies.forEach(function (tenancy, index) {
+      var room = rooms.find(function (item) { return item.id === tenancy.roomId; });
+      var tenant = tenants.find(function (item) { return item.id === tenancy.tenantId; });
+      var receivedDate = tenancy.startDate;
+      depositTransactions.push({
+        id: 'deposit-tx-' + pad(index * 2 + 1, 3),
+        tenancyId: tenancy.id,
+        date: receivedDate,
+        type: 'received',
+        amount: tenancy.depositPaid,
+        method: pick(['cash', 'aba', 'acleda', 'bank_transfer']),
+        reference: '',
+        notes: 'Initial deposit',
+        updatedAt: isoStamp(receivedDate, 10, (index * 9) % 60)
+      });
+
+      if (index % 4 === 1) {
+        var deductionDate = addDays(todayIso, -(35 + index * 3));
+        var deduction = Math.min(round2(tenancy.depositPaid * 0.15), 25);
+        depositTransactions.push({
+          id: 'deposit-tx-' + pad(index * 2 + 2, 3),
+          tenancyId: tenancy.id,
+          date: deductionDate,
+          type: 'deduction',
+          amount: deduction,
+          method: '',
+          reference: '',
+          notes: 'Repair deducted from deposit',
+          updatedAt: isoStamp(deductionDate, 11, (index * 7) % 60)
+        });
+      }
+
+      if (index % 3 === 0) {
+        var effective = addDays(todayIso, -(90 + index * 5));
+        var previousRent = round2(tenancy.monthlyRent - 10);
+        rentReviews.push({
+          id: 'rent-review-' + pad(rentReviews.length + 1, 3),
+          tenancyId: tenancy.id,
+          effectiveDate: effective,
+          previousRent: previousRent,
+          newRent: tenancy.monthlyRent,
+          note: 'Annual rent review',
+          status: 'applied',
+          createdAt: isoStamp(effective, 9, (index * 13) % 60),
+          updatedAt: isoStamp(effective, 9, (index * 13) % 60)
+        });
+      }
+      if (tenant && room && index === 5) {
+        tenancy.moveOutChecklist = [
+          { key: 'keys', done: false },
+          { key: 'cleaning', done: false },
+          { key: 'damage', done: false },
+          { key: 'utilities', done: false },
+          { key: 'deposit', done: false }
+        ];
+      }
+    });
+
+    /* ----------------------------------------------------------- expenses */
+    var EXPENSE_ROWS = [
+      { category: 'salary', vendor: 'Building staff', description: 'Monthly building staff salary' },
+      { category: 'utilities', vendor: 'EDC', description: 'Common-area electricity' },
+      { category: 'utilities', vendor: 'PPWSA', description: 'Common-area water' },
+      { category: 'supplies', vendor: 'Local supplier', description: 'Cleaning and maintenance supplies' },
+      { category: 'repairs', vendor: 'Sok Repair', description: 'Plumbing and electrical repairs' },
+      { category: 'management', vendor: 'RBMS', description: 'Property management fee' },
+      { category: 'taxes', vendor: 'Tax department', description: 'Property tax instalment' }
+    ];
+    var expenses = [];
+    periods.forEach(function (period, periodIndex) {
+      var rows = periodIndex % 2 === 0 ? EXPENSE_ROWS : EXPENSE_ROWS.slice(0, 4);
+      rows.forEach(function (row, rowIndex) {
+        var amount = row.category === 'salary' ? 180 : row.category === 'management' ? 120 :
+          row.category === 'taxes' ? 90 : row.category === 'repairs' ? 45 + (rowIndex * 7) : 25 + (rowIndex * 4);
+        var date = dateInPeriod(period, 6 + rowIndex * 3);
+        if (date > todayIso) date = todayIso;
+        expenses.push({
+          id: 'expense-' + pad(expenses.length + 1, 3),
+          expenseNumber: 'EXP-' + F.parsePeriod(period).year + '-' + pad(expenses.length + 1, 3),
+          date: date,
+          period: period,
+          locationId: locations[(periodIndex + rowIndex) % 2].id,
+          category: row.category,
+          vendor: row.vendor,
+          description: row.description,
+          amount: round2(amount + randInt(0, 20)),
+          method: pick(['cash', 'aba', 'bank_transfer']),
+          reference: '',
+          status: 'recorded',
+          notes: '',
+          updatedAt: isoStamp(date, 12, (rowIndex * 11) % 60)
+        });
+      });
+    });
+    if (expenses.length > 3) {
+      var voided = expenses[expenses.length - 2];
+      voided.status = 'void';
+      voided.voidReason = 'Duplicate supplier invoice';
+    }
+
+    /* -------------------------------------------------------- maintenance */
+    var maintenance = [];
+    var MAINTENANCE_ROWS = [
+      { title: 'Water leak under kitchen sink', category: 'plumbing', priority: 'high', status: 'in_progress', cost: 35, recurring: 'none', warrantyNote: '', photoRef: 'sink-leak-photo.jpg' },
+      { title: 'Air-conditioner not cooling', category: 'appliance', priority: 'medium', status: 'open', cost: 60, recurring: 'quarterly', warrantyNote: 'Compressor warranty valid until 2027-06', photoRef: '' },
+      { title: 'Corridor light replacement', category: 'electrical', priority: 'low', status: 'completed', cost: 12, recurring: 'none', warrantyNote: '', photoRef: '' },
+      { title: 'Bathroom door hinge repair', category: 'structure', priority: 'medium', status: 'completed', cost: 18, recurring: 'none', warrantyNote: '', photoRef: '' },
+      { title: 'Deep clean vacant room', category: 'cleaning', priority: 'low', status: 'open', cost: 15, recurring: 'monthly', warrantyNote: '', photoRef: '' },
+      { title: 'Main gate lock replacement', category: 'structure', priority: 'urgent', status: 'cancelled', cost: 0, recurring: 'none', warrantyNote: '', photoRef: '' }
+    ];
+    var MAINTENANCE_STAFF = ['Dara Tech', 'Vichea Air', 'Sopheak Elec', 'Nita Clean'];
+    var maintenanceRooms = occupiedRooms.concat(rooms.filter(function (room) { return room.status === 'vacant'; }));
+    MAINTENANCE_ROWS.forEach(function (row, index) {
+      var room = maintenanceRooms[index % maintenanceRooms.length];
+      var activeTenancy = tenancies.find(function (t) { return t.roomId === room.id && t.status === 'active'; });
+      var reported = addDays(todayIso, -(3 + index * 4));
+      var completed = row.status === 'completed' ? addDays(reported, 2) : null;
+      var scheduled = index === 0
+        ? addDays(todayIso, -2)
+        : (row.status === 'open' ? addDays(todayIso, 2 + index) : reported);
+      maintenance.push({
+        id: 'maintenance-' + pad(index + 1, 2),
+        code: 'MNT-' + F.parsePeriod(currentPeriod).year + '-' + pad(index + 1, 3),
+        title: row.title,
+        category: row.category,
+        priority: row.priority,
+        status: row.status,
+        locationId: room.locationId,
+        roomId: room.id,
+        tenantId: activeTenancy ? activeTenancy.tenantId : null,
+        assignedTo: MAINTENANCE_STAFF[index % MAINTENANCE_STAFF.length],
+        recurring: row.recurring || 'none',
+        warrantyNote: row.warrantyNote || '',
+        photoRef: row.photoRef || '',
+        cancelReason: row.status === 'cancelled' ? 'Replaced directly by security contractor' : '',
+        reportedDate: reported,
+        scheduledDate: scheduled,
+        completedDate: completed,
+        vendor: ['Sok Repair', 'Cool Air', 'Bright Electric', 'Clean Team'][index % 4],
+        estimatedCost: row.cost,
+        actualCost: row.status === 'completed' ? row.cost : 0,
+        notes: '',
+        updatedAt: isoStamp(completed || reported, 10, (index * 17) % 60)
+      });
+    });
+
+    /* ------------------------------------------------------------- users */
+    var users = [
+      { id: 'user-1', name: 'Property Admin', email: 'admin@rrms.local', role: 'admin', status: 'active', lastActiveAt: isoStamp(todayIso, 8, 30) },
+      { id: 'user-2', name: 'Dara Manager', email: 'manager@rrms.local', role: 'manager', status: 'active', lastActiveAt: isoStamp(addDays(todayIso, -1), 17, 10) },
+      { id: 'user-3', name: 'Sophea Accountant', email: 'accountant@rrms.local', role: 'accountant', status: 'active', lastActiveAt: isoStamp(addDays(todayIso, -2), 11, 45) },
+      { id: 'user-4', name: 'Vanna Viewer', email: 'viewer@rrms.local', role: 'viewer', status: 'inactive', lastActiveAt: isoStamp(addDays(todayIso, -21), 9, 5) }
+    ];
+
     var systemSettings = {
       companyNameKm: 'អាជីវកម្មជួលបន្ទប់ រាជធានីភ្នំពេញ',
       companyNameEn: 'Phnom Penh Rental Properties',
@@ -539,6 +703,16 @@
       invoiceDueDay: 5,
       defaultLanguage: 'km',
       dateFormat: 'DD MMMM YYYY',
+      expenseCategories: ['salary', 'utilities', 'supplies', 'repairs', 'management', 'taxes', 'other'],
+      maintenanceCategories: ['plumbing', 'electrical', 'structure', 'appliance', 'cleaning', 'other'],
+      prefixes: {
+        invoice: 'INV',
+        payment: 'PAY',
+        contract: 'CTR',
+        expense: 'EXP',
+        maintenance: 'MNT',
+        credit: 'CN'
+      },
       updatedAt: seedStamp
     };
 
@@ -561,10 +735,13 @@
     var lastMeters = maxStamp(readings, seedStamp);
     var lastInvoices = maxStamp(invoices, seedStamp);
     var lastPayments = maxStamp(payments, seedStamp);
+    var lastExpenses = maxStamp(expenses, seedStamp);
+    var lastMaintenance = maxStamp(maintenance, seedStamp);
+    var lastUsers = maxStamp(users, seedStamp);
     var lastSettings = systemSettings.updatedAt;
-    var lastReports = [lastInvoices, lastPayments].sort().pop();
-    var lastDashboard = [lastLocations, lastRooms, lastTenancies, lastMeters, lastInvoices, lastPayments].sort().pop();
-    var lastOverall = [lastDashboard, lastTenants, lastSettings].sort().pop();
+    var lastReports = [lastInvoices, lastPayments, lastExpenses].sort().pop();
+    var lastDashboard = [lastLocations, lastRooms, lastTenancies, lastMeters, lastInvoices, lastPayments, lastMaintenance].sort().pop();
+    var lastOverall = [lastDashboard, lastTenants, lastExpenses, lastUsers, lastSettings].sort().pop();
 
     return {
       meta: {
@@ -585,6 +762,9 @@
           meters: lastMeters,
           invoices: lastInvoices,
           payments: lastPayments,
+          expenses: lastExpenses,
+          maintenance: lastMaintenance,
+          users: lastUsers,
           reports: lastReports,
           settings: lastSettings
         }
@@ -597,6 +777,11 @@
       readings: readings,
       invoices: invoices,
       payments: payments,
+      rentReviews: rentReviews,
+      depositTransactions: depositTransactions,
+      expenses: expenses,
+      maintenance: maintenance,
+      users: users,
       notifications: notifications,
       settings: systemSettings
     };

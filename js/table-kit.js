@@ -113,7 +113,7 @@
     };
   }
 
-  function closeMenus() {
+  function closeMenus(restoreFocus) {
     if (!activeMenu) return;
     var menu = activeMenu;
     activeMenu = null;
@@ -121,20 +121,26 @@
     var pop = menu.querySelector('.row-menu-pop');
     if (pop) pop.hidden = true;
     var trigger = menu.querySelector('.row-menu-trigger');
-    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && (typeof document === 'undefined' || typeof document.contains !== 'function' || document.contains(trigger)) &&
+          typeof trigger.focus === 'function') {
+        trigger.focus();
+      }
+    }
   }
 
   function bindGlobalListeners() {
     if (listenersBound || typeof document === 'undefined') return;
     listenersBound = true;
     document.addEventListener('click', function (event) {
-      if (activeMenu && !activeMenu.contains(event.target)) closeMenus();
+      if (activeMenu && !activeMenu.contains(event.target)) closeMenus(false);
     });
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeMenus();
+      if (event.key === 'Escape' && activeMenu) closeMenus(true);
     });
-    window.addEventListener('resize', closeMenus);
-    window.addEventListener('scroll', closeMenus, true);
+    window.addEventListener('resize', function () { closeMenus(false); });
+    window.addEventListener('scroll', function () { closeMenus(false); }, true);
   }
 
   function positionMenu(trigger, pop) {
@@ -191,20 +197,51 @@
         pop.appendChild(button);
       });
 
-      trigger.addEventListener('click', function (event) {
-        event.stopPropagation();
-        var isOpen = menu.classList.contains('is-open');
-        closeMenus();
-        if (isOpen) return;
+      function openMenu() {
+        closeMenus(false);
         menu.classList.add('is-open');
         activeMenu = menu;
         trigger.setAttribute('aria-expanded', 'true');
         positionMenu(trigger, pop);
-        var first = pop.querySelector('[data-mgmt]');
+        var first = pop.querySelector('[role="menuitem"]:not([disabled])');
         if (first) first.focus();
+      }
+
+      trigger.addEventListener('click', function (event) {
+        event.stopPropagation();
+        var isOpen = menu.classList.contains('is-open');
+        closeMenus(false);
+        if (!isOpen) openMenu();
+      });
+      trigger.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          event.stopPropagation();
+          openMenu();
+        }
+      });
+      pop.addEventListener('keydown', function (event) {
+        var items = Array.prototype.slice.call(pop.querySelectorAll('[role="menuitem"]:not([disabled])'));
+        if (!items.length) return;
+        var idx = items.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          items[idx >= 0 ? (idx + 1) % items.length : 0].focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          items[idx > 0 ? idx - 1 : items.length - 1].focus();
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          items[0].focus();
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          items[items.length - 1].focus();
+        } else if (event.key === 'Tab') {
+          closeMenus(false);
+        }
       });
       pop.addEventListener('click', function (event) {
-        if (event.target.closest('[data-mgmt]')) closeMenus();
+        if (event.target.closest('[data-mgmt]')) closeMenus(false);
       });
 
       menu.appendChild(trigger);
@@ -280,7 +317,7 @@
     var pager = document.createElement('div');
     pager.className = 'table-pager';
     pager.innerHTML =
-      '<span class="table-pager-info" data-pager-info></span>' +
+      '<span class="table-pager-info" data-pager-info aria-live="polite" aria-atomic="true"></span>' +
       '<label class="table-page-size"><span>' + esc(t('table.rowsPerPage')) + '</span>' +
         '<select data-page-size aria-label="' + esc(t('table.rowsPerPage')) + '">' +
           PAGE_SIZES.map(function (size) {
