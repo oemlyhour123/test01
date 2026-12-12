@@ -194,7 +194,7 @@
 
     var lang = I18n.getLanguage();
     var theme = Motion ? Motion.getTheme() : 'light';
-    var activeRole = Store && typeof Store.getRole === 'function' ? Store.getRole() : 'admin';
+    var activeRole = Store && typeof Store.getRole === 'function' ? Store.getRole() : '';
     var roleSection = Auth && typeof Auth.isDemo === 'function' && Auth.isDemo()
       ? '<div class="sheet-section">' +
           '<p class="sheet-label">' + UI.esc(t('users.switchRole')) + '</p>' +
@@ -390,9 +390,9 @@
     session = Auth.getSession() || session;
     if (!session) return;
     var name = Auth.displayName(session, t);
-    var roleKey = Store && typeof Store.getRole === 'function' ? Store.getRole() : (session.user.role || 'admin');
-    var role = t('roles.' + roleKey);
-    var avatar = session.user.demo ? roleKey.charAt(0).toUpperCase() : UI.initials(name || session.user.email);
+    var roleKey = Store && typeof Store.getRole === 'function' ? Store.getRole() : (session.user.role || '');
+    var role = roleKey ? t('roles.' + roleKey) : '';
+    var avatar = session.user.demo && roleKey ? roleKey.charAt(0).toUpperCase() : UI.initials(name || session.user.email);
     document.querySelectorAll('[data-user-name]').forEach(function (node) { node.textContent = name; });
     document.querySelectorAll('[data-user-role]').forEach(function (node) { node.textContent = role; });
     document.querySelectorAll('[data-user-avatar]').forEach(function (node) {
@@ -868,6 +868,7 @@
       syncPermissions();
     });
     syncPermissions();
+    if (RRMS.Dashboard && typeof RRMS.Dashboard.init === 'function') RRMS.Dashboard.init();
     if (RRMS.Manager) RRMS.Manager.init();
     updateNavIndicator(true);
 

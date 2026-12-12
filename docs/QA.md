@@ -363,21 +363,37 @@ Screenshots are stored in [`docs/screenshots/`](screenshots/):
 
 ---
 
-## 6. Reproduce
+## 6. Security Audit Gates 1–4
+
+Automated and staging-ready security verification for restricted personal Google OAuth, allowlist governance, fail-closed auth guards, and static host hardening:
+
+| Gate | Command / Script | Scope & Pass Criteria | Status |
+| --- | --- | --- | --- |
+| **Gate 1 — DB & RLS** | `npm run test:db` ([tests/database/auth-rls.test.js](../tests/database/auth-rls.test.js)) | `allowed_accounts`, `hook_before_user_created`, fail-closed `handle_new_user()`, `rrms_revoke_user_sessions`, anti-lockout triggers, bidirectional sync, tenant `meter_readings` RLS, migration idempotency, and `database/verify_production_auth.sql`. | Passing |
+| **Gate 2 — Frontend & Edge Security** | `npm run test:security` ([tests/auth-security.test.js](../tests/auth-security.test.js)) | Self-hosted `supabase.umd.js`, `demoMode: false` anti-bypass (`signInDemo`, `setRole`, forged `localStorage`), `user_metadata.role` immunity, `verifyActiveSession` open-tab revocation, pre-auth dashboard cloak (`body.is-ready`), login DOM stripping, and Edge Function revocation/audit contracts. | Passing |
+| **Gate 3 — Pre-Launch Local Audit** | `npm run audit:prelaunch` ([scripts/audit-prelaunch.js](../scripts/audit-prelaunch.js)) | `AUD-INFRA-01` secret & CDN scan, `AUD-INFRA-03` live `serve.js` HTTP header & traversal checks + `_headers`, `AUD-UI-01..05` production `login.js` DOM simulation, `AUD-AUTHZ-03` forged `localStorage` boot denial, and live `#/audit` feed simulation. | Passing |
+| **Gate 4 — Live Staging Probes & OAuth Pass** | `npm run audit:live` ([scripts/audit-live-staging.js](../scripts/audit-live-staging.js)) + [database/verify_production_auth.sql](../database/verify_production_auth.sql) | Live `POST /auth/v1/signup` & password-grant denial, `anon` PostgREST denial, `admin-accounts` Edge JWT/role checks, deployed host HTTPS/HSTS/CSP verification, plus manual interactive Google OAuth & two-browser revocation sign-off. | Ready (pending live Supabase/Google credentials) |
+
+---
+
+## 7. Reproduce
 
 ```powershell
 # UI
 npm start
 # open http://localhost:8765
 
-# Automated checks (1,237 JS assertions + PGlite DB suite)
+# Automated checks (Store, Phases, Foundation, Workflow, Security, PGlite DB/RLS & Gate 3-4 Pre-Launch Audit)
 npm test
 npm run test:phases
 npm run test:foundation
 npm run test:workflow
+npm run test:security
 npm install          # once, for PGlite
 npm run test:db
-npm run test:all     # all five suites
+npm run audit:prelaunch
+npm run audit:live   # verifies live Supabase/host once credentials are configured
+npm run test:all     # all local suites + pre-launch audit
 ```
 
 The browser acceptance harness used Puppeteer Core with the system Chrome binary at the

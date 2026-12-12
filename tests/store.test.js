@@ -23,6 +23,11 @@ global.localStorage = {
 ['js/config.js', 'js/translations.js', 'js/i18n.js', 'js/format.js', 'js/demo-data.js', 'js/store.js'].forEach((file) => {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   vm.runInThisContext(source, { filename: file });
+  if (file === 'js/config.js') {
+    RRMS.Config.demoMode = true;
+    RRMS.Config.supabase.url = '';
+    RRMS.Config.supabase.anonKey = '';
+  }
 });
 
 // I18n defaults to Khmer; no DOM initialisation is needed for data tests.

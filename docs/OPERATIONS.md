@@ -79,25 +79,43 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seed_demo.sql
 ```
 
-### 2.3 Create the first administrator
+### 2.3 Configure restricted Google-only authentication
 
-1. **Authentication → Users → Add user** (email + password).
-2. The `on_auth_user_created` trigger inserts a `profiles` row with role `viewer`.
-3. Promote that user:
+Production mode (`demoMode: false`) enforces **strictly Google-only sign-in** for pre-registered personal Google accounts (`public.allowed_accounts`):
+
+1. **Apply migration if upgrading an existing database:** run `database/migrations/20261209_restricted_google_auth.sql` (fresh installs running the updated `database/schema.sql` already include `public.allowed_accounts`, `hook_before_user_created`, and `rrms_revoke_user_sessions`).
+2. **Deploy the admin Edge Function:**
+   ```bash
+   supabase functions deploy admin-accounts
+   # Optional strict CORS allowlist:
+   supabase secrets set ALLOWED_ORIGINS=https://your-production-domain.com
+   ```
+   When revoking an active user, `admin-accounts` sets `is_active = false`, bans the user in Supabase Auth (`ban_duration: '876000h'`), and calls `public.rrms_revoke_user_sessions(uuid)` (`service_role` only) to purge `auth.sessions` and `auth.refresh_tokens`.
+3. **Google Cloud Console:**
+   - Create an OAuth 2.0 Web Client ID and set Authorized Redirect URI to `https://<project-ref>.supabase.co/auth/v1/callback`.
+   - Set OAuth Consent Screen to **External** and publish it to **Production** (avoid staying in Testing mode, where refresh tokens expire after 7 days).
+   - Require Google 2-Step Verification (2FA / Passkeys) on all `admin` accounts.
+4. **Supabase Dashboard → Authentication:**
+   - **Providers → Google:** enable with the Google Client ID and Client Secret.
+   - **Providers → Email / Phone / Anonymous:** disable the Email provider (`external_email_enabled: false`), Phone, and Anonymous logins for Google-only sign-in, while keeping global **"Allow new users to sign up"** (`disable_signup: false`) **enabled** so pre-registered accounts in `public.allowed_accounts` can activate on first Google sign-in.
+   - **URL Configuration:** set exact Site URL (`https://your-domain.com`) and exact Redirect URLs (`https://your-domain.com/pages/dashboard.html`) with no wildcards.
+   - **Hooks → Before User Created:** select Postgres function `public.hook_before_user_created`.
+5. **Bootstrap the first owner administrator (one-time SQL):**
 
 ```sql
-update public.profiles
-set role = 'admin',
-    full_name = 'Property Admin'
-where id = '<auth-user-uuid>';
+insert into public.allowed_accounts (email, full_name, role, is_active)
+values ('owner@gmail.com', 'Property Admin', 'admin', true);
 ```
+
+Sign in once on `login.html` with that Google account. `handle_new_user()` links `auth_user_id` and creates the active `admin` `profiles` row automatically. All future staff additions, role/location edits, and revocations are managed from the **Users & roles (`#/users`)** screen.
 
 Confirm:
 
 ```sql
-select p.id, p.full_name, p.role, p.location_id, p.tenant_id, u.email
-from public.profiles p
-join auth.users u on u.id = p.id;
+select a.email, a.role, a.location_id, a.is_active, a.activated_at, p.id as auth_user_id
+from public.allowed_accounts a
+left join public.profiles p on p.id = a.auth_user_id
+order by a.created_at;
 ```
 
 ### 2.4 Configure the frontend
@@ -109,14 +127,40 @@ demoMode: false,
 supabase: {
   url: 'https://<project-ref>.supabase.co',
   anonKey: '<anon-key>',
-  jsUrl: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'
+  jsUrl: 'assets/vendor/supabase.umd.js'
+},
+auth: {
+  googleOnly: true,
+  redirectPath: 'pages/dashboard.html',
+  adminAccountsFunction: 'admin-accounts'
 }
 ```
 
-At the time of writing, `auth.js` can use Supabase Auth, but the application `Store` still
-reads and writes demo records. Complete the Store adapter before presenting live financial
-data. Do not set `demoMode: false` in a production demo until that adapter ships. All
-screens already call the Store contract, so the adapter does not require view changes.
+`@supabase/supabase-js@2.120.0` is self-hosted locally at `assets/vendor/supabase.umd.js` (no external CDN script loading). At the time of writing, `auth.js`, `#/users`, and `#/audit` (admin-only live `public.audit_logs` feed via `admin-accounts`) use live Supabase Auth and PostgreSQL, while the remaining business modules still read demo records until the full `Store` adapter ships. Static hosts can use [vercel.json](../vercel.json) on Vercel or the root [_headers](../_headers) file on Cloudflare Pages / Netlify for HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and strict CSP headers.
+
+### 2.5 Gate 3 & Gate 4 Live Verification Runbook
+
+Before opening production traffic:
+
+1. **Run automated local gates:**
+   ```powershell
+   npm run test:all
+   npm run audit:prelaunch
+   ```
+2. **Verify production database security (`AUD-INFRA-02`):** run [database/verify_production_auth.sql](../database/verify_production_auth.sql) in the Supabase SQL Editor (or `psql`) and confirm it succeeds with zero errors and shows your bootstrapped active `admin` account.
+3. **Run automated live staging HTTP probes (`AUD-ID-03`, `AUD-AUTHZ-05`, `AUD-INFRA-03`):**
+   ```powershell
+   $env:SUPABASE_URL="https://<project-ref>.supabase.co"
+   $env:SUPABASE_ANON_KEY="<anon-key>"
+   $env:APP_URL="https://<your-production-domain>"
+   npm run audit:live
+   ```
+   Optionally set `NON_ADMIN_JWT` and `ADMIN_JWT` to test authenticated Edge Function `403`/`200` responses automatically.
+4. **Execute interactive two-browser OAuth pass (`AUD-ID-01..02`, `AUD-AUTHZ-04`, `AUD-LIFE-01..03`):**
+   - Sign in with an **unregistered** personal `@gmail.com` → verify login is rejected with a generic localized banner and `#/audit` logs `auth.rejected`, with **0** rows in `auth.users` / `public.profiles`.
+   - Add a second `@gmail.com` in `#/users` (`viewer`, scoped to Location 1) and sign in on a second browser → verify status flips from **Pending** to **Active**, `updateUser({ data: { role: 'admin' } })` in DevTools fails to elevate permissions, and non-admin navigation remains locked.
+   - Click **Deactivate** on that user in Browser 1 → return to Browser 2 (focus/reload/visibility) and verify immediate ejection to `login.html?error=unauthorized`, `0` rows returned from PostgREST, and blocked Google re-login.
+   - Click **Activate** in Browser 1 → verify the user can sign in again with prior `#/audit` history intact.
 
 ---
 
@@ -487,17 +531,15 @@ a schedule:
 
 Before exposing the system beyond localhost:
 
-- [ ] All 17 tables have RLS enabled.
-- [ ] `anon` has no table privileges.
-- [ ] `authenticated` can only execute the intended RPCs.
-- [ ] Service-role key is server-side only and never committed.
-- [ ] Supabase Auth email confirmation and password policy are configured.
-- [ ] First admin promoted; every other staff profile has the least required role.
-- [ ] Location scopes set for managers/accountants; tenant accounts linked correctly.
-- [ ] Test a tenant account: they must see only their own invoice/payment rows.
-- [ ] Test a manager account: they must not see the other location.
+- [ ] `AUD-INFRA-02`: All tables (including `allowed_accounts`) have RLS enabled; `anon` has no table privileges; `hook_before_user_created` is executable only by `supabase_auth_admin`; `rrms_revoke_user_sessions` is executable only by `service_role` (verified by `database/verify_production_auth.sql`).
+- [ ] `AUD-INFRA-01`: Service-role key and Google OAuth Client Secret are server-side only and never committed (`npm run audit:prelaunch` passes).
+- [ ] `AUD-ID-03 / AUD-ID-06`: Supabase Email provider disabled (`external_email_enabled: false`) while global sign-up stays enabled for allowlisted Google logins; `hook_before_user_created` active under **Before User Created**; Google OAuth Consent Screen published in **Production** mode; `admin` accounts enforce Google 2FA.
+- [ ] First owner promoted in `allowed_accounts` and signed in; every other staff profile has the least required role and location scope.
+- [ ] `AUD-ID-01`: Test an unregistered Google account: rejected with `403`, zero rows created in `auth.users` / `profiles`, and `auth.rejected` visible in `#/audit`.
+- [ ] `AUD-LIFE-02`: Test revoking an active user in `#/users`: auth sessions purged (`rrms_revoke_user_sessions`), open tab kicked to `login.html?error=unauthorized`, and re-login blocked immediately.
+- [ ] `AUD-AUTHZ-05 / AUD-AUTHZ-06`: Test `npm run audit:live`, tenant isolation (own invoice/payment/meter-reading rows only), and manager location scope.
 - [ ] Audit log retention and backup policy agreed.
-- [ ] HTTPS enforced; security headers/CSP configured at the host.
+- [ ] `AUD-INFRA-03`: HTTPS + HSTS + CSP + `X-Frame-Options: DENY` + `nosniff` verified on production host (`vercel.json` / `_headers`).
 - [ ] Uploaded receipts (future) use a private bucket with signed URLs.
 
 ---

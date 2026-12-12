@@ -1,15 +1,17 @@
 /* ==========================================================================
-   RRMS — Login page controller (Apple Desktop UX)
+   RRMS — Welcome & Login page controller (Apple Desktop UX)
    ========================================================================== */
 (function () {
   'use strict';
 
   var I18n, Auth, UI, Icons, Config, Motion;
   var langIndicator = null;
+  var activeErrorKey = '';
 
   function t(key, params) { return I18n.t(key, params); }
 
-  function setError(message) {
+  function setError(message, key) {
+    activeErrorKey = key || '';
     var error = document.getElementById('formError');
     if (!error) return;
     if (message) {
@@ -30,6 +32,19 @@
     if (spinner) spinner.hidden = !loading;
     var label = button.querySelector('.button-label');
     if (label) label.textContent = loading ? t('login.signingIn') : t('login.signIn');
+  }
+
+  function setGoogleLoading(loading) {
+    var button = document.getElementById('googleSignInBtn');
+    if (!button) return;
+    button.disabled = loading;
+    button.classList.toggle('is-loading', loading);
+    var spinner = button.querySelector('.spinner');
+    if (spinner) spinner.hidden = !loading;
+    var mark = button.querySelector('.google-mark');
+    if (mark) mark.hidden = !!loading;
+    var label = button.querySelector('.button-label');
+    if (label) label.textContent = loading ? t('login.googleSigningIn') : t('login.googleSignIn');
   }
 
   function goDashboard() {
@@ -55,6 +70,28 @@
     updatePasswordToggle();
     var label = document.querySelector('#submitButton .button-label');
     if (label) label.textContent = t('login.signIn');
+    var googleLabel = document.querySelector('#googleSignInBtn .button-label');
+    if (googleLabel) googleLabel.textContent = t('login.googleSignIn');
+    if (activeErrorKey) setError(t(activeErrorKey), activeErrorKey);
+  }
+
+  function errorKeyForCode(code) {
+    if (code === 'unauthorized') return 'login.errorUnauthorized';
+    if (code === 'session_expired') return 'login.errorSessionExpired';
+    if (code === 'oauth_failed') return 'login.errorOAuthFailed';
+    return '';
+  }
+
+  function cleanErrorUrl() {
+    try {
+      if (window.history && typeof window.history.replaceState === 'function' && window.location) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    } catch (err) { /* ignore */ }
+  }
+
+  function removeElement(node) {
+    if (node && node.parentNode) node.parentNode.removeChild(node);
   }
 
   function init() {
@@ -81,9 +118,27 @@
     }
     updateLanguageButtons(true);
 
-    if (Auth.getSession()) {
-      goDashboard();
-      return;
+    var passwordFields = document.getElementById('passwordFields');
+    var demoBox = document.getElementById('demoBox');
+    var googleOnly = Auth && typeof Auth.isGoogleOnly === 'function' ? Auth.isGoogleOnly() : false;
+    if (!Config.demoMode && googleOnly) {
+      removeElement(passwordFields);
+    }
+    if (!Config.demoMode) {
+      removeElement(demoBox);
+    }
+
+    var urlError = Auth && typeof Auth.parseAuthErrorFromUrl === 'function'
+      ? Auth.parseAuthErrorFromUrl(window.location)
+      : null;
+    if (urlError) {
+      var errKey = errorKeyForCode(urlError);
+      if (errKey) setError(t(errKey), errKey);
+      cleanErrorUrl();
+    } else if (Auth && typeof Auth.init === 'function') {
+      Auth.init().then(function (session) {
+        if (session) goDashboard();
+      }).catch(function () { /* stay on login page */ });
     }
 
     var themeBtn = document.getElementById('themeToggleBtn');
@@ -93,13 +148,6 @@
       });
     }
 
-    var form = document.getElementById('loginForm');
-    var email = document.getElementById('email');
-    var password = document.getElementById('password');
-    var demoBox = document.getElementById('demoBox');
-
-    if (!Config.demoMode && demoBox) demoBox.hidden = true;
-
     document.querySelectorAll('[data-lang-inline]').forEach(function (button) {
       button.addEventListener('click', function () {
         I18n.setLanguage(button.getAttribute('data-lang-inline'));
@@ -107,6 +155,26 @@
         updateLanguageButtons(false);
       });
     });
+
+    var googleBtn = document.getElementById('googleSignInBtn');
+    if (googleBtn) {
+      googleBtn.addEventListener('click', function () {
+        setError('');
+        setGoogleLoading(true);
+        Auth.signInWithGoogle().catch(function (err) {
+          setGoogleLoading(false);
+          if (err && err.message === 'DEMO_MODE_GOOGLE_UNAVAILABLE') {
+            setError(t('login.googleDemoUnavailable'), 'login.googleDemoUnavailable');
+          } else {
+            setError(t('login.errorOAuthFailed'), 'login.errorOAuthFailed');
+          }
+        });
+      });
+    }
+
+    var form = document.getElementById('loginForm');
+    var email = document.getElementById('email');
+    var password = document.getElementById('password');
 
     var toggle = document.getElementById('togglePassword');
     if (toggle) {
@@ -130,21 +198,24 @@
     var demoLogin = document.getElementById('demoLogin');
     if (demoLogin) {
       demoLogin.addEventListener('click', function () {
-        Auth.signInDemo();
-        goDashboard();
+        if (Auth.signInDemo()) goDashboard();
       });
     }
 
     if (form) {
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        if (!email || !password) {
+          if (googleBtn) googleBtn.click();
+          return;
+        }
         setError('');
-        var emailValue = email ? email.value.trim() : '';
-        var passwordValue = password ? password.value : '';
+        var emailValue = email.value.trim();
+        var passwordValue = password.value;
         if (!emailValue || !passwordValue) {
-          setError(t('login.required'));
-          if (email && !emailValue) email.focus();
-          else if (password) password.focus();
+          setError(t('login.required'), 'login.required');
+          if (!emailValue) email.focus();
+          else password.focus();
           return;
         }
         setLoading(true);
@@ -153,19 +224,22 @@
         }).catch(function (err) {
           setLoading(false);
           if (err && err.message === 'INVALID_CREDENTIALS') {
-            setError(t('login.invalid'));
+            setError(t('login.invalid'), 'login.invalid');
+          } else if (err && err.message === 'GOOGLE_ONLY_AUTH') {
+            setError(t('login.errorGoogleOnly'), 'login.errorGoogleOnly');
+          } else if (err && err.message === 'UNAUTHORIZED') {
+            setError(t('login.errorUnauthorized'), 'login.errorUnauthorized');
           } else {
-            setError(t('common.error'));
+            setError(t('common.error'), 'common.error');
           }
-          if (password) {
-            password.focus();
-            password.select();
-          }
+          password.focus();
+          password.select();
         });
       });
     }
 
     if (email) email.focus();
+    else if (googleBtn) googleBtn.focus();
 
     document.addEventListener('rrms:language', function () {
       updateLanguageButtons(false);

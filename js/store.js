@@ -88,7 +88,8 @@
         var session = RRMS.Auth.getSession();
         if (session && session.user && session.user.role) return session.user.role;
       }
-    } catch (err) { /* fall through to the demo admin role */ }
+    } catch (err) { /* fall through below */ }
+    if (RRMS.Config && RRMS.Config.demoMode === false) return null;
     return 'admin';
   }
 
@@ -4403,6 +4404,27 @@
   }
 
   /* --------------------------------------------------------------- users */
+  var USER_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  function isCurrentSessionUser(user) {
+    if (!user || !user.email) return false;
+    try {
+      if (RRMS.Auth && typeof RRMS.Auth.getSession === 'function') {
+        var session = RRMS.Auth.getSession();
+        if (session && session.user && session.user.email) {
+          return String(session.user.email).trim().toLowerCase() === String(user.email).trim().toLowerCase();
+        }
+      }
+    } catch (err) { /* ignore */ }
+    return false;
+  }
+
+  function otherActiveAdminCount(excludeId) {
+    return load().users.filter(function (item) {
+      return item.id !== excludeId && item.role === 'admin' && item.status === 'active';
+    }).length;
+  }
+
   function getUsers() {
     return load().users.slice().sort(function (a, b) {
       return String(a.name).localeCompare(String(b.name));
@@ -4414,23 +4436,26 @@
     if (denied) return denied;
     var source = input || {};
     var email = trim(source.email).toLowerCase();
-    if (!email || email.indexOf('@') === -1) return fail('emailRequired');
+    if (!email || !USER_EMAIL_RE.test(email)) return fail('emailRequired');
     if (load().users.some(function (user) { return String(user.email).toLowerCase() === email; })) {
       return fail('userExists');
     }
     var role = ['admin', 'manager', 'accountant', 'viewer'].indexOf(source.role) !== -1 ? source.role : 'viewer';
+    var rawLoc = source.locationId ? trim(source.locationId) : '';
+    var locationId = role === 'admin' || !rawLoc || rawLoc === 'all' ? null : rawLoc;
     var ts = nowIso();
     var user = {
       id: nextNumberId('user-', load().users, 1),
       name: trim(source.name) || email,
       email: email,
       role: role,
+      locationId: locationId,
       status: 'active',
       lastActiveAt: null,
       updatedAt: ts
     };
     load().users.push(user);
-    audit('user.create', 'user', user.id, { role: role });
+    audit('user.create', 'user', user.id, { role: role, locationId: locationId });
     touchScope(['users'], ts);
     persist();
     notifyChange('user:create', { id: user.id });
@@ -4443,22 +4468,60 @@
     var user = load().users.find(function (item) { return item.id === id; });
     if (!user) return fail('notFound');
     var source = patch || {};
-    if (source.role !== undefined) {
-      if (['admin', 'manager', 'accountant', 'viewer'].indexOf(source.role) === -1) return fail('roleInvalid');
-      user.role = source.role;
+    var nextRole = source.role !== undefined ? source.role : user.role;
+    if (source.role !== undefined && ['admin', 'manager', 'accountant', 'viewer'].indexOf(source.role) === -1) {
+      return fail('roleInvalid');
     }
-    if (source.status !== undefined) {
-      if (['active', 'inactive'].indexOf(source.status) === -1) return fail('statusInvalid');
-      user.status = source.status;
+    var nextStatus = source.status !== undefined ? source.status : user.status;
+    if (source.status !== undefined && ['active', 'inactive'].indexOf(source.status) === -1) {
+      return fail('statusInvalid');
+    }
+    if (isCurrentSessionUser(user) && ((user.role === 'admin' && nextRole !== 'admin') || (user.status === 'active' && nextStatus === 'inactive'))) {
+      return fail('selfLockout');
+    }
+    if (user.role === 'admin' && user.status === 'active' && (nextRole !== 'admin' || nextStatus !== 'active') && otherActiveAdminCount(user.id) < 1) {
+      return fail('lastAdmin');
+    }
+    user.role = nextRole;
+    user.status = nextStatus;
+    if (nextRole === 'admin') {
+      user.locationId = null;
+    } else if (source.locationId !== undefined) {
+      var rawLoc = source.locationId ? trim(source.locationId) : '';
+      user.locationId = !rawLoc || rawLoc === 'all' ? null : rawLoc;
     }
     if (source.name !== undefined) user.name = trim(source.name) || user.email;
     var ts = nowIso();
     user.updatedAt = ts;
-    audit('user.update', 'user', id, { role: user.role, status: user.status });
+    audit('user.update', 'user', id, { role: user.role, status: user.status, locationId: user.locationId || null });
     touchScope(['users'], ts);
     persist();
     notifyChange('user:update', { id: id });
     return ok(user);
+  }
+
+  function removeUser(id) {
+    var denied = requirePermission('users.manage');
+    if (denied) return denied;
+    var users = load().users;
+    var idx = -1;
+    for (var i = 0; i < users.length; i += 1) {
+      if (users[i].id === id) { idx = i; break; }
+    }
+    if (idx === -1) return fail('notFound');
+    var user = users[idx];
+    if (user.lastActiveAt) return fail('activatedDeleteBlocked');
+    if (isCurrentSessionUser(user)) return fail('selfLockout');
+    if (user.role === 'admin' && user.status === 'active' && otherActiveAdminCount(user.id) < 1) {
+      return fail('lastAdmin');
+    }
+    users.splice(idx, 1);
+    var ts = nowIso();
+    audit('user.remove', 'user', id, { email: user.email, role: user.role });
+    touchScope(['users'], ts);
+    persist();
+    notifyChange('user:remove', { id: id });
+    return ok(true);
   }
 
   /* -------------------------------------------- reporting and accounting */
@@ -5320,6 +5383,7 @@
     /* users & roles ---------------------------------------------------- */
     createUser: createUser,
     updateUser: updateUser,
+    removeUser: removeUser,
     updateRolePermissions: updateRolePermissions,
     resetRolePermissions: resetRolePermissions,
 

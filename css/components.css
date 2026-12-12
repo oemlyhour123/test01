@@ -1127,11 +1127,39 @@ html[lang="km"] .login-brand-copy h1 {
 
 .login-title {
   margin-top: 6px;
-  margin-bottom: 24px;
+  margin-bottom: 8px;
   font-size: 25px;
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.login-welcome-body {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.login-access-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-inset);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.login-access-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ap-blue-text);
 }
 
 .login-form {
@@ -1142,6 +1170,69 @@ html[lang="km"] .login-brand-copy h1 {
 
 .login-form .button-block {
   margin-top: 6px;
+}
+
+.button-google {
+  min-height: 46px;
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong, var(--border-subtle));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  font-weight: 600;
+}
+
+.button-google:hover:not(:disabled) {
+  background: var(--bg-inset);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.button-google:focus-visible {
+  outline: 2px solid var(--ap-blue);
+  outline-offset: 2px;
+}
+
+.button-google .google-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+
+.button-google .button-arrow {
+  color: var(--text-tertiary);
+}
+
+.login-google-hint {
+  margin: -4px 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.login-password-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
 }
 
 .button-arrow {
@@ -1248,6 +1339,171 @@ html[lang="km"] .login-brand-copy h1 {
   color: var(--text-tertiary);
   font-size: 12px;
   line-height: 1.55;
+}
+
+.login-legal {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.login-legal a {
+  color: var(--ap-blue-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.login-legal a:hover,
+.login-legal a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ----------------------------------------------------------- legal pages */
+.legal-body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.legal-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+.legal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.legal-brand strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.legal-brand small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.04em;
+}
+
+.legal-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+
+.legal-nav a {
+  color: var(--ap-blue-text);
+  text-decoration: none;
+  font-weight: 550;
+}
+
+.legal-nav a:hover,
+.legal-nav a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 28px 30px;
+  box-shadow: var(--shadow-card);
+}
+
+.legal-card h1 {
+  margin: 4px 0 6px;
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.legal-meta {
+  margin: 0 0 22px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+.legal-section + .legal-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.legal-section h2 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.legal-section p,
+.legal-section ul {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.legal-section ul {
+  padding-left: 20px;
+}
+
+.legal-section a {
+  color: var(--ap-blue-text);
+}
+
+.legal-footer {
+  margin-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+
+.legal-footer a {
+  color: var(--ap-blue-text);
+  text-decoration: none;
+}
+
+.legal-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .legal-card {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
 }
 
 /* ------------------------------------------------------- small responsive */

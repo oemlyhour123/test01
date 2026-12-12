@@ -12,3 +12,6 @@ desktop.ini
 
 # Vercel
 .vercel/
+
+# Supabase CLI cache
+supabase/.temp/

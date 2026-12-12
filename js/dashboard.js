@@ -12,6 +12,7 @@
   var state = { period: null, locationId: 'all' };
   var charts = {};
   var latest = null;
+  var initialized = false;
 
   function t(key, params) { return I18n.t(key, params); }
   function langPick(km, en) { return I18n.getLanguage() === 'en' ? en : km; }
@@ -922,6 +923,13 @@
     UI = RRMS.UI;
     Icons = RRMS.Icons;
 
+    if (initialized) {
+      buildFilters();
+      render();
+      return;
+    }
+    initialized = true;
+
     I18n.init();
     Icons.hydrate(document);
     state.period = Store.getMeta().currentPeriod;
@@ -950,9 +958,5 @@
     if (view && view.hidden) return;
     buildFilters();
     render();
-  });
-
-  document.addEventListener('DOMContentLoaded', function () {
-    if (document.body.getAttribute('data-page') === 'dashboard') init();
   });
 })();

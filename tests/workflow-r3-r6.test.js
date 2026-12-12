@@ -101,6 +101,11 @@ global.removeEventListener = () => {};
   'js/extensions.js'
 ].forEach((file) => {
   vm.runInThisContext(fs.readFileSync(path.join(root, file), 'utf8'), { filename: file });
+  if (file === 'js/config.js') {
+    RRMS.Config.demoMode = true;
+    RRMS.Config.supabase.url = '';
+    RRMS.Config.supabase.anonKey = '';
+  }
 });
 
 RRMS.I18n.init();

@@ -1571,29 +1571,122 @@
   }
 
   /* ----------------------------------------------------------------- users */
+  var liveUsersState = { loaded: false, loading: false, error: null, rows: [], locations: [] };
+
+  function isLiveUsersMode() {
+    return Boolean(
+      RRMS.Config &&
+      typeof RRMS.Config.isSupabaseConfigured === 'function' &&
+      RRMS.Config.isSupabaseConfigured() &&
+      RRMS.Auth &&
+      typeof RRMS.Auth.callAdminAccounts === 'function'
+    );
+  }
+
+  function loadLiveUsers() {
+    if (!isLiveUsersMode() || liveUsersState.loading) return;
+    liveUsersState.loading = true;
+    liveUsersState.error = null;
+    RRMS.Auth.callAdminAccounts({ action: 'list' }).then(function (res) {
+      liveUsersState.loading = false;
+      if (res && res.ok) {
+        liveUsersState.loaded = true;
+        liveUsersState.rows = Array.isArray(res.records) ? res.records : [];
+        liveUsersState.locations = Array.isArray(res.locations) ? res.locations : [];
+      } else {
+        liveUsersState.loaded = true;
+        liveUsersState.error = (res && res.code) || 'error';
+      }
+      if (RRMS.Manager && typeof RRMS.Manager.getRoute === 'function' && RRMS.Manager.getRoute() === 'users') {
+        refreshRoute();
+      }
+    }).catch(function () {
+      liveUsersState.loading = false;
+      liveUsersState.loaded = true;
+      liveUsersState.error = 'error';
+      if (RRMS.Manager && typeof RRMS.Manager.getRoute === 'function' && RRMS.Manager.getRoute() === 'users') {
+        refreshRoute();
+      }
+    });
+  }
+
+  function userDisplayStatus(user) {
+    if (!user || user.status === 'inactive') return 'inactive';
+    if (user.status === 'pending' || !user.lastActiveAt) return 'pending';
+    return 'active';
+  }
+
   function userStatusBadge(status) {
-    return '<span class="status-badge tone-' + (status === 'active' ? 'success' : 'neutral') + '">' +
+    var tone = status === 'active' ? 'success' : (status === 'pending' ? 'info' : 'neutral');
+    return '<span class="status-badge tone-' + tone + '">' +
       esc(t('users.status.' + status)) + '</span>';
+  }
+
+  function availableUserLocations() {
+    if (isLiveUsersMode() && liveUsersState.locations.length) {
+      return liveUsersState.locations.slice();
+    }
+    return Store && typeof Store.getLocations === 'function' ? Store.getLocations() : [];
+  }
+
+  function userScopeLabel(locationId) {
+    if (!locationId) return t('users.allLocations');
+    var loc = availableUserLocations().find(function (item) { return item.id === locationId; });
+    return loc ? locationName(loc) : t('users.allLocations');
+  }
+
+  function currentSessionEmail() {
+    try {
+      var session = RRMS.Auth && typeof RRMS.Auth.getSession === 'function' ? RRMS.Auth.getSession() : null;
+      return session && session.user && session.user.email ? String(session.user.email).trim().toLowerCase() : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function userProtection(allUsers, user) {
+    var selfEmail = currentSessionEmail();
+    var isSelf = Boolean(selfEmail && user.email && String(user.email).trim().toLowerCase() === selfEmail);
+    var otherActiveAdminCount = allUsers.filter(function (item) {
+      return item.id !== user.id &&
+        item.role === 'admin' &&
+        item.status !== 'inactive' &&
+        (!isLiveUsersMode() || !!item.authUserId);
+    }).length;
+    var isLastAdmin = user.role === 'admin' && user.status !== 'inactive' && otherActiveAdminCount < 1;
+    return { isSelf: isSelf, isLastAdmin: isLastAdmin, isProtected: isSelf || isLastAdmin };
   }
 
   function viewUsers() {
     ready();
     if (!can('users.manage')) return deniedState();
+    var liveMode = isLiveUsersMode();
+    if (liveMode && !liveUsersState.loaded && !liveUsersState.loading) {
+      loadLiveUsers();
+    }
+
     var filters = H.filtersFor('users');
-    var all = Store.getUsers();
+    var all = liveMode ? liveUsersState.rows.slice() : Store.getUsers();
     var matrix = Store.getRoleMatrix();
     var rows = all.filter(function (user) {
       if (filters.role !== 'all' && user.role !== filters.role) return false;
-      if (filters.status !== 'all' && user.status !== filters.status) return false;
+      if (filters.status !== 'all' && userDisplayStatus(user) !== filters.status) return false;
       return true;
     });
-    var active = all.filter(function (user) { return user.status === 'active'; }).length;
-    var admins = all.filter(function (user) { return user.role === 'admin'; }).length;
+    var active = all.filter(function (user) { return userDisplayStatus(user) === 'active'; }).length;
+    var pendingCount = all.filter(function (user) { return userDisplayStatus(user) === 'pending'; }).length;
+    var admins = all.filter(function (user) { return user.role === 'admin' && user.status !== 'inactive'; }).length;
     var canManage = can('users.manage');
 
     var cards = [
       H.statCard({ icon: 'users', tone: 'navy', label: t('users.total'), value: F.number(all.length), meta: t('users.totalHint') }),
-      H.statCard({ icon: 'checkout', tone: 'green', label: t('users.active'), value: F.number(active), meta: t('users.activeHint') }),
+      H.statCard({
+        icon: 'checkout',
+        tone: 'green',
+        label: t('users.active'),
+        value: F.number(active),
+        meta: pendingCount ? (F.number(pendingCount) + ' ' + t('users.pending')) : t('users.activeHint')
+      }),
       H.statCard({ icon: 'settings', tone: 'blue', label: t('users.admins'), value: F.number(admins), meta: t('users.adminsHint') }),
       H.statCard({ icon: 'key', tone: 'slate', label: t('users.roles'), value: F.number(matrix.length), meta: t('users.rolesHint') })
     ];
@@ -1604,37 +1697,72 @@
           return H.option(entry.role, t('roles.' + entry.role), filters.role);
         }).join(''), 'data-mgmt-filter="users.role"') +
       H.selectField('userStatus', t('common.status'), H.option('all', t('common.all'), filters.status) +
-        ['active', 'inactive'].map(function (status) {
+        ['active', 'pending', 'inactive'].map(function (status) {
           return H.option(status, t('users.status.' + status), filters.status);
         }).join(''), 'data-mgmt-filter="users.status"') +
       H.searchField('users.search'),
       'users'
     );
 
+    var liveNotice = '';
+    if (liveMode) {
+      var usersRefreshBtn = '<button type="button" class="button button-secondary button-small button-icon-text" data-mgmt="users-refresh">' +
+        icon('refresh', 14) + '<span>' + esc(t('users.refresh')) + '</span></button>';
+      if (liveUsersState.loading && !liveUsersState.loaded) {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><strong>' +
+          esc(t('users.loading')) + '</strong></div></div>';
+      } else if (liveUsersState.error) {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><strong>' +
+          esc(t('users.loadFailed')) + '</strong>' + usersRefreshBtn + '</div></div>';
+      } else {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><div><strong>' +
+          esc(t('users.liveBanner')) + '</strong><p>' + esc(t('users.pendingHint')) + '</p></div>' + usersRefreshBtn + '</div></div>';
+      }
+    }
+
     var table = rows.length
       ? H.tableCard([
         { label: t('users.name'), sort: 'text' },
-        { label: t('users.email'), sort: 'text' },
+        { label: t('users.googleEmail'), sort: 'text' },
         { label: t('users.role'), sort: 'text' },
+        { label: t('users.scope'), sort: 'text' },
         { label: t('common.status'), sort: 'text' },
         { label: t('users.lastActive'), sort: 'date' },
         { label: t('common.updatedAt'), sort: 'date' },
         { label: t('common.actions'), align: 'right', noSort: true }
       ], rows.map(function (user) {
-        return '<tr data-search-text="' + esc(H.normalize(user.name + ' ' + user.email + ' ' + user.role)) + '">' +
-          H.cell(t('users.name'), user.name) +
-          H.cell(t('users.email'), user.email) +
+        var displayStatus = userDisplayStatus(user);
+        var scopeText = user.role === 'admin' ? t('users.allLocations') : userScopeLabel(user.locationId);
+        var prot = userProtection(all, user);
+        var selfTag = prot.isSelf ? ' <span class="filter-chip">' + esc(t('users.selfBadge')) + '</span>' : '';
+        var toggleBtn = '';
+        var removeBtn = '';
+        if (canManage) {
+          if (user.status === 'inactive' || user.lastActiveAt) {
+            if (prot.isProtected && user.status !== 'inactive') {
+              toggleBtn = '<button type="button" class="icon-button mgmt-action" disabled title="' +
+                esc(t('users.protectedHint')) + '" aria-label="' + esc(t('users.protectedHint')) + '">' +
+                icon('x', 16) + '</button>';
+            } else {
+              toggleBtn = H.actionButton('user-toggle', user.id, user.status === 'inactive' ? 'check' : 'x',
+                user.status === 'inactive' ? 'users.activate' : 'users.deactivate',
+                user.status === 'inactive' ? '' : 'is-danger');
+            }
+          }
+          if (!user.lastActiveAt && !prot.isProtected) {
+            removeBtn = H.actionButton('user-remove', user.id, 'x', 'users.remove', 'is-danger');
+          }
+        }
+        return '<tr data-search-text="' + esc(H.normalize(user.name + ' ' + user.email + ' ' + user.role + ' ' + scopeText)) + '">' +
+          '<td data-label="' + esc(t('users.name')) + '">' + esc(user.name) + selfTag + '</td>' +
+          H.cell(t('users.googleEmail'), user.email) +
           H.cell(t('users.role'), t('roles.' + user.role)) +
-          '<td data-label="' + esc(t('common.status')) + '">' + userStatusBadge(user.status) + '</td>' +
+          H.cell(t('users.scope'), scopeText) +
+          '<td data-label="' + esc(t('common.status')) + '">' + userStatusBadge(displayStatus) + '</td>' +
           H.cell(t('users.lastActive'), user.lastActiveAt ? F.shortDateTime(user.lastActiveAt) : t('users.neverActive'), '', false, user.lastActiveAt || '') +
           H.cell(t('common.updatedAt'), F.shortDateTime(user.updatedAt), 'cell-updated', false, user.updatedAt) +
           '<td data-label="' + esc(t('common.actions')) + '" class="align-right"><div class="row-actions">' +
-            (canManage
-              ? H.actionButton('user-edit', user.id, 'edit', 'common.edit') +
-                H.actionButton('user-toggle', user.id, user.status === 'active' ? 'x' : 'check',
-                  user.status === 'active' ? 'users.deactivate' : 'users.activate',
-                  user.status === 'active' ? 'is-danger' : '')
-              : '') +
+            (canManage ? H.actionButton('user-edit', user.id, 'edit', 'common.edit') + toggleBtn + removeBtn : '') +
           '</div></td>' +
         '</tr>';
       }), H.emptyState('users.empty', 'users'))
@@ -1676,7 +1804,7 @@
         '</div></div>'
       : '';
 
-    return H.summaryGrid(cards) + demoRoleBar + filtersHtml +
+    return H.summaryGrid(cards) + liveNotice + demoRoleBar + filtersHtml +
       '<section class="section">' + table + '</section>' +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('users.matrixTitle')) + '</h2>' +
@@ -1777,45 +1905,90 @@
     });
   }
 
+  function findManagedUser(userId) {
+    var list = isLiveUsersMode() ? liveUsersState.rows : Store.getUsers();
+    return list.find(function (item) { return item.id === userId; }) || null;
+  }
+
+  function applyLiveUserMutation(promise, successKey, onSuccess) {
+    promise.then(function (res) {
+      if (H.handleResult(res, successKey)) {
+        liveUsersState.loaded = false;
+        loadLiveUsers();
+        if (typeof onSuccess === 'function') onSuccess();
+        refreshRoute();
+      }
+    }).catch(function () {
+      UI.toast(t('common.error'), 'error');
+    });
+  }
+
   function openUserForm(userId) {
     ready();
-    var user = userId
-      ? Store.getUsers().find(function (item) { return item.id === userId; })
-      : null;
+    var liveMode = isLiveUsersMode();
+    var allUsers = liveMode ? liveUsersState.rows : Store.getUsers();
+    var user = userId ? findManagedUser(userId) : null;
     if (userId && !user) { UI.toast(t('mgmt.notFound'), 'error'); return; }
     var editing = !!user;
+    var prot = editing ? userProtection(allUsers, user) : { isProtected: false };
+    var locOptions = H.option('all', t('users.allLocations'), user && user.locationId ? user.locationId : 'all') +
+      availableUserLocations().map(function (loc) {
+        return H.option(loc.id, locationName(loc), user && user.locationId ? user.locationId : 'all');
+      }).join('');
     var rules = editing
       ? [{ name: 'name', required: true, code: 'nameRequired' }]
       : [
         { name: 'name', required: true, code: 'nameRequired' },
         { name: 'email', required: true, type: 'email', code: 'emailRequired' }
       ];
-    H.modalForm({
+    var currentStatus = editing ? (user.status === 'inactive' ? 'inactive' : 'active') : 'active';
+    var handle = H.modalForm({
       title: t(editing ? 'users.editTitle' : 'users.addTitle'),
       kicker: t('nav.users'),
       size: 'sm',
       submitKey: editing ? 'common.update' : 'common.create',
       rules: rules,
-      intro: t('users.formHint'),
+      intro: prot.isProtected ? t('users.protectedHint') : t('users.formHint'),
       body:
         H.formField(t('users.name'), H.textInput('name', user ? user.name : ''), '', true) +
         (editing
-          ? H.formField(t('users.email'), '<input type="email" value="' + esc(user.email) + '" readonly>')
-          : H.formField(t('users.email'), '<input type="email" name="email" autocomplete="off" value="" required>', '', true)) +
+          ? H.formField(t('users.googleEmail'), '<input type="email" value="' + esc(user.email) + '" readonly>')
+          : H.formField(t('users.googleEmail'), '<input type="email" name="email" autocomplete="off" placeholder="' +
+              esc(t('users.googleEmailPlaceholder')) + '" value="" required>', '', true)) +
         H.formField(t('users.role'), H.selectInput('role', ['admin', 'manager', 'accountant', 'viewer'].map(function (role) {
           return H.option(role, t('roles.' + role), user ? user.role : 'viewer');
         }).join(''))) +
+        H.formField(t('users.scope'), H.selectInput('locationId', locOptions)) +
         (editing
           ? H.formField(t('common.status'), H.selectInput('status', ['active', 'inactive'].map(function (status) {
-              return H.option(status, t('users.status.' + status), user.status);
+              return H.option(status, t('users.status.' + status), currentStatus);
             }).join('')))
           : ''),
       onSubmit: function (dialog) {
         if (!H.validateForm(dialog, rules)) return;
+        var roleVal = H.formValue(dialog, 'role');
+        var locVal = H.formValue(dialog, 'locationId');
         var payload = {
           name: H.formValue(dialog, 'name'),
-          role: H.formValue(dialog, 'role')
+          role: roleVal,
+          locationId: roleVal === 'admin' || locVal === 'all' ? null : locVal
         };
+        if (liveMode) {
+          if (editing) {
+            payload.action = 'update';
+            payload.id = user.id;
+            payload.isActive = H.formValue(dialog, 'status') === 'active';
+          } else {
+            payload.action = 'create';
+            payload.email = H.formValue(dialog, 'email');
+          }
+          applyLiveUserMutation(
+            RRMS.Auth.callAdminAccounts(payload),
+            editing ? 'users.updated' : 'users.created',
+            UI.closeModal
+          );
+          return;
+        }
         var result;
         if (editing) {
           payload.status = H.formValue(dialog, 'status');
@@ -1830,13 +2003,33 @@
         }
       }
     });
+    if (handle && handle.dialog) {
+      var roleSelect = handle.dialog.querySelector('select[name="role"]');
+      var locSelect = handle.dialog.querySelector('select[name="locationId"]');
+      var statusSelect = handle.dialog.querySelector('select[name="status"]');
+      function syncScopeLock() {
+        if (!roleSelect || !locSelect) return;
+        var isAdmin = roleSelect.value === 'admin';
+        if (isAdmin) locSelect.value = 'all';
+        locSelect.disabled = isAdmin;
+      }
+      if (roleSelect && locSelect) {
+        roleSelect.addEventListener('change', syncScopeLock);
+        syncScopeLock();
+      }
+      if (prot.isProtected) {
+        if (roleSelect) roleSelect.disabled = true;
+        if (statusSelect && currentStatus === 'active') statusSelect.disabled = true;
+      }
+    }
   }
 
   function toggleUser(userId) {
     ready();
-    var user = Store.getUsers().find(function (item) { return item.id === userId; });
+    var liveMode = isLiveUsersMode();
+    var user = findManagedUser(userId);
     if (!user) return;
-    var next = user.status === 'active' ? 'inactive' : 'active';
+    var next = user.status === 'inactive' ? 'active' : 'inactive';
     H.confirmAction({
       titleKey: next === 'active' ? 'users.activateTitle' : 'users.deactivateTitle',
       bodyKey: next === 'active' ? 'users.activateBody' : 'users.deactivateBody',
@@ -1844,13 +2037,112 @@
       confirmKey: next === 'active' ? 'users.activate' : 'users.deactivate',
       danger: next !== 'active',
       onConfirm: function () {
+        if (liveMode) {
+          applyLiveUserMutation(
+            RRMS.Auth.callAdminAccounts({ action: 'update', id: user.id, isActive: next === 'active' }),
+            next === 'active' ? 'users.activated' : 'users.deactivated'
+          );
+          return;
+        }
         var result = Store.updateUser(user.id, { status: next });
         if (H.handleResult(result, next === 'active' ? 'users.activated' : 'users.deactivated')) refreshRoute();
       }
     });
   }
 
+  function removePendingUser(userId) {
+    ready();
+    var liveMode = isLiveUsersMode();
+    var user = findManagedUser(userId);
+    if (!user) return;
+    H.confirmAction({
+      titleKey: 'users.removeTitle',
+      bodyKey: 'users.removeBody',
+      bodyParams: { name: user.name || user.email },
+      confirmKey: 'users.remove',
+      danger: true,
+      onConfirm: function () {
+        if (liveMode) {
+          applyLiveUserMutation(
+            RRMS.Auth.callAdminAccounts({ action: 'remove', id: user.id }),
+            'users.removed'
+          );
+          return;
+        }
+        var result = Store.removeUser(user.id);
+        if (H.handleResult(result, 'users.removed')) refreshRoute();
+      }
+    });
+  }
+
   /* ----------------------------------------------------------------- audit */
+  var liveAuditState = { loaded: false, loading: false, error: null, rows: [] };
+
+  function loadLiveAudit() {
+    if (!isLiveUsersMode() || liveAuditState.loading) return;
+    liveAuditState.loading = true;
+    liveAuditState.error = null;
+    RRMS.Auth.callAdminAccounts({ action: 'audit', limit: 250 }).then(function (res) {
+      liveAuditState.loading = false;
+      liveAuditState.loaded = true;
+      if (res && res.ok) {
+        liveAuditState.rows = Array.isArray(res.entries) ? res.entries : [];
+      } else {
+        liveAuditState.error = (res && res.code) || 'error';
+      }
+      if (RRMS.Manager && typeof RRMS.Manager.getRoute === 'function' && RRMS.Manager.getRoute() === 'audit') {
+        refreshRoute();
+      }
+    }).catch(function () {
+      liveAuditState.loading = false;
+      liveAuditState.loaded = true;
+      liveAuditState.error = 'error';
+      if (RRMS.Manager && typeof RRMS.Manager.getRoute === 'function' && RRMS.Manager.getRoute() === 'audit') {
+        refreshRoute();
+      }
+    });
+  }
+
+  function filterAuditList(list, source) {
+    var filters = source || {};
+    var query = H.normalize(filters.query || '');
+    var from = /^\d{4}-\d{2}-\d{2}$/.test(String(filters.from || '')) ? filters.from : '';
+    var to = /^\d{4}-\d{2}-\d{2}$/.test(String(filters.to || '')) ? filters.to : '';
+    return (list || []).filter(function (entry) {
+      if (filters.action && filters.action !== 'all' && entry.action !== filters.action) return false;
+      if (filters.role && filters.role !== 'all' && entry.role !== filters.role) return false;
+      if (filters.entity && filters.entity !== 'all' && entry.entity !== filters.entity) return false;
+      var day = String(entry.at || '').slice(0, 10);
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+      if (query) {
+        var text = H.normalize([
+          entry.action, entry.entity, entry.entityId, entry.role, entry.actorEmail,
+          entry.details ? JSON.stringify(entry.details) : ''
+        ].join(' '));
+        if (text.indexOf(query) === -1) return false;
+      }
+      return true;
+    }).slice(0, 500);
+  }
+
+  function facetsForAuditList(list) {
+    var actions = {};
+    var entities = {};
+    var roles = {};
+    (list || []).forEach(function (entry) {
+      if (entry.action) actions[entry.action] = (actions[entry.action] || 0) + 1;
+      if (entry.entity) entities[entry.entity] = (entities[entry.entity] || 0) + 1;
+      if (entry.role) roles[entry.role] = (roles[entry.role] || 0) + 1;
+    });
+    return {
+      actions: Object.keys(actions).sort(),
+      entities: Object.keys(entities).sort(),
+      roles: Object.keys(roles).sort(),
+      counts: { actions: actions, entities: entities, roles: roles }
+    };
+  }
+
   function auditLabel(action) {
     return safeLabel('audit.action.' + action, action);
   }
@@ -1861,6 +2153,10 @@
 
   function auditEntityCanOpen(entry) {
     if (!entry || !entry.entity) return false;
+    if (isLiveUsersMode()) {
+      return entry.entity === 'allowed_account' || entry.entity === 'profile' ||
+        entry.entity === 'user' || entry.entity === 'role';
+    }
     var id = entry.entityId || '';
     if (entry.entity === 'invoice') return !!(id && Store.getInvoice(id));
     if (entry.entity === 'room') return !!(id && Store.getRoom(id));
@@ -1912,7 +2208,7 @@
       RRMS.Manager.navigate('expenses');
     } else if (entity === 'location') {
       RRMS.Manager.navigate('locations');
-    } else if (entity === 'user' || entity === 'role') {
+    } else if (entity === 'user' || entity === 'role' || entity === 'allowed_account' || entity === 'profile') {
       RRMS.Manager.navigate('users');
     } else if (entity === 'settings') {
       RRMS.Manager.navigate('settings');
@@ -1936,15 +2232,36 @@
   function viewAudit() {
     ready();
     if (!can('audit.view')) return deniedState();
+    var liveMode = isLiveUsersMode();
+    if (liveMode && Store.getRole() !== 'admin') return deniedState();
+    if (liveMode && !liveAuditState.loaded && !liveAuditState.loading) {
+      loadLiveAudit();
+    }
     var filters = auditFilters();
-    var entries = Store.getAuditEntries(filters);
-    var facets = Store.getAuditFacets();
+    var entries = liveMode ? filterAuditList(liveAuditState.rows, filters) : Store.getAuditEntries(filters);
+    var facets = liveMode ? facetsForAuditList(liveAuditState.rows) : Store.getAuditFacets();
     var cards = [
       H.statCard({ icon: 'clock', tone: 'navy', label: t('audit.entries'), value: F.number(entries.length), meta: t('audit.entriesHint') }),
       H.statCard({ icon: 'settings', tone: 'blue', label: t('audit.actions'), value: F.number(facets.actions.length), meta: t('audit.actionsHint') }),
       H.statCard({ icon: 'users', tone: 'green', label: t('audit.roles'), value: F.number(facets.roles.length), meta: t('audit.rolesHint') }),
       H.statCard({ icon: 'receipt', tone: 'slate', label: t('audit.entities'), value: F.number(facets.entities.length), meta: t('audit.entitiesHint') })
     ];
+
+    var liveNotice = '';
+    if (liveMode) {
+      var auditRefreshBtn = '<button type="button" class="button button-secondary button-small button-icon-text" data-mgmt="audit-refresh">' +
+        icon('refresh', 14) + '<span>' + esc(t('audit.refresh')) + '</span></button>';
+      if (liveAuditState.loading && !liveAuditState.loaded) {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><strong>' +
+          esc(t('audit.loading')) + '</strong></div></div>';
+      } else if (liveAuditState.error) {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><strong>' +
+          esc(t('audit.loadFailed')) + '</strong>' + auditRefreshBtn + '</div></div>';
+      } else {
+        liveNotice = '<div class="card demo-role-card"><div class="demo-role-bar"><div><strong>' +
+          esc(t('audit.liveBanner')) + '</strong><p>' + esc(t('audit.liveHint')) + '</p></div>' + auditRefreshBtn + '</div></div>';
+      }
+    }
 
     function facetOptions(values, selected) {
       return '<option value="all"' + (selected === 'all' ? ' selected' : '') + '>' + esc(t('common.all')) + '</option>' +
@@ -1959,7 +2276,7 @@
       H.selectField('auditRole', t('audit.role'), '<option value="all"' + (filters.role === 'all' ? ' selected' : '') + '>' +
         esc(t('common.all')) + '</option>' + facets.roles.map(function (role) {
           return '<option value="' + esc(role) + '"' + (filters.role === role ? ' selected' : '') + '>' +
-            esc(t('roles.' + role)) + '</option>';
+            esc(safeLabel('roles.' + role, role)) + '</option>';
         }).join(''), 'data-mgmt-filter="audit.role"') +
       H.selectField('auditEntity', t('audit.entity'), '<option value="all"' + (filters.entity === 'all' ? ' selected' : '') + '>' +
         esc(t('common.all')) + '</option>' + facets.entities.map(function (entity) {
@@ -1983,7 +2300,7 @@
         { label: t('audit.details'), noSort: true }
       ], entries.map(function (entry) {
         return '<tr data-search-text="' + esc(H.normalize([entry.action, entry.entity, entry.entityId,
-          entry.role, JSON.stringify(entry.details || {})].join(' '))) + '">' +
+          entry.role, entry.actorEmail, JSON.stringify(entry.details || {})].join(' '))) + '">' +
           H.cell(t('audit.time'), F.shortDateTime(entry.at), 'cell-updated', false, entry.at) +
           H.cell(t('audit.action'), auditLabel(entry.action)) +
           auditEntityCell(entry) +
@@ -1994,12 +2311,15 @@
       }), H.emptyState('audit.empty', 'clock'))
       : '<div class="card mgmt-table-card">' + H.emptyState('audit.empty', 'clock') + '</div>';
 
-    return H.summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return H.summaryGrid(cards) + liveNotice + filtersHtml + '<section class="section">' + body + '</section>';
   }
 
   function exportAudit() {
     ready();
-    H.download('audit-log-' + todayIso() + '.csv', auditCsv(Store.getAuditEntries(auditFilters())), 'text/csv;charset=utf-8');
+    var liveMode = isLiveUsersMode();
+    if (liveMode && Store.getRole() !== 'admin') return;
+    var list = liveMode ? filterAuditList(liveAuditState.rows, auditFilters()) : Store.getAuditEntries(auditFilters());
+    H.download('audit-log-' + todayIso() + '.csv', auditCsv(list), 'text/csv;charset=utf-8');
     UI.toast(t('audit.exported'), 'success');
   }
 
@@ -2076,8 +2396,19 @@
   RRMS.Extra.actions['user-add'] = function () { openUserForm(); };
   RRMS.Extra.actions['user-edit'] = openUserForm;
   RRMS.Extra.actions['user-toggle'] = toggleUser;
+  RRMS.Extra.actions['user-remove'] = removePendingUser;
+  RRMS.Extra.actions['users-refresh'] = function () {
+    liveUsersState.loaded = false;
+    loadLiveUsers();
+    refreshRoute();
+  };
   RRMS.Extra.actions['role-edit'] = openRolePermissionsForm;
   RRMS.Extra.actions['roles-reset'] = confirmRolesReset;
   RRMS.Extra.actions['audit-open'] = openAuditEntity;
+  RRMS.Extra.actions['audit-refresh'] = function () {
+    liveAuditState.loaded = false;
+    loadLiveAudit();
+    refreshRoute();
+  };
   RRMS.Extra.actions['audit-export'] = exportAudit;
 })();

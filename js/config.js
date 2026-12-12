@@ -15,12 +15,18 @@
   var Config = {
     version: '0.7.0',
     phase: 7,
-    demoMode: true,
+    demoMode: false,
 
     supabase: {
-      url: '',
-      anonKey: '',
-      jsUrl: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'
+      url: 'https://nxypzumkkkcfblkhmbtd.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54eXB6dW1ra2tjZmJsa2htYnRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDgyNjYsImV4cCI6MjExMjQyNDI2Nn0.01ROdtfDyYV0mpywjxKj3avzxGgP-WyqWdXt3gpNsE8',
+      jsUrl: 'assets/vendor/supabase.umd.js'
+    },
+
+    auth: {
+      googleOnly: true,
+      redirectPath: 'pages/dashboard.html',
+      adminAccountsFunction: 'admin-accounts'
     },
 
     defaultLanguage: 'km',
@@ -56,8 +62,8 @@
 
     appName: function (lang) {
       return lang === 'en'
-        ? 'Residential Rental Management'
-        : 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់';
+        ? 'Lotus Residence — Residential Rental Management'
+        : 'Lotus Residence — ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់';
     }
   };
 

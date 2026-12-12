@@ -68,7 +68,7 @@ Runtime rules:
 
 - **No build step.** Scripts are classic IIFEs loaded in dependency order. The app works
   from `file://`, a static host, or the included Node preview server.
-- **No runtime CDN dependency.** Noto Sans Khmer and Chart.js are self-hosted.
+- **No runtime CDN dependency.** Noto Sans Khmer, Chart.js, and `@supabase/supabase-js` (`assets/vendor/supabase.umd.js`) are self-hosted.
 - **No secret in the browser.** Only a Supabase anon key would ever be configured; the
   service-role key must stay server-side.
 
@@ -337,8 +337,7 @@ primary keys.
 
 ### Identity and roles
 
-Supabase Auth owns `auth.users`. A trigger creates a `profiles` row for every new user
-with the read-only `viewer` role. Roles:
+Supabase Auth handles **strictly Google-only** PKCE login in production (`demoMode: false`). Before Supabase creates an `auth.users` row, the `public.hook_before_user_created` **Before User Created** hook checks that `provider = 'google'`, the Google email is verified, and an active entry exists in `public.allowed_accounts`. As a fail-closed second line of defense, `public.handle_new_user()` aborts (`42501`) if no active allowlist record exists, and otherwise creates a `public.profiles` row copying the pre-assigned `role`, `location_id`, and `tenant_id`. Admins manage the allowlist in `#/users` and review live security logs (`auth.rejected`, `auth.activated`, `account.*`) in `#/audit` via the `admin-accounts` Edge Function, which bans disabled users and purges active `auth.sessions`/`auth.refresh_tokens` via `public.rrms_revoke_user_sessions(uuid)`. On the client, `pages/dashboard.html` remains hidden behind a pre-auth cloak (`body.app-body:not(.is-ready)`) until `Auth.init()` completes server-side verification, and open dashboard tabs re-verify `profiles.is_active` on tab focus/visibility change. Roles:
 
 | Role | Intent |
 | --- | --- |

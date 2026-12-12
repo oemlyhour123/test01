@@ -193,11 +193,12 @@ async function expectError(db, label, sql, params) {
   await db.query(`delete from meter_readings where id = $1`, [replacement.id]);
 
   console.log('\nRLS');
-  await db.query(`insert into auth.users (id, email) values
-    ('aaaaaaaa-0000-4000-8000-000000000001', 'admin@rrms.local'),
-    ('bbbbbbbb-0000-4000-8000-000000000001', 'tenant1@rrms.local')`);
-  await db.query(`update profiles set role = 'admin', full_name = 'Admin' where id = 'aaaaaaaa-0000-4000-8000-000000000001'`);
-  await db.query(`update profiles set role = 'tenant', tenant_id = '20000000-0000-4000-8000-000000000001', full_name = 'Sok Chanthea' where id = 'bbbbbbbb-0000-4000-8000-000000000001'`);
+  await db.query(`insert into allowed_accounts (email, full_name, role, tenant_id, is_active) values
+    ('admin@rrms.local', 'Admin', 'admin', null, true),
+    ('tenant1@rrms.local', 'Sok Chanthea', 'tenant', '20000000-0000-4000-8000-000000000001', true)`);
+  await db.query(`insert into auth.users (id, email, raw_app_meta_data, email_confirmed_at) values
+    ('aaaaaaaa-0000-4000-8000-000000000001', 'admin@rrms.local', '{"provider":"google","providers":["google"]}', now()),
+    ('bbbbbbbb-0000-4000-8000-000000000001', 'tenant1@rrms.local', '{"provider":"google","providers":["google"]}', now())`);
 
   await db.exec(`set role authenticated`);
   await db.query(`select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-4000-8000-000000000001', false)`);
@@ -212,6 +213,8 @@ async function expectError(db, label, sql, params) {
   await db.query(`select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-4000-8000-000000000001', false)`);
   const tenantInvoices = (await q(`select count(*)::int as n from invoices`))[0];
   check('tenant sees only own invoice', tenantInvoices.n === 1, JSON.stringify(tenantInvoices));
+  const tenantReadings = (await q(`select count(*)::int as n from meter_readings`))[0];
+  check('tenant sees own meter readings via tenancy link', tenantReadings.n === 1, JSON.stringify(tenantReadings));
   const tenantSettings = (await q(`select count(*)::int as n from settings`))[0];
   check('tenant cannot see settings', tenantSettings.n === 0);
   await expectError(db, 'tenant cannot insert an invoice',

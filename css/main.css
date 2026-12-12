@@ -457,6 +457,13 @@ svg {
   background: var(--bg-canvas);
 }
 
+body.app-body:not(.is-ready) .app-shell,
+body.app-body:not(.is-ready) .mobile-nav,
+body.app-body:not(.is-ready) .fab {
+  visibility: hidden;
+  opacity: 0;
+}
+
 .app-shell {
   min-height: 100vh;
   display: flex;

@@ -10,10 +10,10 @@
 
   var dictionary = {
     /* ---------------------------------------------------------------- app */
-    'app.title': { km: 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Residential Rental Management' },
+    'app.title': { km: 'Lotus Residence — ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Lotus Residence — Residential Rental Management' },
     'app.short': { km: 'RBMS', en: 'RBMS' },
     'app.tagline': { km: 'គ្រប់គ្រងទីតាំង បន្ទប់ អ្នកជួល និងវិក្កយបត្រ ក្នុងកន្លែងតែមួយ។', en: 'Manage properties, rooms, tenants and invoices in one place.' },
-    'app.documentTitle': { km: 'ផ្ទាំងគ្រប់គ្រង | ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Dashboard | Residential Rental Management' },
+    'app.documentTitle': { km: 'Lotus Residence | ផ្ទាំងគ្រប់គ្រង', en: 'Lotus Residence | Dashboard' },
     'app.year': { km: 'ឆ្នាំ', en: 'Year' },
 
     /* ------------------------------------------------------------- common */
@@ -329,9 +329,16 @@
     'demo.note': { km: 'មុខងារបន្ថែមអ្នកជួល បន្ទប់ ម៉ែត្រ និងវិក្កយបត្រ នឹងមកដល់ក្នុងដំណាក់កាលបន្ទាប់។', en: 'Creating tenants, rooms, readings and invoices arrives in the next phases.' },
 
     /* ---------------------------------------------------------------- login */
-    'login.documentTitle': { km: 'ចូលប្រើប្រាស់ | ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Sign in | Residential Rental Management' },
+    'login.documentTitle': { km: 'Lotus Residence | ចូលប្រើប្រាស់', en: 'Lotus Residence | Sign in' },
     'login.welcome': { km: 'សូមស្វាគមន៍', en: 'Welcome back' },
     'login.subtitle': { km: 'ចូលគ្រប់គ្រងប្រព័ន្ធជួលបន្ទប់របស់អ្នក', en: 'Sign in to manage your rental properties.' },
+    'login.welcomeBody': { km: 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់ បន្ទប់ជួល វិក្កយបត្រ និងសវនកម្មប្រកបដោយសុវត្ថិភាព។', en: 'Access your properties, billing, collections and audit records securely.' },
+    'login.restrictedNotice': { km: 'កម្រិតសុវត្ថិភាពខ្ពស់ • អនុញ្ញាតតែគណនី Google ដែលបានចុះបញ្ជីប៉ុណ្ណោះ', en: 'Restricted access • Registered Google accounts only' },
+    'login.googleSignIn': { km: 'បន្តជាមួយ Google', en: 'Continue with Google' },
+    'login.googleSigningIn': { km: 'កំពុងភ្ជាប់ទៅ Google...', en: 'Connecting to Google...' },
+    'login.googleHint': { km: 'ការចូលប្រើប្រាស់ប្រព័ន្ធត្រូវបានផ្ទៀងផ្ទាត់តាមគណនី Google ដែលអ្នកគ្រប់គ្រងបានអនុញ្ញាតជាមុន។', en: 'Only pre-registered Google accounts approved by an administrator can sign in.' },
+    'login.googleDemoUnavailable': { km: 'ការចូលតាម Google ត្រូវការការកំណត់ Supabase ជាក់ស្តែង។ សូមប្រើរបៀបសាកល្បងខាងក្រោម។', en: 'Google sign-in requires live Supabase configuration. Use the demo sign-in below.' },
+    'login.demoDivider': { km: 'ឬ ចូលសាកល្បងក្នុងម៉ាស៊ីន', en: 'Or sign in locally (Demo)' },
     'login.email': { km: 'អ៊ីមែល', en: 'Email' },
     'login.password': { km: 'ពាក្យសម្ងាត់', en: 'Password' },
     'login.emailPlaceholder': { km: 'ឧ. admin@rrms.local', en: 'e.g. admin@rrms.local' },
@@ -344,9 +351,15 @@
     'login.fillDemo': { km: 'បំពេញព័ត៌មានគំរូ', en: 'Fill demo details' },
     'login.required': { km: 'សូមបញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់។', en: 'Please enter your email and password.' },
     'login.invalid': { km: 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។', en: 'The email or password is incorrect.' },
+    'login.errorUnauthorized': { km: 'គណនី Google នេះមិនទាន់ត្រូវបានចុះបញ្ជី ឬត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់។ សូមទាក់ទងអ្នកគ្រប់គ្រង។', en: 'This Google account is not registered or has been revoked. Contact an administrator.' },
+    'login.errorSessionExpired': { km: 'សម័យចូលប្រើប្រាស់របស់អ្នកបានផុតកំណត់ ឬត្រូវបានបញ្ចប់។ សូមចូលម្តងទៀតតាម Google។', en: 'Your session has ended. Please sign in again with Google.' },
+    'login.errorOAuthFailed': { km: 'ការផ្ទៀងផ្ទាត់តាម Google មិនបានសម្រេចទេ។ សូមព្យាយាមម្តងទៀត។', en: 'Google verification could not be completed. Please try again.' },
+    'login.errorGoogleOnly': { km: 'ប្រព័ន្ធអនុញ្ញាតឱ្យចូលតាមគណនី Google ដែលបានចុះបញ្ជីប៉ុណ្ណោះ។', en: 'This system allows registered Google sign-in only.' },
     'login.showPassword': { km: 'បង្ហាញពាក្យសម្ងាត់', en: 'Show password' },
     'login.hidePassword': { km: 'លាក់ពាក្យសម្ងាត់', en: 'Hide password' },
     'login.footer': { km: 'ភាសាខ្មែរជាភាសាដើម • RBMS', en: 'Khmer by default • RBMS' },
+    'login.privacyPolicy': { km: 'គោលការណ៍ឯកជនភាព (Privacy Policy)', en: 'Privacy Policy' },
+    'login.termsOfService': { km: 'លក្ខខណ្ឌប្រើប្រាស់ (Terms of Service)', en: 'Terms of Service' },
     'login.brandHeadline': { km: 'គ្រប់គ្រងការជួលបន្ទប់ ដោយសុវត្ថិភាព និងភាពច្បាស់លាស់', en: 'Run your rentals with clarity and confidence' },
     'login.brandBody': { km: 'ទីតាំង បន្ទប់ អ្នកជួល ម៉ែត្រទឹក-អគ្គិសនី វិក្កយបត្រ និងការទូទាត់ នៅក្នុងប្រព័ន្ធតែមួយ។', en: 'Properties, rooms, tenants, utilities, invoices and payments in a single system.' },
     'login.feature1': { km: 'ផ្ទាំងគ្រប់គ្រងជាភាសាខ្មែរ', en: 'Khmer-first dashboard' },
