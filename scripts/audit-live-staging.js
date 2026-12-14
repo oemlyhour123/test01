@@ -111,6 +111,113 @@ async function probeJson(url, opts) {
     report('FAIL', 'AUD-ID-03 (password)', `Expected HTTP >= 400 without access_token, got ${passwordProbe.status}`);
   }
 
+  // 1b. AUD-ID-03 / AUD-ID-06: Auth settings must enforce Google-only sign-in
+  const settingsProbe = await probeJson(`${supabaseUrl}/auth/v1/settings`, {
+    method: 'GET',
+    headers: { apikey: anonKey }
+  });
+  const ext = (settingsProbe.json && settingsProbe.json.external) || {};
+  const settingsOk = settingsProbe.status === 200 &&
+    ext.google === true &&
+    ext.email === false &&
+    ext.phone === false &&
+    ext.anonymous_users === false &&
+    settingsProbe.json.disable_signup === false;
+  if (settingsOk) {
+    report(
+      'PASS',
+      'AUD-ID-03 / AUD-ID-06 (auth settings)',
+      'google=true, email=false, phone=false, anonymous_users=false, disable_signup=false'
+    );
+  } else {
+    report(
+      'FAIL',
+      'AUD-ID-03 / AUD-ID-06 (auth settings)',
+      `Unexpected auth settings (status=${settingsProbe.status}, google=${ext.google}, email=${ext.email}, phone=${ext.phone}, anonymous=${ext.anonymous_users}, disable_signup=${settingsProbe.json && settingsProbe.json.disable_signup})`
+    );
+  }
+
+  // 1c. AUD-ID-06: Google OAuth authorize URL & Google sign-in endpoint acceptance
+  const redirectTarget = appUrl ? `${appUrl}/pages/dashboard.html` : 'http://localhost:8765/pages/dashboard.html';
+  const authRes = await fetch(
+    `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTarget)}`,
+    { method: 'GET', redirect: 'manual' }
+  );
+  const authLoc = authRes.headers.get('location') || '';
+  const allowedScopes = new Set([
+    'openid',
+    'email',
+    'profile',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile'
+  ]);
+  let oauthCheckErr = '';
+  if (authRes.status !== 302 || !authLoc) {
+    oauthCheckErr = `Expected 302 Location from /auth/v1/authorize, got HTTP ${authRes.status}`;
+  } else {
+    try {
+      const authUrl = new URL(authLoc);
+      const clientId = authUrl.searchParams.get('client_id') || '';
+      const redirectUri = authUrl.searchParams.get('redirect_uri') || '';
+      const responseType = authUrl.searchParams.get('response_type') || '';
+      const scopeParts = String(authUrl.searchParams.get('scope') || '').trim().split(/\s+/).filter(Boolean);
+      const scopesOk = scopeParts.length > 0 && scopeParts.every((s) => allowedScopes.has(s));
+
+      if (authUrl.origin + authUrl.pathname !== 'https://accounts.google.com/o/oauth2/v2/auth') {
+        oauthCheckErr = `Unexpected OAuth endpoint ${authUrl.origin}${authUrl.pathname}`;
+      } else if (!/\.apps\.googleusercontent\.com$/i.test(clientId)) {
+        oauthCheckErr = 'Missing or invalid Google client_id in authorize redirect';
+      } else if (redirectUri !== `${supabaseUrl}/auth/v1/callback`) {
+        oauthCheckErr = `Unexpected redirect_uri: ${redirectUri}`;
+      } else if (responseType !== 'code') {
+        oauthCheckErr = `Expected response_type=code, got ${responseType}`;
+      } else if (!scopesOk) {
+        oauthCheckErr = `Unexpected OAuth scopes: ${scopeParts.join(' ')}`;
+      }
+    } catch (err) {
+      oauthCheckErr = `Malformed OAuth Location URL: ${err.message}`;
+    }
+  }
+
+  if (oauthCheckErr) {
+    report('FAIL', 'AUD-ID-06 (Google OAuth redirect)', oauthCheckErr);
+  } else {
+    const gRes = await fetch(authLoc, { method: 'GET', redirect: 'manual' });
+    const gStatus = gRes.status;
+    const gLoc = gRes.headers.get('location') || '';
+    if (
+      gStatus === 302 &&
+      gLoc.startsWith('https://accounts.google.com/') &&
+      !/signin\/oauth\/error|error=|rejected/i.test(gLoc)
+    ) {
+      report(
+        'PASS',
+        'AUD-ID-06 (Google OAuth redirect)',
+        '302 -> Google Sign-In accepted (callback + non-sensitive scopes verified)'
+      );
+    } else if (gStatus === 200) {
+      const gText = await gRes.text();
+      const errHint = gText.match(/redirect_uri_mismatch|invalid_client|deleted_client|access_blocked|Error 400|Error 401/i);
+      if (!errHint) {
+        report(
+          'PASS',
+          'AUD-ID-06 (Google OAuth redirect)',
+          '200 -> Google Sign-In accepted (callback + non-sensitive scopes verified)'
+        );
+      } else {
+        report('FAIL', 'AUD-ID-06 (Google OAuth redirect)', `Google OAuth error (${errHint[0]})`);
+      }
+    } else {
+      const gText = await gRes.text();
+      const errHint = gText.match(/redirect_uri_mismatch|invalid_client|deleted_client|access_blocked|Error \d+/i);
+      report(
+        'FAIL',
+        'AUD-ID-06 (Google OAuth redirect)',
+        `Google returned HTTP ${gStatus}${errHint ? ` (${errHint[0]})` : ''}${gLoc ? ` location=${gLoc.slice(0, 120)}` : ''}`
+      );
+    }
+  }
+
   // 2. AUD-AUTHZ-05 (anon): PostgREST direct anon queries must return 401/403 or empty []
   for (const table of ['allowed_accounts', 'profiles', 'audit_logs', 'invoices']) {
     const restProbe = await probeJson(`${supabaseUrl}/rest/v1/${table}?select=*`, {
@@ -137,17 +244,56 @@ async function probeJson(url, opts) {
     report('FAIL', 'AUD-AUTHZ-05 (edge unauth)', `Expected 401/403, got HTTP ${edgeUnauth.status}`);
   }
 
+  // 3b. AUD-AUTHZ-05 (edge CORS)
+  if (appUrl) {
+    const [corsAllow, corsDeny] = await Promise.all([
+      probeJson(`${supabaseUrl}/functions/v1/admin-accounts`, {
+        method: 'OPTIONS',
+        headers: { Origin: appUrl, 'Access-Control-Request-Method': 'POST' }
+      }),
+      probeJson(`${supabaseUrl}/functions/v1/admin-accounts`, {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://evil.example.com', 'Access-Control-Request-Method': 'POST' }
+      })
+    ]);
+    const allowHdr = corsAllow.headers.get('access-control-allow-origin') || '';
+    const denyHdr = corsDeny.headers.get('access-control-allow-origin') || '';
+    if (corsAllow.status === 204 && allowHdr === appUrl && corsDeny.status === 403 && !denyHdr) {
+      report('PASS', 'AUD-AUTHZ-05 (edge CORS)', `Allowed ${appUrl} (204) and rejected untrusted origin (403)`);
+    } else {
+      report(
+        'FAIL',
+        'AUD-AUTHZ-05 (edge CORS)',
+        `allow=(status=${corsAllow.status}, acao=${allowHdr}) deny=(status=${corsDeny.status}, acao=${denyHdr})`
+      );
+    }
+  } else {
+    report('PENDING', 'AUD-AUTHZ-05 (edge CORS)', 'Pass APP_URL=https://<domain> to verify ALLOWED_ORIGINS CORS enforcement');
+  }
+
+  const edgeOrigin = appUrl || 'http://localhost:8765';
+
   // 4. AUD-AUTHZ-05 (edge non-admin, optional NON_ADMIN_JWT)
   if (nonAdminJwt) {
     const edgeNonAdmin = await probeJson(`${supabaseUrl}/functions/v1/admin-accounts`, {
       method: 'POST',
-      headers: { apikey: anonKey, Authorization: `Bearer ${nonAdminJwt}`, 'Content-Type': 'application/json' },
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${nonAdminJwt}`,
+        Origin: edgeOrigin,
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify({ action: 'list' })
     });
-    if (edgeNonAdmin.status === 403) {
-      report('PASS', 'AUD-AUTHZ-05 (edge non-admin)', 'Non-admin JWT rejected with HTTP 403');
+    const nonAdminCode = edgeNonAdmin.json && edgeNonAdmin.json.code;
+    if (edgeNonAdmin.status === 403 && nonAdminCode === 'permissionDenied') {
+      report('PASS', 'AUD-AUTHZ-05 (edge non-admin)', 'Non-admin JWT rejected with HTTP 403 (permissionDenied)');
     } else {
-      report('FAIL', 'AUD-AUTHZ-05 (edge non-admin)', `Expected HTTP 403, got ${edgeNonAdmin.status}`);
+      report(
+        'FAIL',
+        'AUD-AUTHZ-05 (edge non-admin)',
+        `Expected HTTP 403 permissionDenied, got status=${edgeNonAdmin.status} code=${nonAdminCode}`
+      );
     }
   } else {
     report('PENDING', 'AUD-AUTHZ-05 (edge non-admin)', 'Pass NON_ADMIN_JWT=<jwt> to verify non-admin Edge rejection');
@@ -158,13 +304,22 @@ async function probeJson(url, opts) {
     for (const action of ['list', 'audit']) {
       const edgeAdmin = await probeJson(`${supabaseUrl}/functions/v1/admin-accounts`, {
         method: 'POST',
-        headers: { apikey: anonKey, Authorization: `Bearer ${adminJwt}`, 'Content-Type': 'application/json' },
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${adminJwt}`,
+          Origin: edgeOrigin,
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify(action === 'audit' ? { action: 'audit', limit: 10 } : { action: 'list' })
       });
       if (edgeAdmin.status === 200 && edgeAdmin.json && edgeAdmin.json.ok === true) {
         report('PASS', `AUD-AUTHZ-05 (edge admin ${action})`, `HTTP 200 ok:true`);
       } else {
-        report('FAIL', `AUD-AUTHZ-05 (edge admin ${action})`, `Expected 200 ok:true, got ${edgeAdmin.status}`);
+        report(
+          'FAIL',
+          `AUD-AUTHZ-05 (edge admin ${action})`,
+          `Expected 200 ok:true, got status=${edgeAdmin.status} code=${edgeAdmin.json && edgeAdmin.json.code}`
+        );
       }
     }
   } else {
@@ -198,6 +353,34 @@ async function probeJson(url, opts) {
       report('PASS', 'AUD-UI-05 (vendored supabase)', 'Self-hosted supabase.umd.js reachable on deployed host');
     } else {
       report('FAIL', 'AUD-UI-05 (vendored supabase)', `Unexpected status=${vendorRes.status} for supabase.umd.js`);
+    }
+
+    const [homeRes, privacyRes, termsRes] = await Promise.all([
+      probeJson(`${appUrl}/`, { method: 'GET' }),
+      probeJson(`${appUrl}/privacy.html`, { method: 'GET' }),
+      probeJson(`${appUrl}/terms.html`, { method: 'GET' })
+    ]);
+    const brandingOk =
+      homeRes.status === 200 &&
+      privacyRes.status === 200 &&
+      termsRes.status === 200 &&
+      homeRes.text.includes('Lotus Residence') &&
+      privacyRes.text.includes('Lotus Residence') &&
+      termsRes.text.includes('Lotus Residence') &&
+      homeRes.text.includes('privacy.html') &&
+      homeRes.text.includes('terms.html');
+    if (brandingOk) {
+      report(
+        'PASS',
+        'AUD-ID-06 (branding & legal pages)',
+        '/, /privacy.html, and /terms.html return 200 with Lotus Residence branding & links'
+      );
+    } else {
+      report(
+        'FAIL',
+        'AUD-ID-06 (branding & legal pages)',
+        `home=${homeRes.status}, privacy=${privacyRes.status}, terms=${termsRes.status}`
+      );
     }
   } else {
     report('PENDING', 'AUD-INFRA-03 (host headers)', 'Pass APP_URL=https://<domain> to verify live HSTS/CSP headers');
