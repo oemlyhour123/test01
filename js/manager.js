@@ -176,13 +176,15 @@
       '</div>';
   }
 
-  function tableCard(headers, rows, emptyHtml) {
+  function tableCard(headers, rows, emptyHtml, options) {
     if (!rows.length) {
       return '<div class="card mgmt-table-card">' + emptyHtml + '</div>';
     }
+    var tableClass = 'data-table mgmt-table' +
+      (options && options.compact ? ' mgmt-table-compact' : '');
     return '<div class="card mgmt-table-card">' +
       '<div class="table-wrap">' +
-        '<table class="data-table mgmt-table" data-table-kit>' +
+        '<table class="' + tableClass + '" data-table-kit>' +
           '<thead><tr>' + headers.map(function (header) {
             return '<th' + (header.align ? ' class="align-' + header.align + '"' : '') +
               (header.noSort ? ' data-no-sort' : '') +
@@ -3694,7 +3696,7 @@
             { label: t('aging.bucket'), sort: 'text' },
             { label: t('reports.invoiceCount'), align: 'right', sort: 'number' },
             { label: t('reports.balance'), align: 'right', sort: 'number' }
-          ], agingRows, emptyState('reports.noOutstanding', 'checkout')) +
+          ], agingRows, emptyState('reports.noOutstanding', 'checkout'), { compact: true }) +
           (aging.rows.length
             ? '<details class="card aging-detail-toggle"><summary>' + esc(t('reports.agingDetail')) + ' (' + F.number(aging.rows.length) + ')</summary>' +
                 '<div class="table-wrap"><table class="data-table"><thead><tr>' +
@@ -3704,32 +3706,30 @@
             : '') +
         '</section>' +
       '</div>' +
-      '<div class="mgmt-two-col">' +
-        '<section class="section">' +
-          '<div class="section-heading"><div><h2>' + esc(t('reports.topOutstanding')) + '</h2></div></div>' +
-          (outstandingRows.length
-            ? tableCard([
-              { label: t('reports.tenant'), sort: 'text' },
-              { label: t('tenants.invoices'), align: 'right', sort: 'number' },
-              { label: t('reports.balance'), align: 'right', sort: 'number' },
-              { label: t('common.actions'), align: 'right', noSort: true }
-            ], outstandingRows, '')
-            : '<div class="card mgmt-table-card">' + emptyState('reports.noOutstanding', 'checkout') + '</div>') +
-        '</section>' +
-        '<section class="section">' +
-          '<div class="section-heading"><div><h2>' + esc(t('reports.rentRoll')) + '</h2>' +
-            '<p>' + esc(t('reports.rentRollHint')) + '</p></div>' +
-            '<span class="count-pill">' + money(rentRoll.totalRent) + '</span></div>' +
-          tableCard([
-            { label: t('tenancies.tenant'), sort: 'text' },
-            { label: t('tenancies.room'), sort: 'text' },
-            { label: t('rooms.filterLocation'), sort: 'text' },
-            { label: t('contract.monthlyRent'), align: 'right', sort: 'number' },
-            { label: t('tenancies.deposit'), align: 'right', sort: 'number' },
+      '<section class="section">' +
+        '<div class="section-heading"><div><h2>' + esc(t('reports.topOutstanding')) + '</h2></div></div>' +
+        (outstandingRows.length
+          ? tableCard([
+            { label: t('reports.tenant'), sort: 'text' },
+            { label: t('tenants.invoices'), align: 'right', sort: 'number' },
+            { label: t('reports.balance'), align: 'right', sort: 'number' },
             { label: t('common.actions'), align: 'right', noSort: true }
-          ], rentRows, emptyState('reports.empty', 'key')) +
-        '</section>' +
-      '</div>' +
+          ], outstandingRows, '')
+          : '<div class="card mgmt-table-card">' + emptyState('reports.noOutstanding', 'checkout') + '</div>') +
+      '</section>' +
+      '<section class="section">' +
+        '<div class="section-heading"><div><h2>' + esc(t('reports.rentRoll')) + '</h2>' +
+          '<p>' + esc(t('reports.rentRollHint')) + '</p></div>' +
+          '<span class="count-pill">' + money(rentRoll.totalRent) + '</span></div>' +
+        tableCard([
+          { label: t('tenancies.tenant'), sort: 'text' },
+          { label: t('tenancies.room'), sort: 'text' },
+          { label: t('rooms.filterLocation'), sort: 'text' },
+          { label: t('contract.monthlyRent'), align: 'right', sort: 'number' },
+          { label: t('tenancies.deposit'), align: 'right', sort: 'number' },
+          { label: t('common.actions'), align: 'right', noSort: true }
+        ], rentRows, emptyState('reports.empty', 'key')) +
+      '</section>' +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('reports.expenseDetail')) + '</h2>' +
           '<p>' + esc(t('reports.expenseDetailHint')) + '</p></div>' +

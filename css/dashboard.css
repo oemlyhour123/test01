@@ -329,7 +329,7 @@
 }
 
 .stat-trend-context {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-weight: 400;
   margin-left: 3px;
 }
@@ -519,7 +519,9 @@
 }
 
 .property-link:hover {
-  color: var(--ap-blue-hover);
+  color: var(--ap-blue-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .property-link .icon {
@@ -665,11 +667,14 @@
   transition: background-color var(--duration-instant) ease;
 }
 
-.invoice-row:hover,
+.invoice-row:hover {
+  background: var(--pp-wash);
+}
+
 .invoice-row:focus-visible {
   background: var(--pp-wash);
-  outline: none;
-  box-shadow: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .invoice-number {
@@ -1242,7 +1247,7 @@
 }
 
 .page-footer-dot {
-  color: var(--border-strong);
+  color: var(--text-tertiary);
 }
 
 /* ----------------------------------------------------- tablet adjustments */
@@ -1296,7 +1301,7 @@
    R3 - action-first dashboard (alerts, queues, portfolio, activity)
    ========================================================================== */
 .summary-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .stat-card-link {
@@ -1315,7 +1320,7 @@
 }
 
 .stat-card-link:focus-visible {
-  outline: 2px solid var(--focus-ring, #0a84ff);
+  outline: 2px solid var(--focus-ring, var(--ap-blue));
   outline-offset: 4px;
   border-radius: 12px;
 }
@@ -1350,12 +1355,12 @@
 }
 
 .alert-chip:focus-visible {
-  outline: 2px solid var(--focus-ring, #0a84ff);
+  outline: 2px solid var(--focus-ring, var(--ap-blue));
   outline-offset: 2px;
 }
 
-.alert-chip.tone-danger { --alert-bg: var(--ap-red-fill, #fdecec); --alert-fg: var(--ap-red-text, #b3261e); }
-.alert-chip.tone-warning { --alert-bg: var(--ap-orange-fill, #fff2e0); --alert-fg: var(--ap-orange-text, #9a4a00); }
+.alert-chip.tone-danger { --alert-bg: var(--ap-red-fill); --alert-fg: var(--ap-red-text); }
+.alert-chip.tone-warning { --alert-bg: var(--ap-orange-fill); --alert-fg: var(--ap-orange-text); }
 .alert-chip.tone-info { --alert-bg: var(--ap-blue-fill); --alert-fg: var(--ap-blue-text); }
 .alert-chip.tone-neutral { --alert-bg: var(--ap-fill-2); --alert-fg: var(--text-secondary); }
 
@@ -1391,7 +1396,6 @@
 
 .alert-chip-copy small {
   font-size: 11.5px;
-  opacity: 0.84;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1445,7 +1449,7 @@
 }
 
 .queue-item:focus-visible {
-  outline: 2px solid var(--focus-ring, #0a84ff);
+  outline: 2px solid var(--focus-ring, var(--ap-blue));
   outline-offset: -2px;
 }
 
@@ -1461,10 +1465,10 @@
   color: var(--text-secondary);
 }
 
-.queue-icon.tone-danger { background: var(--ap-red-fill, #fdecec); color: var(--ap-red-text, #b3261e); }
-.queue-icon.tone-warning { background: var(--ap-orange-fill, #fff2e0); color: var(--ap-orange-text, #9a4a00); }
+.queue-icon.tone-danger { background: var(--ap-red-fill); color: var(--ap-red-text); }
+.queue-icon.tone-warning { background: var(--ap-orange-fill); color: var(--ap-orange-text); }
 .queue-icon.tone-info { background: var(--ap-blue-fill); color: var(--ap-blue-text); }
-.queue-icon.tone-green { background: var(--ap-green-fill, #e7f6ec); color: var(--ap-green-text, #1d6b36); }
+.queue-icon.tone-green { background: var(--ap-green-fill); color: var(--ap-green-text); }
 
 .queue-copy {
   display: flex;
@@ -1529,7 +1533,7 @@
   width: 100%;
   padding: 13px 14px;
   border: 0;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -1581,7 +1585,7 @@
 }
 
 .activity-item:focus-visible {
-  outline: 2px solid var(--focus-ring, #0a84ff);
+  outline: 2px solid var(--focus-ring, var(--ap-blue));
   outline-offset: -2px;
 }
 
@@ -1596,7 +1600,7 @@
   background: var(--ap-fill-2);
 }
 
-.activity-icon.tone-green { background: var(--ap-green-fill, #e7f6ec); color: var(--ap-green-text, #1d6b36); }
+.activity-icon.tone-green { background: var(--ap-green-fill); color: var(--ap-green-text); }
 .activity-icon.tone-blue { background: var(--ap-blue-fill); color: var(--ap-blue-text); }
 
 .activity-copy {

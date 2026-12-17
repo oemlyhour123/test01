@@ -376,6 +376,10 @@
   min-width: 640px;
 }
 
+.mgmt-table.mgmt-table-compact {
+  min-width: 0;
+}
+
 .mgmt-table thead th {
   background: var(--pp-band);
   white-space: nowrap;
@@ -992,6 +996,10 @@ th[aria-sort="ascending"] .table-sort-icon {
 /* ------------------------------------------------------------------ reports */
 .mgmt-charts {
   margin-bottom: 10px;
+}
+
+.mgmt-charts .chart-revenue {
+  grid-column: 1 / -1;
 }
 
 .mgmt-two-col {
@@ -1915,6 +1923,77 @@ th[aria-sort="ascending"] .table-sort-icon {
     justify-content: flex-end;
   }
 
+  .meter-table {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .meter-table thead {
+    display: none;
+  }
+
+  .meter-table tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-bottom: 1px solid var(--pp-line);
+  }
+
+  .meter-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .meter-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .meter-table tbody td::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .meter-table tbody td.meter-cell {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-inset);
+  }
+
+  .meter-table .meter-entry {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .meter-table .meter-entry input {
+    flex: 1 1 96px;
+    min-width: 0;
+    height: 38px;
+  }
+
+  .meter-table tbody td.align-right::before {
+    display: none;
+  }
+
+  .meter-table tbody td.align-right .button {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+
   .table-pager {
     padding: 10px 12px;
     gap: 8px;
@@ -2462,7 +2541,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .settings-section-tab:focus-visible {
-  outline: 2px solid var(--focus-ring, #0a84ff);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 

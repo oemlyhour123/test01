@@ -128,16 +128,30 @@
   }
 
   .toolbar-create-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .toolbar-create-btn .toolbar-create-label {
     display: none;
   }
 
   .fab {
-    display: inline-grid;
+    display: none;
   }
 
   .topbar {
     gap: 6px;
     padding: 0 12px;
+  }
+
+  .topbar-actions {
+    gap: 4px;
   }
 
   .breadcrumbs {

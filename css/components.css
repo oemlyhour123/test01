@@ -505,11 +505,14 @@ html[lang="km"] .modal-kicker {
   transition: background-color var(--duration-instant) ease, transform 90ms ease;
 }
 
-.search-result:hover,
+.search-result:hover {
+  background: var(--bg-hover);
+}
+
 .search-result:focus-visible {
   background: var(--bg-hover);
-  outline: none;
-  box-shadow: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .search-result-icon {
