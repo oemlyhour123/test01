@@ -180,24 +180,27 @@
       precision: 0.15,
       onUpdate: function () { render(); }
     });
-    var sizeSpring = createSpring({
-      damping: 1.0,
-      response: cfg.response || 0.30,
-      precision: 0.15,
-      onUpdate: function () { render(); }
-    });
     var crossPos = 0;
-    var crossSize = 0;
+    var lastW = -1;
+    var lastH = -1;
 
+    // Compositor-only frames: transform changes per frame; sizes only when measured
     function render() {
       if (axis === 'y') {
         indicator.style.transform = 'translate3d(' + crossPos.toFixed(2) + 'px, ' + posSpring.get().toFixed(2) + 'px, 0)';
-        indicator.style.height = sizeSpring.get().toFixed(2) + 'px';
-        indicator.style.width = crossSize.toFixed(2) + 'px';
       } else {
         indicator.style.transform = 'translate3d(' + posSpring.get().toFixed(2) + 'px, ' + crossPos.toFixed(2) + 'px, 0)';
-        indicator.style.width = sizeSpring.get().toFixed(2) + 'px';
-        indicator.style.height = crossSize.toFixed(2) + 'px';
+      }
+    }
+
+    function syncSize(w, h) {
+      if (w !== lastW) {
+        indicator.style.width = w.toFixed(2) + 'px';
+        lastW = w;
+      }
+      if (h !== lastH) {
+        indicator.style.height = h.toFixed(2) + 'px';
+        lastH = h;
       }
     }
 
@@ -218,27 +221,23 @@
       var h = aRect.height;
 
       indicator.style.opacity = '1';
+      syncSize(w, h);
       if (axis === 'y') {
         crossPos = x;
-        crossSize = w;
         if (!initialized || immediate) {
           posSpring.setImmediate(y);
-          sizeSpring.setImmediate(h);
         } else {
           posSpring.to(y);
-          sizeSpring.to(h);
         }
       } else {
         crossPos = y;
-        crossSize = h;
         if (!initialized || immediate) {
           posSpring.setImmediate(x);
-          sizeSpring.setImmediate(w);
         } else {
           posSpring.to(x);
-          sizeSpring.to(w);
         }
       }
+      render();
       initialized = true;
     }
 
@@ -255,7 +254,6 @@
       },
       destroy: function () {
         posSpring.stop();
-        sizeSpring.stop();
         window.removeEventListener('resize', onResize);
       }
     };
@@ -513,6 +511,7 @@
     var collapsedWidth = cfg.collapsedWidth || 70;
     var root = document.documentElement;
     var body = document.body;
+    var mainEl = document.querySelector('.app-main');
 
     // Restore persisted width if valid
     var savedWidth = defaultExpanded;
@@ -537,15 +536,13 @@
       onUpdate: function (w) {
         currentW = w;
         sidebar.style.width = w.toFixed(1) + 'px';
-        var main = document.querySelector('.app-main');
-        if (main) main.style.marginLeft = w.toFixed(1) + 'px';
+        if (mainEl) mainEl.style.marginLeft = w.toFixed(1) + 'px';
       }
     });
 
     function clearInlineWidth() {
       sidebar.style.width = '';
-      var main = document.querySelector('.app-main');
-      if (main) main.style.marginLeft = '';
+      if (mainEl) mainEl.style.marginLeft = '';
     }
 
     resizer.addEventListener('pointerdown', function (e) {
@@ -682,6 +679,9 @@
       var stored = window.localStorage.getItem(RRMS.Config.keys.theme);
       if (stored === 'light' || stored === 'dark') return stored;
     } catch (err) { /* ignore */ }
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
     return 'light';
   }
 
@@ -697,7 +697,7 @@
     root.setAttribute('data-theme', currentTheme);
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', currentTheme === 'dark' ? '#161618' : '#ffffff');
+      metaTheme.setAttribute('content', currentTheme === 'dark' ? '#111113' : '#f5f5f7');
     }
     try {
       window.localStorage.setItem(RRMS.Config.keys.theme, currentTheme);

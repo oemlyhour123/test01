@@ -969,7 +969,7 @@
       }), H.emptyState('expenses.empty', 'wallet'))
       : '<div class="card mgmt-table-card">' + H.emptyState('expenses.empty', 'wallet') + '</div>';
 
-    return H.summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + H.summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function openExpenseForm(expenseId) {
@@ -1176,7 +1176,7 @@
       }), H.emptyState('maintenance.empty', 'warning'))
       : '<div class="card mgmt-table-card">' + H.emptyState('maintenance.empty', 'warning') + '</div>';
 
-    return H.summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + H.summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function openMaintenanceDetail(requestId) {
@@ -1804,7 +1804,7 @@
         '</div></div>'
       : '';
 
-    return H.summaryGrid(cards) + liveNotice + demoRoleBar + filtersHtml +
+    return liveNotice + demoRoleBar + filtersHtml + H.summaryGrid(cards) +
       '<section class="section">' + table + '</section>' +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('users.matrixTitle')) + '</h2>' +
@@ -2311,7 +2311,7 @@
       }), H.emptyState('audit.empty', 'clock'))
       : '<div class="card mgmt-table-card">' + H.emptyState('audit.empty', 'clock') + '</div>';
 
-    return H.summaryGrid(cards) + liveNotice + filtersHtml + '<section class="section">' + body + '</section>';
+    return liveNotice + filtersHtml + H.summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function exportAudit() {

@@ -51,8 +51,10 @@
   transition: background-color var(--duration-instant) ease;
 }
 
-.invoice-list-card:hover {
-  background: var(--pp-wash);
+@media (hover: hover) and (pointer: fine) {
+  .invoice-list-card:hover {
+    background: var(--pp-wash);
+  }
 }
 
 .invoice-card-top,
@@ -94,11 +96,44 @@
    ========================================================================== */
 @media (pointer: coarse) {
   .nav-item,
-  .icon-button,
-  .button:not(.button-small),
+  .button,
   .select-wrap select,
-  .topbar-search input {
-    min-height: 40px;
+  .topbar-search input,
+  .mgmt-field input,
+  .mgmt-field select,
+  .mgmt-search-field .input-with-icon input,
+  .header-menu summary,
+  .filter-reset,
+  .reset-button,
+  .table-page-size select {
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .toolbar-create-btn,
+  .topbar .mobile-search-toggle,
+  .avatar-button,
+  .row-menu-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .link-button,
+  .mgmt-link {
+    min-height: 44px;
+  }
+
+  .row-menu-pop .icon-button,
+  .header-menu-pop button {
+    min-height: 44px;
+    width: auto;
+  }
+
+  .meter-table tbody td.align-right .button,
+  .meter-table .meter-entry input {
+    min-height: 44px;
   }
 }
 
@@ -197,6 +232,7 @@
     left: 12px;
     right: 12px;
     max-height: calc(100vh - var(--topbar-height) - 96px);
+    max-height: calc(100dvh - var(--topbar-height) - 96px);
   }
 
   .demo-pill {
@@ -211,6 +247,7 @@
     width: auto;
     max-width: none;
     max-height: calc(100vh - var(--topbar-height) - 92px);
+    max-height: calc(100dvh - var(--topbar-height) - 92px);
   }
 
   .page {
@@ -300,7 +337,7 @@
     box-shadow: none;
   }
 
-  .table-wrap {
+  .invoice-table-card .table-wrap {
     display: none;
   }
 
@@ -318,6 +355,7 @@
   .modal-dialog {
     max-width: 100%;
     max-height: 92vh;
+    max-height: 92dvh;
     border-radius: 18px 18px 0 0;
   }
 
@@ -366,7 +404,7 @@
     border-radius: 8px;
     background: transparent;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
@@ -392,9 +430,17 @@
 }
 
 @media (max-width: 560px) {
+  .topbar {
+    padding: 0 8px;
+  }
+
+  .topbar-actions {
+    gap: 2px;
+  }
+
   .topbar-actions .lang-button {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     justify-content: center;
     border: 0;
@@ -414,6 +460,76 @@
 
   .detail-meta-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Mobile touch ergonomics & iOS Safari fixes (<= 900px)
+   ========================================================================== */
+@media (max-width: 900px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .button,
+  .select-wrap select,
+  .topbar-search input,
+  .mgmt-field input,
+  .mgmt-field select,
+  .mgmt-search-field .input-with-icon input,
+  .header-menu summary,
+  .filter-reset,
+  .reset-button,
+  .table-page-size select {
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .toolbar-create-btn,
+  .topbar .mobile-search-toggle,
+  .avatar-button,
+  .row-menu-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .toolbar-create-btn {
+    background: var(--ap-blue);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
+  }
+
+  .link-button,
+  .mgmt-link {
+    min-height: 44px;
+  }
+
+  .row-menu-pop .icon-button,
+  .header-menu-pop button {
+    min-height: 44px;
+    width: auto;
+  }
+
+  .meter-table tbody td.align-right .button,
+  .meter-table .meter-entry input {
+    min-height: 44px;
+  }
+}
+
+/* Reduced motion: keep opacity/color feedback, drop transform transitions */
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .invoice-list-card,
+  .mobile-nav-item {
+    transition-property: background-color, border-color, color, box-shadow, opacity !important;
+  }
+
+  .fab:active {
+    transform: none !important;
   }
 }
 

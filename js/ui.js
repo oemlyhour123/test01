@@ -50,19 +50,53 @@
     stack.appendChild(node);
 
     var dismissed = false;
-    var timeout = window.setTimeout(remove, duration || 3800);
+    var ttl = typeof duration === 'number' && duration > 0
+      ? duration
+      : (variant === 'error' ? 8500 : 3800);
+    var timer = null;
+    var startedAt = 0;
+    var remaining = ttl;
+    var paused = false;
+
+    function clearTimer() {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function schedule(ms) {
+      clearTimer();
+      remaining = Math.max(0, ms);
+      startedAt = Date.now();
+      timer = window.setTimeout(remove, remaining);
+    }
+
+    function pauseTimer() {
+      if (dismissed || paused || timer === null) return;
+      paused = true;
+      window.clearTimeout(timer);
+      timer = null;
+      remaining = Math.max(0, remaining - (Date.now() - startedAt));
+    }
+
+    function resumeTimer() {
+      if (dismissed || !paused) return;
+      paused = false;
+      schedule(Math.max(1200, remaining));
+    }
 
     function removeImmediate() {
       if (dismissed) return;
       dismissed = true;
-      window.clearTimeout(timeout);
+      clearTimer();
       if (node.parentNode) node.parentNode.removeChild(node);
     }
 
     function remove() {
       if (dismissed) return;
       dismissed = true;
-      window.clearTimeout(timeout);
+      clearTimer();
       if (!node.parentNode) return;
       node.classList.add('toast-leaving');
       window.setTimeout(function () {
@@ -70,6 +104,11 @@
       }, 190);
     }
 
+    schedule(ttl);
+    node.addEventListener('mouseenter', pauseTimer);
+    node.addEventListener('focusin', pauseTimer);
+    node.addEventListener('mouseleave', resumeTimer);
+    node.addEventListener('focusout', resumeTimer);
     node.querySelector('.toast-close').addEventListener('click', remove);
     if (RRMS.Motion && typeof RRMS.Motion.makeSwipeableToast === 'function') {
       RRMS.Motion.makeSwipeableToast(node, removeImmediate);

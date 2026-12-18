@@ -118,7 +118,7 @@
     'error.paymentAmount': { km: 'សូមបញ្ចូលទឹកប្រាក់ត្រឹមត្រូវ។', en: 'Please enter a valid payment amount.' },
     'error.paymentTooLarge': { km: 'ទឹកប្រាក់លើសពីសមតុល្យ ({balance})។', en: 'The amount exceeds the outstanding balance ({balance}).' },
     'error.importInvalid': { km: 'ឯកសារនាំចូលមិនត្រឹមត្រូវ។', en: 'The selected file is not a valid RBMS export.' },
-    'error.generic': { km: 'មានបញ្ហាកើតឡើង។ សូមព្យាយាមម្តងទៀត។', en: 'Something went wrong. Please try again.' },
+    'error.generic': { km: 'មិនអាចបំពេញសកម្មភាពនេះបានទេ។ សូមពិនិត្យព័ត៌មាន ឬការតភ្ជាប់របស់អ្នក រួចព្យាយាមម្តងទៀត។', en: 'Could not complete this action. Check your inputs or connection and try again.' },
 
     /* -------------------------------------------------------------- locations */
     'locations.subtitle': { km: 'គ្រប់គ្រងអគារ ទីតាំងជួល និងអត្រាគិតថ្លៃលំនាំដើម។', en: 'Manage buildings, rental sites and default utility rates.' },

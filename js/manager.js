@@ -923,7 +923,7 @@
       }), emptyState('rooms.empty', 'door'))
       : '<div class="card mgmt-table-card">' + emptyState('rooms.empty', 'door') + '</div>';
 
-    return summaryGrid(cards) + filtersHtml +
+    return filtersHtml + summaryGrid(cards) +
       '<section class="section">' + body + '</section>';
   }
 
@@ -1161,7 +1161,7 @@
       }), emptyState('tenants.empty', 'users'))
       : '<div class="card mgmt-table-card">' + emptyState('tenants.empty', 'users') + '</div>';
 
-    return summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function tenantSelectOptions(selected) {
@@ -1434,7 +1434,7 @@
       }), emptyState('tenancies.empty', 'key'))
       : '<div class="card mgmt-table-card">' + emptyState('tenancies.empty', 'key') + '</div>';
 
-    return summaryGrid(cards) + pipelineHtml + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + summaryGrid(cards) + pipelineHtml + '<section class="section">' + body + '</section>';
   }
 
   function openTenancyForm(opts) {
@@ -1671,7 +1671,7 @@
         '</tbody></table></div></div>'
       : '<div class="card mgmt-table-card">' + emptyState('meters.empty', 'gauge') + '</div>';
 
-    return summaryGrid(cards) + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function collectReadingValues(rowEl) {
@@ -1833,7 +1833,7 @@
           esc(t('common.reset')) + '">' + icon('x', 13) + '</button></span></div>';
     }
 
-    return summaryGrid(cards) + periodBar + filtersHtml + tenantChip + '<section class="section">' + body + '</section>';
+    return periodBar + filtersHtml + tenantChip + summaryGrid(cards) + '<section class="section">' + body + '</section>';
   }
 
   function tenancyCoversPeriodLocal(tenancy, period) {
@@ -2305,7 +2305,7 @@
             '</div>' +
             '<div class="batch-input-line">' +
               '<span class="batch-prev">' + esc(F.number(eInfo.previousValue, 0)) + ' →</span>' +
-              '<input type="number" step="0.01" min="' + esc(eInfo.previousValue) + '" data-batch-utility="electricity" ' +
+              '<input type="number" step="0.01" min="' + esc(eInfo.previousValue) + '" data-batch-utility="electricity" aria-label="' + esc(t('meters.electricity') + ' ' + t('meters.room') + ' ' + room.number) + '" ' +
                 'name="batch-' + esc(room.id) + '-electricity" ' +
                 'data-prev="' + esc(eInfo.previousValue) + '" data-rate="' + esc(eInfo.rate) + '" ' +
                 'value="' + esc(eCurr) + '" placeholder="' + esc(F.number(eInfo.previousValue, 0)) + '"' +
@@ -2322,7 +2322,7 @@
             '</div>' +
             '<div class="batch-input-line">' +
               '<span class="batch-prev">' + esc(F.number(wInfo.previousValue, 0)) + ' →</span>' +
-              '<input type="number" step="0.01" min="' + esc(wInfo.previousValue) + '" data-batch-utility="water" ' +
+              '<input type="number" step="0.01" min="' + esc(wInfo.previousValue) + '" data-batch-utility="water" aria-label="' + esc(t('meters.water') + ' ' + t('meters.room') + ' ' + room.number) + '" ' +
                 'name="batch-' + esc(room.id) + '-water" ' +
                 'data-prev="' + esc(wInfo.previousValue) + '" data-rate="' + esc(wInfo.rate) + '" ' +
                 'value="' + esc(wCurr) + '" placeholder="' + esc(F.number(wInfo.previousValue, 0)) + '"' +
@@ -2816,6 +2816,10 @@
       size: 'lg',
       body: body,
       footer:
+        (canDelete ? '<button type="button" class="button button-ghost is-danger modal-action-danger" data-mgmt="invoice-del" data-id="' +
+          esc(invoice.id) + '">' + icon('x', 15) + '<span>' + esc(t('common.delete')) + '</span></button>' : '') +
+        (canCancel ? '<button type="button" class="button button-ghost is-danger modal-action-danger" data-mgmt="invoice-cancel" data-id="' +
+          esc(invoice.id) + '">' + esc(t('invoices.cancel')) + '</button>' : '') +
         '<button type="button" class="button button-ghost" data-mgmt="invoice-copy" data-id="' +
           esc(invoice.id) + '">' + icon('copy', 15) + '<span>' + esc(t('invoices.copyNumber')) + '</span></button>' +
         '<button type="button" class="button button-secondary" data-mgmt="invoice-print" data-id="' +
@@ -2826,10 +2830,6 @@
           esc(invoice.id) + '">' + icon('check', 15) + '<span>' + esc(t('invoices.finalize')) + '</span></button>' : '') +
         (canCredit ? '<button type="button" class="button button-secondary" data-mgmt="invoice-credit" data-id="' +
           esc(invoice.id) + '">' + icon('chart', 15) + '<span>' + esc(t('credit.issue')) + '</span></button>' : '') +
-        (canDelete ? '<button type="button" class="button button-ghost is-danger" data-mgmt="invoice-del" data-id="' +
-          esc(invoice.id) + '">' + icon('x', 15) + '<span>' + esc(t('common.delete')) + '</span></button>' : '') +
-        (canCancel ? '<button type="button" class="button button-ghost" data-mgmt="invoice-cancel" data-id="' +
-          esc(invoice.id) + '">' + esc(t('invoices.cancel')) + '</button>' : '') +
         (canPay ? '<button type="button" class="button button-primary" data-mgmt="invoice-pay" data-id="' +
           esc(invoice.id) + '">' + icon('wallet', 16) + '<span>' + esc(t('invoices.recordPayment')) + '</span></button>'
           : '<button type="button" class="button button-primary" data-close-modal>' +
@@ -3471,7 +3471,7 @@
       }), emptyState('payments.empty', 'wallet'))
       : '<div class="card mgmt-table-card">' + emptyState('payments.empty', 'wallet') + '</div>';
 
-    return summaryGrid(cards) + reconcileCard + filtersHtml + '<section class="section">' + body + '</section>';
+    return filtersHtml + summaryGrid(cards) + reconcileCard + '<section class="section">' + body + '</section>';
   }
 
   /* --------------------------------------------------------------- reports */
@@ -3628,7 +3628,7 @@
         '</tr>';
     });
 
-    return summaryGrid(cards) + filtersHtml +
+    return filtersHtml + summaryGrid(cards) +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('reports.cashFlow')) + '</h2>' +
           '<p>' + esc(range ? F.date(range.from) + ' → ' + F.date(range.to) : F.monthLabel(data.period)) + '</p></div></div>' +
@@ -4172,7 +4172,7 @@
               (backup.savedAt ? '<small>' + esc(F.dateTime(backup.savedAt)) + '</small>' : '') + '</button>' : '') +
             '<button type="button" class="button button-ghost button-icon-text is-danger" data-mgmt="settings-reset">' +
               icon('refresh', 16) + '<span>' + esc(t('settings.reset')) + '</span></button>' +
-            '<input type="file" accept=".json,application/json" data-import-file class="sr-only" tabindex="-1">'
+            '<input type="file" accept=".json,application/json" data-import-file class="sr-only" tabindex="-1" aria-label="' + esc(t('settings.import')) + '">'
           : '') +
       '</div>';
 

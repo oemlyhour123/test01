@@ -170,7 +170,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--tile-indigo);
   color: #ffffff;
   flex-shrink: 0;
@@ -232,7 +232,7 @@
 
 .mgmt-metrics small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.38;
 }
 
@@ -389,8 +389,10 @@
   transition: background-color var(--duration-instant) ease;
 }
 
-.mgmt-table tbody tr:hover {
-  background: var(--pp-wash);
+@media (hover: hover) and (pointer: fine) {
+  .mgmt-table tbody tr:hover {
+    background: var(--pp-wash);
+  }
 }
 
 .mgmt-table td {
@@ -415,7 +417,7 @@
   width: 56px;
   height: 56px;
   margin: 0 auto 12px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-hover);
   color: var(--text-muted);
 }
@@ -580,9 +582,11 @@ th[aria-sort="ascending"] .table-sort-icon {
   color: var(--ap-label);
 }
 
-.table-pager-nav .icon-button:hover:not(:disabled) {
-  background: var(--ap-hover);
-  box-shadow: inset 0 0 0 1px var(--field-border-hover);
+@media (hover: hover) and (pointer: fine) {
+  .table-pager-nav .icon-button:hover:not(:disabled) {
+    background: var(--ap-hover);
+    box-shadow: inset 0 0 0 1px var(--field-border-hover);
+  }
 }
 
 .table-pager-nav .icon-button:disabled {
@@ -608,7 +612,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .row-menu-trigger {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .row-menu.is-open .row-menu-trigger {
@@ -786,8 +790,8 @@ th[aria-sort="ascending"] .table-sort-icon {
   display: block;
   margin-top: 2px;
   color: var(--ap-red);
-  font-size: 11.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.45;
 }
 
@@ -814,7 +818,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 9px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-soft);
   cursor: pointer;
 }
@@ -858,7 +862,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   margin: 14px 0 0;
   padding: 10px 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-soft);
   color: var(--text-muted);
   font-size: 12.5px;
@@ -871,7 +875,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 12px;
   padding: 12px 15px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -884,7 +888,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .pay-summary small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .pay-summary strong {
@@ -918,7 +922,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .meter-prev span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -962,7 +966,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .meter-calc span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -1190,7 +1194,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .mgmt-count small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1269,7 +1273,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .utility-compare-card,
 .utility-input-card {
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-raised);
   padding: 14px 16px;
 }
@@ -1300,7 +1304,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
   background: var(--ap-fill-2);
@@ -1325,7 +1329,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .utility-compare-col {
   padding: 10px 11px;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 0;
   background: var(--surface-soft);
 }
@@ -1337,7 +1341,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .utility-compare-col small {
   display: block;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1354,13 +1358,13 @@ th[aria-sort="ascending"] .table-sort-icon {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .utility-last-box {
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 0;
   background: var(--surface-soft);
   margin-bottom: 10px;
@@ -1369,7 +1373,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .utility-last-box > small {
   display: block;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -1383,14 +1387,14 @@ th[aria-sort="ascending"] .table-sort-icon {
 .utility-last-metrics span {
   display: block;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .utility-last-metrics strong {
   display: block;
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .utility-last-empty {
@@ -1420,7 +1424,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .utility-curr-inputs .form-field > span {
   display: block;
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -1446,7 +1450,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 0;
   background: var(--ap-blue-fill);
 }
@@ -1474,7 +1478,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .batch-meter-wrap {
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-soft);
   padding: 12px 14px;
 }
@@ -1518,7 +1522,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .batch-calc {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -1528,7 +1532,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1668,7 +1672,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .pdf-table th {
   background: #fafafa;
   color: #1d1d1f;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .pdf-table th.align-right,
@@ -1968,7 +1972,7 @@ th[aria-sort="ascending"] .table-sort-icon {
     align-items: stretch;
     gap: 6px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--bg-inset);
   }
 
@@ -2027,7 +2031,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
   .mgmt-settings-grid {
     padding: 16px;
-    border-radius: 18px;
+    border-radius: 16px;
   }
 }
 
@@ -2164,7 +2168,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .contract-hero strong {
   color: var(--text-primary);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2208,7 +2212,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--surface-soft);
   color: var(--text-secondary);
   font-size: 13px;
@@ -2255,7 +2259,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   padding: 12px 14px;
   margin-bottom: 10px;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -2274,13 +2278,13 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .batch-preview-stat small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .batch-preview-stat strong {
   color: var(--text-primary);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2293,7 +2297,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 13px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -2305,12 +2309,12 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .allocation-preview small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .allocation-preview strong {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2339,7 +2343,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 12px;
   padding: 12px 14px;
   margin-bottom: 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -2367,7 +2371,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .statement-totals span {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .statement-totals strong {
@@ -2389,7 +2393,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 12px;
   padding: 12px 14px;
   margin-bottom: 14px;
-  border-radius: 13px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -2401,12 +2405,12 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .pl-metrics small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .pl-metrics strong {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2428,7 +2432,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ------------------------------------ users, roles, audit & settings nav */
@@ -2495,11 +2499,11 @@ th[aria-sort="ascending"] .table-sort-icon {
   display: inline-block;
   max-width: 340px;
   padding: 3px 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--surface-soft);
   color: var(--text-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2512,19 +2516,19 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 6px;
   margin-bottom: 16px;
   padding: 5px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
 .settings-section-tab {
   padding: 7px 13px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
@@ -2597,7 +2601,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 9px;
   padding: 10px 12px;
   border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-raised);
   color: var(--text-primary);
   font: inherit;
@@ -2608,8 +2612,10 @@ th[aria-sort="ascending"] .table-sort-icon {
   transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
-.pipeline-chip:hover {
-  border-color: var(--border-strong, rgba(0, 0, 0, 0.16));
+@media (hover: hover) and (pointer: fine) {
+  .pipeline-chip:hover {
+    border-color: var(--border-strong, rgba(0, 0, 0, 0.16));
+  }
 }
 
 .pipeline-chip.is-active {
@@ -2661,7 +2667,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .tenancy-expiry-pill,
 .tenancy-meta-pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 7px;
 }
 
@@ -2681,12 +2687,12 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 6px;
   padding: 7px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }
@@ -2696,14 +2702,14 @@ th[aria-sort="ascending"] .table-sort-icon {
 .contract-tab.is-active {
   background: var(--bg-raised);
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
 .rent-delta {
   display: inline-block;
   margin-left: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2729,13 +2735,13 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .moveout-summary-box small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
 .moveout-summary-box strong {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 @media (max-width: 900px) {
@@ -2758,7 +2764,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 10px 14px;
   margin-top: 14px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-raised);
   box-shadow: var(--shadow-card);
   border-left: 3px solid var(--ap-green, #248a3d);
@@ -2808,7 +2814,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   height: 22px;
   border-radius: 999px;
   background: var(--ap-fill);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -2835,7 +2841,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .payment-mode-tab {
   padding: 7px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -2870,9 +2876,9 @@ th[aria-sort="ascending"] .table-sort-icon {
   background: var(--surface-soft, var(--ap-fill-2));
 }
 
-.reconcile-method-box small { font-size: 11px; color: var(--text-muted); }
-.reconcile-method-box strong { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.reconcile-method-box span { font-size: 11px; color: var(--text-secondary); }
+.reconcile-method-box small { font-size: 12px; color: var(--text-muted); }
+.reconcile-method-box strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.reconcile-method-box span { font-size: 12px; color: var(--text-secondary); }
 
 .reconcile-daily-details,
 .aging-detail-toggle {
@@ -2884,6 +2890,9 @@ th[aria-sort="ascending"] .table-sort-icon {
 
 .reconcile-daily-details summary,
 .aging-detail-toggle summary {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ap-blue-text, #0067d6);
@@ -2908,7 +2917,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   gap: 4px;
 }
 
-.cashflow-grid small { font-size: 11.5px; color: var(--text-muted); }
+.cashflow-grid small { font-size: 12px; color: var(--text-muted); }
 .cashflow-grid strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .pnl-breakdown {
@@ -2918,7 +2927,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .pnl-breakdown h4 {
   margin: 0 0 8px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -2945,13 +2954,13 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .maintenance-mini-badge {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 7px;
 }
 
 .detail-note.is-danger-note {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--ap-red-fill);
   color: var(--ap-red);
 }
@@ -2990,7 +2999,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 .role-perm-group h4 {
   margin: 0 0 10px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -3031,7 +3040,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .prefix-section-head small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -3069,7 +3078,7 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .governance-role-pill small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -3112,5 +3121,12 @@ th[aria-sort="ascending"] .table-sort-icon {
   .prefix-grid,
   .governance-role-strip {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Reduced motion: keep opacity/color feedback, drop transform transitions */
+@media (prefers-reduced-motion: reduce) {
+  .table-sort-icon {
+    transition-property: opacity !important;
   }
 }

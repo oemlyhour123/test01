@@ -39,10 +39,6 @@
   --ap-raised: #ffffff;
   --ap-label: #1d1d1f;
   --ap-label-2: #3a3a3f;
-  --ap-label-3: #6e6e73;
-  --ap-label-4: #c7c7cc;
-  --ap-sep: #e5e5ea;
-  --ap-sep-2: #d1d1d6;
   --ap-hover: #f7f7f9;
   --ap-blue: #0071e3;
   --ap-blue-hover: #0062c4;
@@ -60,7 +56,6 @@
   --focus-ring: var(--ap-blue);
   --border: var(--border-subtle);
   --ap-ring: 0 0 0 3px #b3d4f8, 0 0 0 1px #0071e3;
-  --ap-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E");
 
   /* ---- System colour tiles (solid, white glyph) */
   --tile-blue: #007aff;
@@ -83,79 +78,41 @@
 
   /* ---- Accent & semantic aliases (kept for every RBMS module) */
   --accent: #0071e3;
-  --accent-fill: #0071e3;
   --accent-text: #0066cc;
-  --blue-700: #0062c4;
-  --blue-600: #0071e3;
-  --blue-500: #0071e3;
   --blue-100: #d4e6fb;
-  --blue-050: #e8f1fc;
 
   --green-700: #1f7a35;
-  --green-600: #248a3d;
-  --green-100: #e4f5e8;
-  --orange-700: #a14a00;
-  --orange-600: #d9730d;
   --red-700: #c4243b;
   --red-600: #d70015;
-  --teal-600: #2b7fa6;
-  --indigo-600: #5856d6;
 
-  --navy-950: #1d1d1f;
-  --navy-900: #1d1d1f;
-  --navy-800: #2c2c2e;
-  --navy-700: #3a3a3f;
 
   /* ---- Surface aliases */
   --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface-elevated: #ffffff;
   --surface-soft: #f5f5f7;
-  --surface-muted: var(--ap-fill-2);
-  --surface-hover: var(--ap-fill);
-  --sidebar-bg: #ffffff;
-  --sidebar-active: var(--sidebar-selected);
   --topbar-bg: #f5f5f7;
-  --topbar-scrolled-bg: #f5f5f7;
   --popover-bg: #ffffff;
-  --material-surface: #ffffff;
   --scrim: rgb(0 0 0 / 0.36);
 
   --text: #1d1d1f;
-  --text-soft: #3a3a3f;
-  --muted: #5b5b60;
-  --muted-light: #6e6e73;
-  --line: #e5e5ea;
-  --line-strong: #d1d1d6;
-  --specular: #ffffff;
 
   /* ---- Radii */
   --radius-xl: 22px;
   --radius-lg: 18px;
   --radius: 12px;
-  --radius-sm: 10px;
-  --radius-xs: 7px;
-  --radius-chip: 5px;
-  --radius-pill: 999px;
   --radius-control: 10px;
 
   /* ---- Elevation: a solid 1px edge + a soft, low shadow (no glass) */
   --card-edge: #e8e8ed;
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-card: 0 0 0 1px var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-card-hover: 0 0 0 1px #dcdce1, 0 6px 18px rgb(0 0 0 / 0.07);
-  --shadow-sm: var(--shadow-card);
   --shadow-popover: 0 0 0 1px #dedee3, 0 12px 32px rgb(0 0 0 / 0.14);
-  --shadow-md: var(--shadow-popover);
   --shadow-lg: 0 0 0 1px #dedee3, 0 28px 70px rgb(0 0 0 / 0.22);
 
   /* ---- Motion */
   --duration-instant: 80ms;
   --duration-fast: 140ms;
-  --duration-base: 220ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* ---- Type */
   --font-khmer: "RRMS Khmer", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", "Noto Sans Khmer", system-ui, sans-serif;
@@ -199,10 +156,6 @@
   --ap-raised: #2c2c2e;
   --ap-label: #f5f5f7;
   --ap-label-2: #d1d1d6;
-  --ap-label-3: #98989f;
-  --ap-label-4: #545458;
-  --ap-sep: #2e2e31;
-  --ap-sep-2: #3d3d41;
   --ap-hover: #232326;
   --ap-blue: #0066cc;
   --ap-blue-hover: #005bb5;
@@ -239,52 +192,25 @@
   --pp-wash: #232326;
 
   --accent: #0066cc;
-  --accent-fill: #0066cc;
   --accent-text: #4ba3ff;
-  --blue-700: #4ba3ff;
-  --blue-600: #0066cc;
-  --blue-500: #0066cc;
   --blue-100: #173a63;
-  --blue-050: #122a47;
 
   --green-700: #34d15c;
-  --green-600: #30d158;
-  --green-100: #12301b;
-  --orange-700: #ffb340;
-  --orange-600: #ff9f0a;
   --red-700: #ff6961;
   --red-600: #ff453a;
-  --teal-600: #40c8e0;
-  --indigo-600: #5e5ce6;
 
-  --navy-950: #ffffff;
-  --navy-900: #f5f5f7;
-  --navy-800: #e5e5ea;
-  --navy-700: #d1d1d6;
 
   --bg: #111113;
   --surface: #1c1c1e;
-  --surface-elevated: #2c2c2e;
   --surface-soft: #232326;
-  --sidebar-bg: #19191b;
   --topbar-bg: #111113;
-  --topbar-scrolled-bg: #111113;
   --popover-bg: #2c2c2e;
-  --material-surface: #1c1c1e;
   --scrim: rgb(0 0 0 / 0.6);
 
   --text: #f5f5f7;
-  --text-soft: #d1d1d6;
-  --muted: #a8a8ae;
-  --muted-light: #98989f;
-  --line: #2e2e31;
-  --line-strong: #3d3d41;
-  --specular: #2c2c2e;
 
   --card-edge: #2a2a2d;
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-card: 0 0 0 1px var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-card-hover: 0 0 0 1px #38383c, 0 8px 22px rgb(0 0 0 / 0.4);
   --shadow-popover: 0 0 0 1px #3a3a3e, 0 14px 36px rgb(0 0 0 / 0.55);
   --shadow-lg: 0 0 0 1px #3a3a3e, 0 30px 72px rgb(0 0 0 / 0.65);
 }
@@ -319,6 +245,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-canvas);
   color: var(--text);
   font-family: var(--font-khmer);
@@ -349,7 +276,7 @@ ul, ol {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text);
   font-optical-sizing: auto;
 }
@@ -476,6 +403,7 @@ body.app-body:not(.is-ready) .fab {
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   background: var(--bg-canvas);
 }
@@ -616,7 +544,7 @@ body.sidebar-resizing .sidebar-resizer::after {
   color: var(--text-primary);
   font-size: 13px;
   line-height: 1.3;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.012em;
   white-space: nowrap;
   overflow: hidden;
@@ -630,7 +558,7 @@ html[lang="km"] .brand-text strong {
 
 .brand-text small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   font-weight: 600;
   line-height: 1.25;
@@ -697,8 +625,8 @@ html[lang="km"] .brand-text strong {
   margin: 0;
   padding: 14px 10px 4px;
   color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
   white-space: nowrap;
@@ -710,7 +638,7 @@ html[lang="km"] .brand-text strong {
 
 html[lang="km"] .nav-label {
   letter-spacing: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .nav-item {
@@ -753,7 +681,7 @@ html[lang="km"] .nav-item {
 .nav-item.is-active:hover {
   background: transparent; /* the spring indicator paints the selection */
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .sidebar-nav:not(.has-indicator) .nav-item.is-active {
@@ -810,8 +738,8 @@ html[lang="km"] .nav-item {
   border-radius: 99px;
   background: var(--ap-fill);
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -860,7 +788,7 @@ html[lang="km"] .nav-item {
 }
 
 .sidebar-user-copy small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -877,7 +805,7 @@ html[lang="km"] .nav-item {
 .sidebar-note {
   margin-top: 4px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -957,7 +885,7 @@ html[lang="km"] .nav-item {
   background: #1d1d1f;
   color: #ffffff;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.2;
   padding: 7px 10px;
   border-radius: 8px;
@@ -1018,7 +946,7 @@ html[lang="km"] .nav-item {
   gap: 8px;
   color: var(--text-primary);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.016em;
   white-space: nowrap;
 }
@@ -1091,7 +1019,7 @@ html[lang="km"] .nav-item {
   background: var(--bg-canvas);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -1120,7 +1048,7 @@ html[lang="km"] .nav-item {
   background: var(--ap-orange-fill);
   color: var(--ap-orange);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   transition: background-color 140ms ease, transform 90ms ease-out;
 }
@@ -1140,18 +1068,20 @@ html[lang="km"] .nav-item {
   padding: 0 14px 0 11px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--ap-blue);
-  color: #ffffff;
+  background: var(--field-bg);
+  color: var(--ap-label);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
+  box-shadow: inset 0 0 0 1px var(--field-border), var(--control-shadow);
   transition: background-color 140ms ease, transform 90ms ease-out;
 }
 
-.toolbar-create-btn:hover {
-  background: var(--ap-blue-hover);
+@media (hover: hover) and (pointer: fine) {
+  .toolbar-create-btn:hover {
+    background: var(--ap-hover);
+  }
 }
 
 .toolbar-create-btn:active {
@@ -1213,7 +1143,7 @@ html[lang="km"] .nav-item {
   background: linear-gradient(180deg, #8e8e93, #6e6e73);
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0;
   flex-shrink: 0;
 }
@@ -1233,8 +1163,10 @@ html[lang="km"] .nav-item {
   transition: transform 90ms ease-out;
 }
 
-.avatar-button:hover .avatar {
-  box-shadow: 0 0 0 3px var(--bg-pressed);
+@media (hover: hover) and (pointer: fine) {
+  .avatar-button:hover .avatar {
+    box-shadow: 0 0 0 3px var(--bg-pressed);
+  }
 }
 
 .lang-switch {
@@ -1302,7 +1234,7 @@ html[lang="km"] .nav-item {
 }
 
 .popover-menu button.is-active {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .popover-menu button.is-active::after {
@@ -1341,7 +1273,7 @@ html[lang="km"] .nav-item {
 .eyebrow {
   color: var(--text-muted);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.4;
@@ -1351,6 +1283,24 @@ html[lang="km"] .eyebrow {
   letter-spacing: 0;
   text-transform: none;
   font-size: 12.5px;
+}
+
+/* Khmer stacked coeng subscripts need extra line box across dense UI copy */
+html[lang="km"] .alert-chip-copy strong,
+html[lang="km"] .alert-chip-copy small,
+html[lang="km"] .queue-copy strong,
+html[lang="km"] .queue-copy small,
+html[lang="km"] .activity-copy strong,
+html[lang="km"] .activity-copy small,
+html[lang="km"] .stat-label,
+html[lang="km"] .stat-meta,
+html[lang="km"] .mobile-nav-item,
+html[lang="km"] .meter-prev span,
+html[lang="km"] .meter-calc span,
+html[lang="km"] .nav-label,
+html[lang="km"] .eyebrow {
+  line-height: 1.55;
+  letter-spacing: 0;
 }
 
 .eyebrow-light {
@@ -1394,7 +1344,7 @@ html[lang="km"] .eyebrow {
   background: var(--ap-fill);
   color: var(--text-secondary);
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1459,8 +1409,10 @@ html[lang="km"] .eyebrow {
   box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
 }
 
-.button-primary:hover {
-  background: var(--ap-blue-hover);
+@media (hover: hover) and (pointer: fine) {
+  .button-primary:hover {
+    background: var(--ap-blue-hover);
+  }
 }
 
 /* Bordered secondary — reads on the grey canvas and on white cards alike */
@@ -1470,9 +1422,11 @@ html[lang="km"] .eyebrow {
   box-shadow: inset 0 0 0 1px var(--field-border), var(--control-shadow);
 }
 
-.button-secondary:hover {
-  background: var(--ap-hover);
-  box-shadow: inset 0 0 0 1px var(--field-border-hover), var(--control-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .button-secondary:hover {
+    background: var(--ap-hover);
+    box-shadow: inset 0 0 0 1px var(--field-border-hover), var(--control-shadow);
+  }
 }
 
 .button-ghost {
@@ -1480,9 +1434,11 @@ html[lang="km"] .eyebrow {
   color: var(--text-secondary);
 }
 
-.button-ghost:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .button-ghost:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
 }
 
 .button-small {
@@ -1510,6 +1466,9 @@ html[lang="km"] .eyebrow {
 }
 
 .link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
   padding: 2px 4px;
   border: 0;
   border-radius: 5px;
@@ -1607,7 +1566,7 @@ html[lang="km"] .eyebrow {
   background: var(--ap-red-fill);
   color: var(--ap-red);
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -1725,8 +1684,6 @@ html[lang="km"] .eyebrow {
     --border-strong: #636366;
     --field-border: #636366;
     --card-edge: #8e8e93;
-    --line: #8e8e93;
-    --line-strong: #636366;
     --pp-line: #aeaeb2;
   }
   :root[data-theme="dark"] {
@@ -1735,8 +1692,6 @@ html[lang="km"] .eyebrow {
     --border-strong: #aeaeb2;
     --field-border: #aeaeb2;
     --card-edge: #8e8e93;
-    --line: #8e8e93;
-    --line-strong: #aeaeb2;
     --pp-line: #636366;
   }
 }

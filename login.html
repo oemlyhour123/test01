@@ -2,13 +2,13 @@
 <html lang="km">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f5f5f7">
   <meta name="description" content="ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់ និងការគិតថ្លៃប្រចាំខែ">
   <title>Lotus Residence — Sign in | ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
-    (function(){try{if(localStorage.getItem('rrms.theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
+    (function(){try{var t=localStorage.getItem('rrms.theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#111113');}}catch(e){}})();
   </script>
   <link rel="stylesheet" href="css/khmer-fonts.css">
   <link rel="stylesheet" href="css/main.css">
@@ -29,7 +29,7 @@
       </div>
 
       <div class="login-brand-copy">
-        <p class="eyebrow eyebrow-light">RESIDENTIAL RENTAL MANAGEMENT</p>
+        <p class="eyebrow eyebrow-light" data-i18n="login.brandKicker">ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់</p>
         <h1 data-i18n="login.brandHeadline"></h1>
         <p class="login-brand-body" data-i18n="login.brandBody"></p>
         <ul class="login-features">

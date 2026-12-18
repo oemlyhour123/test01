@@ -297,7 +297,7 @@
 
 .stat-meta-sub {
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -312,8 +312,8 @@
   padding: 2px 8px 2px 6px;
   border-radius: 999px;
   background: var(--ap-green-fill);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--ap-green);
 }
 
@@ -466,7 +466,7 @@
 
 .property-stats small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -496,7 +496,7 @@
 .property-finance strong {
   color: var(--text-primary);
   font-size: 15.5px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -518,18 +518,22 @@
   transition: color 140ms ease, transform 90ms ease;
 }
 
-.property-link:hover {
-  color: var(--ap-blue-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .property-link:hover {
+    color: var(--ap-blue-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .property-link .icon {
   transition: transform 160ms var(--ease-out);
 }
 
-.property-link:hover .icon {
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+  .property-link:hover .icon {
+    transform: translateX(3px);
+  }
 }
 
 /* ------------------------------------------- Chart Cards (overview.css .nbc-trend) */
@@ -667,8 +671,10 @@
   transition: background-color var(--duration-instant) ease;
 }
 
-.invoice-row:hover {
-  background: var(--pp-wash);
+@media (hover: hover) and (pointer: fine) {
+  .invoice-row:hover {
+    background: var(--pp-wash);
+  }
 }
 
 .invoice-row:focus-visible {
@@ -691,7 +697,7 @@
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -705,7 +711,7 @@
 .tenant-cell strong {
   color: var(--text-primary);
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .tenant-cell span {
@@ -730,9 +736,11 @@
   transition: transform 140ms var(--ease-out), color 140ms ease;
 }
 
-.invoice-row:hover .cell-arrow .icon {
-  color: var(--ap-blue-text);
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .invoice-row:hover .cell-arrow .icon {
+    color: var(--ap-blue-text);
+    transform: translateX(2px);
+  }
 }
 
 .invoice-card-list {
@@ -812,9 +820,11 @@
   transition: transform 140ms var(--ease-out), color 140ms ease;
 }
 
-.reminder-item:hover .reminder-chevron {
-  color: var(--ap-blue-text);
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .reminder-item:hover .reminder-chevron {
+    color: var(--ap-blue-text);
+    transform: translateX(2px);
+  }
 }
 
 .reminder-empty {
@@ -861,7 +871,7 @@
 
 .detail-label {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -869,7 +879,7 @@
 .invoice-hero strong {
   color: var(--text-primary);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -912,7 +922,7 @@
 
 .detail-item span {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -931,7 +941,7 @@
 .detail-section h3 {
   margin-bottom: 8px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .line-items {
@@ -964,7 +974,7 @@
 
 .line-item-copy small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1026,7 +1036,7 @@
 
 .payment-main strong {
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .payment-main span {
@@ -1046,7 +1056,7 @@
 .payment-meta small {
   color: var(--text-tertiary);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .tenant-hero,
@@ -1082,7 +1092,7 @@
 .room-hero-copy strong {
   color: var(--text-primary);
   font-size: 15.5px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .tenant-hero-copy span,
@@ -1104,7 +1114,7 @@
 
 .tenant-hero-balance small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .tenant-hero-balance strong {
@@ -1188,7 +1198,7 @@
 .meter-reading small {
   display: block;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1231,7 +1241,7 @@
 
 .mini-invoice small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ------------------------------------------------------------ page footer */
@@ -1349,9 +1359,11 @@
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.alert-chip:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card);
+@media (hover: hover) and (pointer: fine) {
+  .alert-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+  }
 }
 
 .alert-chip:focus-visible {
@@ -1388,14 +1400,14 @@
 
 .alert-chip-copy strong {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .alert-chip-copy small {
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1444,8 +1456,10 @@
   font: inherit;
 }
 
-.queue-item:hover {
-  background: var(--ap-fill-2);
+@media (hover: hover) and (pointer: fine) {
+  .queue-item:hover {
+    background: var(--ap-fill-2);
+  }
 }
 
 .queue-item:focus-visible {
@@ -1488,7 +1502,7 @@
 
 .queue-copy small {
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1580,8 +1594,10 @@
   font: inherit;
 }
 
-.activity-item:hover {
-  background: var(--ap-fill-2);
+@media (hover: hover) and (pointer: fine) {
+  .activity-item:hover {
+    background: var(--ap-fill-2);
+  }
 }
 
 .activity-item:focus-visible {
@@ -1612,11 +1628,11 @@
 }
 
 .activity-copy strong { font-size: 13px; font-weight: 600; }
-.activity-copy small { color: var(--text-secondary); font-size: 11.5px; }
+.activity-copy small { color: var(--text-secondary); font-size: 12px; }
 
 .activity-amount {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 

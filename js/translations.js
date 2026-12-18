@@ -11,6 +11,7 @@
   var dictionary = {
     /* ---------------------------------------------------------------- app */
     'app.title': { km: 'Lotus Residence — ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Lotus Residence — Residential Rental Management' },
+    'app.brandName': { km: 'Lotus Residence', en: 'Lotus Residence' },
     'app.short': { km: 'RBMS', en: 'RBMS' },
     'app.tagline': { km: 'គ្រប់គ្រងទីតាំង បន្ទប់ អ្នកជួល និងវិក្កយបត្រ ក្នុងកន្លែងតែមួយ។', en: 'Manage properties, rooms, tenants and invoices in one place.' },
     'app.documentTitle': { km: 'Lotus Residence | ផ្ទាំងគ្រប់គ្រង', en: 'Lotus Residence | Dashboard' },
@@ -41,7 +42,7 @@
     'common.optional': { km: 'ស្រេចចិត្ត', en: 'Optional' },
     'common.more': { km: 'ផ្សេងៗ', en: 'More' },
     'common.noData': { km: 'មិនទាន់មានទិន្នន័យនៅឡើយទេ។', en: 'No data yet.' },
-    'common.error': { km: 'មានបញ្ហាកើតឡើង។ សូមព្យាយាមម្តងទៀត។', en: 'Something went wrong. Please try again.' },
+    'common.error': { km: 'មិនអាចបំពេញសកម្មភាពនេះបានទេ។ សូមពិនិត្យព័ត៌មាន ឬការតភ្ជាប់របស់អ្នក រួចព្យាយាមម្តងទៀត។', en: 'Could not complete this action. Check your inputs or connection and try again.' },
     'common.copy': { km: 'ចម្លង', en: 'Copy' },
     'common.copied': { km: 'បានចម្លងរួចរាល់។', en: 'Copied.' },
     'common.perMonth': { km: '/ ខែ', en: '/ month' },
@@ -361,6 +362,7 @@
     'login.privacyPolicy': { km: 'គោលការណ៍ឯកជនភាព (Privacy Policy)', en: 'Privacy Policy' },
     'login.termsOfService': { km: 'លក្ខខណ្ឌប្រើប្រាស់ (Terms of Service)', en: 'Terms of Service' },
     'login.brandHeadline': { km: 'គ្រប់គ្រងការជួលបន្ទប់ ដោយសុវត្ថិភាព និងភាពច្បាស់លាស់', en: 'Run your rentals with clarity and confidence' },
+    'login.brandKicker': { km: 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់', en: 'Residential rental management' },
     'login.brandBody': { km: 'ទីតាំង បន្ទប់ អ្នកជួល ម៉ែត្រទឹក-អគ្គិសនី វិក្កយបត្រ និងការទូទាត់ នៅក្នុងប្រព័ន្ធតែមួយ។', en: 'Properties, rooms, tenants, utilities, invoices and payments in a single system.' },
     'login.feature1': { km: 'ផ្ទាំងគ្រប់គ្រងជាភាសាខ្មែរ', en: 'Khmer-first dashboard' },
     'login.feature2': { km: 'គណនាវិក្កយបត្រដោយស្វ័យប្រវត្តិ', en: 'Automated monthly billing' },

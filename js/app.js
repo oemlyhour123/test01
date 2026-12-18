@@ -167,31 +167,7 @@
     updateNavIndicator(true);
   }
 
-  function openMoreSheet() {
-    var groups = [
-      { label: 'nav.portfolio', keys: ['locations', 'tenancies'] },
-      { label: 'nav.billing', keys: ['meterReadings', 'payments'] },
-      { label: 'nav.finance', keys: ['expenses', 'reports'] },
-      { label: 'nav.operations', keys: ['maintenance'] },
-      { label: 'nav.administration', keys: ['users', 'audit', 'settings'] }
-    ];
-    var moduleSections = groups.map(function (group) {
-      var visibleKeys = group.keys.filter(canViewRoute);
-      if (!visibleKeys.length) return '';
-      var rows = visibleKeys.map(function (key) {
-        return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
-          '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 18) + '</span>' +
-          '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
-          '<small>' + UI.esc(moduleSubtitle(key)) + '</small></span>' +
-          '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
-          '</button>';
-      }).join('');
-      return '<div class="sheet-section">' +
-        '<p class="sheet-label">' + UI.esc(t(group.label)) + '</p>' +
-        '<div class="action-list">' + rows + '</div>' +
-      '</div>';
-    }).join('');
-
+  function buildAccountSections() {
     var lang = I18n.getLanguage();
     var theme = Motion ? Motion.getTheme() : 'light';
     var activeRole = Store && typeof Store.getRole === 'function' ? Store.getRole() : '';
@@ -206,9 +182,7 @@
           '</div>' +
         '</div>'
       : '';
-    var body =
-      moduleSections +
-      roleSection +
+    return roleSection +
       '<div class="sheet-section">' +
         '<p class="sheet-label">' + UI.esc(t('theme.appearance')) + '</p>' +
         '<div class="lang-segment lang-segment-wide" data-theme-segment role="group" aria-label="' + UI.esc(t('theme.appearance')) + '">' +
@@ -241,15 +215,9 @@
           '</button>' +
         '</div>' +
       '</div>';
+  }
 
-    var handle = UI.modal({
-      title: t('more.title'),
-      subtitle: t('more.account'),
-      body: body,
-      variant: 'sheet',
-      size: 'sm'
-    });
-
+  function bindAccountSheet(handle) {
     if (Motion) {
       var tSeg = handle.dialog.querySelector('[data-theme-segment]');
       var tInd = tSeg ? Motion.attachSlidingIndicator(tSeg, 'button', '.is-active', { axis: 'x', response: 0.28 }) : null;
@@ -272,16 +240,6 @@
       }
     }
 
-    handle.dialog.querySelectorAll('[data-more-nav]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var key = button.getAttribute('data-more-nav');
-        UI.closeModal();
-        window.setTimeout(function () {
-          if (RRMS.Manager) RRMS.Manager.navigate(key);
-          else window.location.hash = '#/' + key;
-        }, 160);
-      });
-    });
     handle.dialog.querySelectorAll('[data-set-role]').forEach(function (button) {
       button.addEventListener('click', function () {
         var nextRole = button.getAttribute('data-set-role');
@@ -313,6 +271,64 @@
         window.setTimeout(signOut, 160);
       });
     }
+  }
+
+  function openMoreSheet() {
+    var groups = [
+      { label: 'nav.portfolio', keys: ['locations', 'tenancies'] },
+      { label: 'nav.billing', keys: ['meterReadings', 'payments'] },
+      { label: 'nav.finance', keys: ['expenses', 'reports'] },
+      { label: 'nav.operations', keys: ['maintenance'] },
+      { label: 'nav.administration', keys: ['users', 'audit', 'settings'] }
+    ];
+    var moduleSections = groups.map(function (group) {
+      var visibleKeys = group.keys.filter(canViewRoute);
+      if (!visibleKeys.length) return '';
+      var rows = visibleKeys.map(function (key) {
+        return '<button type="button" class="action-row" data-more-nav="' + key + '">' +
+          '<span class="action-icon">' + Icons.svg(MODULE_ICONS[key], 18) + '</span>' +
+          '<span class="action-copy"><strong>' + UI.esc(t('nav.' + key)) + '</strong>' +
+          '<small>' + UI.esc(moduleSubtitle(key)) + '</small></span>' +
+          '<span class="action-tail">' + Icons.svg('chevronRight', 16) + '</span>' +
+          '</button>';
+      }).join('');
+      return '<div class="sheet-section">' +
+        '<p class="sheet-label">' + UI.esc(t(group.label)) + '</p>' +
+        '<div class="action-list">' + rows + '</div>' +
+      '</div>';
+    }).join('');
+
+    var handle = UI.modal({
+      title: t('more.title'),
+      subtitle: t('more.modules'),
+      body: moduleSections + buildAccountSections(),
+      variant: 'sheet',
+      size: 'sm'
+    });
+
+    bindAccountSheet(handle);
+    handle.dialog.querySelectorAll('[data-more-nav]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var key = button.getAttribute('data-more-nav');
+        UI.closeModal();
+        window.setTimeout(function () {
+          if (RRMS.Manager) RRMS.Manager.navigate(key);
+          else window.location.hash = '#/' + key;
+        }, 160);
+      });
+    });
+  }
+
+  function openAccountSheet() {
+    var accountName = Auth && typeof Auth.displayName === 'function' ? Auth.displayName(session, t) : '';
+    var handle = UI.modal({
+      title: accountName || t('more.account'),
+      subtitle: session && session.user ? session.user.email : t('more.account'),
+      body: buildAccountSections(),
+      variant: 'sheet',
+      size: 'sm'
+    });
+    bindAccountSheet(handle);
   }
 
   function openQuickActions() {
@@ -756,9 +772,9 @@
     if (more) more.addEventListener('click', openMoreSheet);
 
     var avatar = document.getElementById('avatarButton');
-    if (avatar) avatar.addEventListener('click', openMoreSheet);
+    if (avatar) avatar.addEventListener('click', openAccountSheet);
     var sidebarUser = document.getElementById('sidebarUserBtn');
-    if (sidebarUser) sidebarUser.addEventListener('click', openMoreSheet);
+    if (sidebarUser) sidebarUser.addEventListener('click', openAccountSheet);
 
     var themeBtn = document.getElementById('themeToggleBtn');
     if (themeBtn && Motion) {
@@ -878,6 +894,7 @@
   RRMS.App = {
     start: start,
     openMoreSheet: openMoreSheet,
+    openAccountSheet: openAccountSheet,
     openAboutModal: openAboutModal,
     openDemoModal: openAboutModal,
     updateNavIndicator: updateNavIndicator,
