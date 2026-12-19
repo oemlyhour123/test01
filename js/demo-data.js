@@ -640,12 +640,12 @@
     /* -------------------------------------------------------- maintenance */
     var maintenance = [];
     var MAINTENANCE_ROWS = [
-      { title: 'Water leak under kitchen sink', category: 'plumbing', priority: 'high', status: 'in_progress', cost: 35, recurring: 'none', warrantyNote: '', photoRef: 'sink-leak-photo.jpg' },
-      { title: 'Air-conditioner not cooling', category: 'appliance', priority: 'medium', status: 'open', cost: 60, recurring: 'quarterly', warrantyNote: 'Compressor warranty valid until 2027-06', photoRef: '' },
-      { title: 'Corridor light replacement', category: 'electrical', priority: 'low', status: 'completed', cost: 12, recurring: 'none', warrantyNote: '', photoRef: '' },
-      { title: 'Bathroom door hinge repair', category: 'structure', priority: 'medium', status: 'completed', cost: 18, recurring: 'none', warrantyNote: '', photoRef: '' },
-      { title: 'Deep clean vacant room', category: 'cleaning', priority: 'low', status: 'open', cost: 15, recurring: 'monthly', warrantyNote: '', photoRef: '' },
-      { title: 'Main gate lock replacement', category: 'structure', priority: 'urgent', status: 'cancelled', cost: 0, recurring: 'none', warrantyNote: '', photoRef: '' }
+      { title: 'Water leak under kitchen sink', titleKm: 'លេចធ្លាយទឹកក្រោមអាងលាងចានផ្ទះបាយ', category: 'plumbing', priority: 'high', status: 'in_progress', cost: 35, recurring: 'none', warrantyNote: '', photoRef: 'sink-leak-photo.jpg' },
+      { title: 'Air-conditioner not cooling', titleKm: 'ម៉ាស៊ីនត្រជាក់មិនត្រជាក់', category: 'appliance', priority: 'medium', status: 'open', cost: 60, recurring: 'quarterly', warrantyNote: 'Compressor warranty valid until 2027-06', photoRef: '' },
+      { title: 'Corridor light replacement', titleKm: 'ប្តូរអំពូលភ្លើងច្រកផ្លូវដើរ', category: 'electrical', priority: 'low', status: 'completed', cost: 12, recurring: 'none', warrantyNote: '', photoRef: '' },
+      { title: 'Bathroom door hinge repair', titleKm: 'ជួសជុលត្រចៀកទ្វារបន្ទប់ទឹក', category: 'structure', priority: 'medium', status: 'completed', cost: 18, recurring: 'none', warrantyNote: '', photoRef: '' },
+      { title: 'Deep clean vacant room', titleKm: 'សម្អាតបន្ទប់ទំនេរឲ្យបានស្អាតល្អ', category: 'cleaning', priority: 'low', status: 'open', cost: 15, recurring: 'monthly', warrantyNote: '', photoRef: '' },
+      { title: 'Main gate lock replacement', titleKm: 'ប្តូរសោទ្វារធំខាងមុខ', category: 'structure', priority: 'urgent', status: 'cancelled', cost: 0, recurring: 'none', warrantyNote: '', photoRef: '' }
     ];
     var MAINTENANCE_STAFF = ['Dara Tech', 'Vichea Air', 'Sopheak Elec', 'Nita Clean'];
     var maintenanceRooms = occupiedRooms.concat(rooms.filter(function (room) { return room.status === 'vacant'; }));
@@ -661,6 +661,7 @@
         id: 'maintenance-' + pad(index + 1, 2),
         code: 'MNT-' + F.parsePeriod(currentPeriod).year + '-' + pad(index + 1, 3),
         title: row.title,
+        titleKm: row.titleKm || '',
         category: row.category,
         priority: row.priority,
         status: row.status,

@@ -331,7 +331,7 @@
 
     /* ---------------------------------------------------------------- login */
     'login.documentTitle': { km: 'Lotus Residence | ចូលប្រើប្រាស់', en: 'Lotus Residence | Sign in' },
-    'login.welcome': { km: 'សូមស្វាគមន៍', en: 'Welcome back' },
+    'login.welcome': { km: 'ច្រកចូលបុគ្គលិក', en: 'Staff portal' },
     'login.subtitle': { km: 'ចូលគ្រប់គ្រងប្រព័ន្ធជួលបន្ទប់របស់អ្នក', en: 'Sign in to manage your rental properties.' },
     'login.welcomeBody': { km: 'ប្រព័ន្ធគ្រប់គ្រងការជួលបន្ទប់ បន្ទប់ជួល វិក្កយបត្រ និងសវនកម្មប្រកបដោយសុវត្ថិភាព។', en: 'Access your properties, billing, collections and audit records securely.' },
     'login.restrictedNotice': { km: 'កម្រិតសុវត្ថិភាពខ្ពស់ • អនុញ្ញាតតែគណនី Google ដែលបានចុះបញ្ជីប៉ុណ្ណោះ', en: 'Restricted access • Registered Google accounts only' },

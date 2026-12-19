@@ -669,6 +669,10 @@
     return safeLabel(scope + '.category.' + value, humanizeSlug(value));
   }
 
+  function maintenanceTitle(request) {
+    return I18n.getLanguage() === 'en' ? (request.title || request.titleKm || '') : (request.titleKm || request.title || '');
+  }
+
   function methodLabel(method) {
     return method ? safeLabel('method.' + method, method) : '—';
   }
@@ -1140,7 +1144,7 @@
           (row.isOverdue ? '<span class="status-badge tone-danger maintenance-mini-badge">' + esc(t('maintenance.overdue')) + '</span>' : '') +
           (recurring ? '<span class="filter-chip maintenance-mini-badge">' + esc(t('maintenance.recurring.' + recurring)) + '</span>' : '');
         return '<tr data-search-text="' + esc(H.normalize([
-          request.code, request.title, row.room ? row.room.number : '',
+          request.code, request.title, request.titleKm, row.room ? row.room.number : '',
           row.tenant ? tenantName(row.tenant) : '',
           categoryLabel('maintenance', request.category),
           request.vendor, request.assignedTo, request.warrantyNote, recurring,
@@ -1149,7 +1153,7 @@
           '<td data-label="' + esc(t('maintenance.code')) + '">' +
             '<button type="button" class="link-button mgmt-link" data-mgmt="maintenance-view" data-id="' + esc(request.id) + '">' +
               esc(request.code) + '</button></td>' +
-          '<td data-label="' + esc(t('maintenance.request')) + '"><strong>' + esc(request.title) + '</strong>' +
+          '<td data-label="' + esc(t('maintenance.request')) + '"><strong>' + esc(maintenanceTitle(request)) + '</strong>' +
             (metaBadges ? '<div class="maintenance-sub-meta">' + metaBadges + '</div>' : '') +
             (subParts.length ? '<small class="cell-sub">' + esc(subParts.join(' • ')) + '</small>' : '') + '</td>' +
           H.cell(t('maintenance.room'), row.room ? row.room.number : t('maintenance.noRoom')) +
@@ -1198,7 +1202,7 @@
     var body =
       '<div class="contract-hero">' +
         '<div><h3>' + esc(request.code) + '</h3>' +
-          '<p>' + esc(request.title) + '</p></div>' +
+          '<p>' + esc(maintenanceTitle(request)) + '</p></div>' +
         '<div class="row-actions">' +
           priorityBadge(request.priority) +
           maintenanceStatusBadge(request.status) +
@@ -2239,6 +2243,8 @@
     }
     var filters = auditFilters();
     var entries = liveMode ? filterAuditList(liveAuditState.rows, filters) : Store.getAuditEntries(filters);
+    var hasActiveFilters = filters.action !== 'all' || filters.role !== 'all' || filters.entity !== 'all' ||
+      Boolean(filters.from) || Boolean(filters.to) || Boolean(filters.query) || Boolean(filters.search);
     var facets = liveMode ? facetsForAuditList(liveAuditState.rows) : Store.getAuditFacets();
     var cards = [
       H.statCard({ icon: 'clock', tone: 'navy', label: t('audit.entries'), value: F.number(entries.length), meta: t('audit.entriesHint') }),
@@ -2311,7 +2317,8 @@
       }), H.emptyState('audit.empty', 'clock'))
       : '<div class="card mgmt-table-card">' + H.emptyState('audit.empty', 'clock') + '</div>';
 
-    return liveNotice + filtersHtml + H.summaryGrid(cards) + '<section class="section">' + body + '</section>';
+    return liveNotice + filtersHtml + (entries.length || hasActiveFilters ? H.summaryGrid(cards) : '') +
+      '<section class="section">' + body + '</section>';
   }
 
   function exportAudit() {

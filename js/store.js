@@ -1053,6 +1053,7 @@
           maintenanceId: request.id,
           room: room ? room.number : '',
           title: request.title,
+          titleKm: request.titleKm || '',
           priority: request.priority,
           date: request.scheduledDate
         });

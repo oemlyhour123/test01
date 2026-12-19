@@ -167,7 +167,7 @@
       if (row.hasAttribute('data-kit-empty')) return;
       var actions = row.querySelector('.row-actions');
       if (!actions || actions.getAttribute('data-kit-menu') === '1') return;
-      var buttons = actions.querySelectorAll('[data-mgmt]');
+      var buttons = actions.querySelectorAll('[data-mgmt], button.mgmt-action');
       if (buttons.length < 2) return;
       actions.setAttribute('data-kit-menu', '1');
 
@@ -375,6 +375,7 @@
       pageLabel.textContent = t('table.pageOf', { page: pageData.page, pages: pageData.pages });
       prev.disabled = pageData.page <= 1;
       next.disabled = pageData.page >= pageData.pages;
+      pager.hidden = allRows.length <= DEFAULT_PAGE_SIZE && !state.query;
 
       Object.keys(sortMeta).forEach(function (index) {
         var meta = sortMeta[index];

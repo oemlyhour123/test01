@@ -272,7 +272,7 @@
   function statusBadge(status, t) {
     var key = 'status.' + status;
     return '<span class="status-badge status-' + esc(status) + '">' +
-      '<span class="status-dot"></span>' + esc(t(key)) + '</span>';
+      esc(t(key)) + '</span>';
   }
 
   function initials(name) {

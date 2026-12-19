@@ -546,7 +546,7 @@
     }
 
     resizer.addEventListener('pointerdown', function (e) {
-      if (window.innerWidth <= 900) return;
+      if (window.innerWidth <= 1024) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       dragging = true;
       widthSpring.stop();
@@ -625,7 +625,7 @@
 
     // Double-click divider resets to default macOS sidebar width
     resizer.addEventListener('dblclick', function () {
-      if (window.innerWidth <= 900) return;
+      if (window.innerWidth <= 1024) return;
       body.classList.remove('sidebar-collapsed');
       root.style.setProperty('--sidebar-width', defaultExpanded + 'px');
       try {

@@ -213,7 +213,7 @@
         return '<button type="button" class="queue-item" data-dashboard-route="maintenance" data-dashboard-filter="' +
           esc(JSON.stringify({ status: 'active' })) + '">' +
           '<span class="queue-icon tone-info">' + icon('warning', 17) + '</span>' +
-          '<span class="queue-copy"><strong>' + esc(item.title) + '</strong>' +
+          '<span class="queue-copy"><strong>' + esc(langPick(item.titleKm || item.title, item.title)) + '</strong>' +
             '<small>' + esc([item.room, t('maintenance.priority.' + item.priority), F.date(item.date)].filter(Boolean).join(' • ')) + '</small></span>' +
           '<span class="queue-tail">' + icon('chevronRight', 16) + '</span></button>';
       }
@@ -359,8 +359,23 @@
     };
   }
 
+  function isDashboardVisible() {
+    var view = document.getElementById('dashboardView');
+    if (view && view.hidden) return false;
+    var hash = (window.location.hash || '').replace(/^#\/?/, '').split('?')[0].toLowerCase();
+    return !hash || hash === 'dashboard';
+  }
+
   function renderCharts() {
-    if (!latest || typeof window.Chart !== 'function') return;
+    if (!latest || !isDashboardVisible()) return;
+    if (typeof window.Chart !== 'function') {
+      if (RRMS.loadChartJs) {
+        RRMS.loadChartJs().then(function (ChartCtor) {
+          if (typeof ChartCtor === 'function' && isDashboardVisible()) renderCharts();
+        });
+      }
+      return;
+    }
     destroyCharts();
 
     var p = chartPalette();

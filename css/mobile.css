@@ -1,8 +1,9 @@
 /* ==========================================================================
    RBMS — SingBuildWorkspace Mobile Shell & Print Output
    Desktop hides the mobile FAB (Quick Add lives in the topbar).
-   At 900px and below, switches to SingBuildWorkspace's flat 48px topbar
+   At 767px and below, switches to SingBuildWorkspace's flat 48px topbar
    and 56px bottom tabbar (.tabbar) with #0066cc active state.
+   Between 768px and 1024px, the sidebar collapses to a 68px icon rail.
    ========================================================================== */
 
 /* ------------------------------------------- floating action (mobile only) */
@@ -19,7 +20,7 @@
   border-radius: 999px;
   background: var(--ap-blue);
   color: #ffffff;
-  box-shadow: 0 6px 20px rgb(0 113 227 / 0.28);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
   transition: transform 140ms ease, background-color 140ms ease;
 }
 
@@ -138,9 +139,110 @@
 }
 
 /* ==========================================================================
-   Tablet / mobile shell — 900px and below (shell.css .ptopbar & .tabbar)
+   Tablet icon rail — 768px to 1024px (calm 68px rail, desktop topbar)
    ========================================================================== */
-@media (max-width: 900px) {
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebar {
+    width: var(--sidebar-collapsed);
+    padding: 14px 8px 12px;
+    align-items: center;
+  }
+
+  .app-main,
+  .sidebar-collapsed .app-main {
+    margin-left: var(--sidebar-collapsed);
+  }
+
+  .brand-text,
+  .nav-label,
+  .nav-text,
+  .phase-pill,
+  .sidebar-user-copy,
+  .sidebar-note,
+  .sidebar-toggle,
+  .sidebar-resizer {
+    display: none;
+  }
+
+  .sidebar-brand {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 0 10px;
+  }
+
+  .brand {
+    flex: none;
+    margin: 0;
+    padding: 4px;
+  }
+
+  .sidebar-nav {
+    width: 100%;
+    margin: 0;
+    padding: 6px 0 8px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .nav-item {
+    width: 44px;
+    min-height: 38px;
+    height: 38px;
+    margin: 2px auto;
+    padding: 0;
+    border-radius: 11px;
+    justify-content: center;
+  }
+
+  .sidebar-nav .spring-indicator {
+    border-radius: 11px;
+  }
+
+  .sidebar-footer {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .sidebar-user {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .topbar {
+    padding: 0 20px;
+    gap: 10px;
+  }
+
+  .demo-pill {
+    display: none;
+  }
+
+  .page {
+    padding: 20px 24px 48px;
+  }
+
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .page-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+/* ==========================================================================
+   Phone shell — 767px and below (shell.css .ptopbar & .tabbar)
+   ========================================================================== */
+@media (max-width: 767px) {
   :root {
     --topbar-height: 48px;
   }
@@ -464,9 +566,9 @@
 }
 
 /* ==========================================================================
-   Mobile touch ergonomics & iOS Safari fixes (<= 900px)
+   Mobile touch ergonomics & iOS Safari fixes (<= 767px)
    ========================================================================== */
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   input,
   select,
   textarea {
@@ -500,7 +602,7 @@
   .toolbar-create-btn {
     background: var(--ap-blue);
     color: #ffffff;
-    box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
   }
 
   .link-button,

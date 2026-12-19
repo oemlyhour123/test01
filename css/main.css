@@ -62,11 +62,6 @@
   --tile-indigo: #5856d6;
   --tile-orange: #c96800;
   --tile-green: #1f8a3c;
-  --tile-teal: #1b7e94;
-  --tile-cyan: #0f7db5;
-  --tile-pink: #ff2d55;
-  --tile-mint: #008278;
-  --tile-purple: #af52de;
   --tile-red: #ff3b30;
   --tile-gray: #6c6c70;
 
@@ -178,11 +173,6 @@
   --tile-indigo: #5e5ce6;
   --tile-orange: #ff9f0a;
   --tile-green: #30d158;
-  --tile-teal: #40c8e0;
-  --tile-cyan: #64d2ff;
-  --tile-pink: #ff375f;
-  --tile-mint: #00c7be;
-  --tile-purple: #bf5af2;
   --tile-red: #ff453a;
   --tile-gray: #7c7c82;
 
@@ -688,35 +678,33 @@ html[lang="km"] .nav-item {
   background: var(--sidebar-selected);
 }
 
-/* System Settings–style colour tiles: solid fill, white glyph */
+/* Quiet monochrome sidebar icons with single blue active accent */
 .nav-icon {
-  --tile: var(--tile-gray);
   width: 24px;
   height: 24px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: var(--tile);
-  color: #ffffff;
+  background: transparent;
+  color: var(--text-muted);
+  transition: color 120ms ease, background-color 120ms ease;
 }
 
 .nav-icon svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 2;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.85;
 }
 
-.nav-item[data-nav="dashboard"] .nav-icon { --tile: var(--tile-blue); }
-.nav-item[data-nav="locations"] .nav-icon { --tile: var(--tile-indigo); }
-.nav-item[data-nav="rooms"] .nav-icon { --tile: var(--tile-orange); }
-.nav-item[data-nav="tenants"] .nav-icon { --tile: var(--tile-green); }
-.nav-item[data-nav="tenancies"] .nav-icon { --tile: var(--tile-teal); }
-.nav-item[data-nav="meterReadings"] .nav-icon { --tile: var(--tile-cyan); }
-.nav-item[data-nav="invoices"] .nav-icon { --tile: var(--tile-pink); }
-.nav-item[data-nav="payments"] .nav-icon { --tile: var(--tile-mint); }
-.nav-item[data-nav="reports"] .nav-icon { --tile: var(--tile-purple); }
-.nav-item[data-nav="settings"] .nav-icon { --tile: var(--tile-gray); }
+.nav-item:hover .nav-icon {
+  color: var(--text-primary);
+}
+
+.nav-item.is-active .nav-icon,
+.nav-item.is-active:hover .nav-icon {
+  color: var(--ap-blue-text);
+}
 
 .nav-text {
   flex: 1;
@@ -792,16 +780,6 @@ html[lang="km"] .nav-item {
   color: var(--text-muted);
 }
 
-.sidebar-user-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--tile-green);
-  box-shadow: 0 0 0 2px var(--bg-sidebar);
-  flex-shrink: 0;
-}
-
 .sidebar-note {
   margin-top: 4px;
   padding: 0 8px;
@@ -824,7 +802,6 @@ html[lang="km"] .nav-item {
 .sidebar-collapsed .nav-text,
 .sidebar-collapsed .phase-pill,
 .sidebar-collapsed .sidebar-user-copy,
-.sidebar-collapsed .sidebar-user-dot,
 .sidebar-collapsed .sidebar-note {
   display: none;
 }
@@ -1406,7 +1383,7 @@ html[lang="km"] .eyebrow {
 .button-primary {
   background: var(--ap-blue);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgb(0 60 140 / 0.24);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
 }
 
 @media (hover: hover) and (pointer: fine) {

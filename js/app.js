@@ -18,7 +18,7 @@
     meterReadings: 'gauge',
     invoices: 'receipt',
     payments: 'wallet',
-    expenses: 'wallet',
+    expenses: 'creditCard',
     reports: 'chart',
     maintenance: 'warning',
     users: 'users',
@@ -122,7 +122,7 @@
     { key: 'addRoom', module: 'rooms', icon: 'door', permission: 'rooms.manage' },
     { key: 'recordReading', module: 'meterReadings', icon: 'gauge', permission: 'readings.manage' },
     { key: 'createInvoice', module: 'invoices', icon: 'receipt', permission: 'invoices.manage' },
-    { key: 'addExpense', module: 'expenses', icon: 'wallet', permission: 'expenses.manage' },
+    { key: 'addExpense', module: 'expenses', icon: 'creditCard', permission: 'expenses.manage' },
     { key: 'addMaintenance', module: 'maintenance', icon: 'warning', permission: 'maintenance.manage' }
   ];
 
@@ -670,7 +670,9 @@
     document.querySelectorAll('#sidebarNav .nav-item').forEach(function (item) {
       var label = item.querySelector('.nav-text');
       if (label && label.textContent) {
-        item.setAttribute('data-tooltip', label.textContent.trim());
+        var labelText = label.textContent.trim();
+        item.setAttribute('data-tooltip', labelText);
+        item.setAttribute('title', labelText);
       }
     });
   }
@@ -721,6 +723,16 @@
 
     document.addEventListener('rrms:sidebar-toggle', function () {
       updateNavIndicator(true);
+    });
+
+    var resizeTicking = false;
+    window.addEventListener('resize', function () {
+      if (resizeTicking) return;
+      resizeTicking = true;
+      window.requestAnimationFrame(function () {
+        resizeTicking = false;
+        updateNavIndicator(true);
+      });
     });
   }
 
@@ -890,6 +902,29 @@
 
     document.body.classList.add('is-ready');
   }
+
+  var chartLoadPromise = null;
+  function loadChartJs() {
+    if (typeof window.Chart === 'function') return Promise.resolve(window.Chart);
+    if (chartLoadPromise) return chartLoadPromise;
+    chartLoadPromise = new Promise(function (resolve) {
+      var existing = document.querySelector('script[data-chartjs-vendor]');
+      if (existing) {
+        existing.addEventListener('load', function () { resolve(window.Chart || null); });
+        existing.addEventListener('error', function () { chartLoadPromise = null; resolve(null); });
+        return;
+      }
+      var script = document.createElement('script');
+      script.src = '../assets/vendor/chart.umd.min.js';
+      script.async = true;
+      script.setAttribute('data-chartjs-vendor', '1');
+      script.onload = function () { resolve(window.Chart || null); };
+      script.onerror = function () { chartLoadPromise = null; resolve(null); };
+      document.head.appendChild(script);
+    });
+    return chartLoadPromise;
+  }
+  RRMS.loadChartJs = loadChartJs;
 
   RRMS.App = {
     start: start,

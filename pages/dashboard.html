@@ -10,6 +10,7 @@
   <script>
     (function(){try{var t=localStorage.getItem('rrms.theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#111113');}}catch(e){}})();
   </script>
+  <link rel="preload" href="../assets/fonts/NotoSansKhmer/NotoSansKhmer-khmer.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/khmer-fonts.css">
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -77,7 +78,7 @@
 
         <p class="nav-label" data-i18n="nav.finance"></p>
         <button type="button" class="nav-item" data-nav="expenses">
-          <span class="nav-icon" data-icon="wallet" data-size="18"></span>
+          <span class="nav-icon" data-icon="creditCard" data-size="18"></span>
           <span class="nav-text" data-i18n="nav.expenses"></span>
         </button>
         <button type="button" class="nav-item" data-nav="reports">
@@ -113,7 +114,6 @@
             <strong data-user-name>អ្នកគ្រប់គ្រងសាកល្បង</strong>
             <small data-user-role>អ្នកគ្រប់គ្រង</small>
           </span>
-          <span class="sidebar-user-dot" aria-hidden="true"></span>
         </button>
       </div>
 
@@ -376,23 +376,22 @@
 
   <div id="printInvoiceRoot" class="print-invoice-root" hidden></div>
 
-  <script src="../js/config.js"></script>
-  <script src="../js/icons.js"></script>
-  <script src="../js/translations.js"></script>
-  <script src="../js/translations-extended.js"></script>
-  <script src="../js/i18n.js"></script>
-  <script src="../js/format.js"></script>
-  <script src="../js/demo-data.js"></script>
-  <script src="../js/store.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/motion.js"></script>
-  <script src="../js/ui.js"></script>
-  <script src="../js/validation.js"></script>
-  <script src="../js/table-kit.js"></script>
-  <script src="../js/app.js"></script>
-  <script src="../assets/vendor/chart.umd.min.js"></script>
-  <script src="../js/dashboard.js"></script>
-  <script src="../js/manager.js"></script>
-  <script src="../js/extensions.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/icons.js"></script>
+  <script defer src="../js/translations.js"></script>
+  <script defer src="../js/translations-extended.js"></script>
+  <script defer src="../js/i18n.js"></script>
+  <script defer src="../js/format.js"></script>
+  <script defer src="../js/demo-data.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/motion.js"></script>
+  <script defer src="../js/ui.js"></script>
+  <script defer src="../js/validation.js"></script>
+  <script defer src="../js/table-kit.js"></script>
+  <script defer src="../js/app.js"></script>
+  <script defer src="../js/dashboard.js"></script>
+  <script defer src="../js/manager.js"></script>
+  <script defer src="../js/extensions.js"></script>
 </body>
 </html>

@@ -778,7 +778,7 @@
               : '') +
             '<span class="mgmt-spacer"></span>' +
             (can('locations.manage')
-              ? actionButton('loc-edit', location.id, 'settings', 'common.edit') +
+              ? actionButton('loc-edit', location.id, 'edit', 'common.edit') +
                 actionButton('loc-del', location.id, 'x', 'common.delete', 'is-danger')
               : '') +
           '</div>' +
@@ -1593,9 +1593,10 @@
     var saved = list.rows.filter(function (row) {
       return row.electricity || row.water;
     }).length;
+    var completionPct = list.occupiedCount > 0 ? Math.round((saved / list.occupiedCount) * 100) : 100;
 
     var cards = [
-      statCard({ icon: 'gauge', tone: 'navy', label: t('meters.period'), value: F.monthLabel(list.period), meta: t('meters.subtitle') }),
+      statCard({ icon: 'gauge', tone: completionPct === 100 ? 'green' : 'navy', label: t('meters.completion'), value: F.percent(completionPct, 0), meta: F.number(saved) + ' / ' + F.number(list.occupiedCount) + ' ' + t('stats.roomsUnit') }),
       statCard({ icon: 'door', tone: 'blue', label: t('properties.occupied'), value: F.number(list.occupiedCount), meta: t('mgmt.showingCount', { count: rows.length }) }),
       statCard({ icon: 'checkout', tone: 'green', label: t('meters.savedShort'), value: F.number(saved), meta: t('meters.room') }),
       statCard({ icon: 'warning', tone: list.missingCount ? 'orange' : 'slate', label: t('meters.missing'), value: F.number(list.missingCount), meta: list.missingCount ? t('meters.missingCount', { count: list.missingCount }) : t('meters.complete') })
@@ -3642,7 +3643,7 @@
       '</section>' +
       '<section class="section">' +
         '<div class="section-heading"><div><h2>' + esc(t('reports.kpis')) + '</h2>' +
-          '<p>' + esc(t('reports.subtitle')) + '</p></div></div>' +
+          '<p>' + esc(t('reports.kpisSubtitle')) + '</p></div></div>' +
         '<div class="charts-grid mgmt-charts">' +
           '<article class="chart-card chart-revenue">' +
             '<div class="chart-heading"><h3>' + esc(t('reports.revenueChart')) + '</h3>' +
@@ -3803,7 +3804,15 @@
   }
 
   function buildReportCharts() {
-    if (typeof window.Chart !== 'function' || !state.reportData) return;
+    if (!state.reportData) return;
+    if (typeof window.Chart !== 'function') {
+      if (RRMS.loadChartJs) {
+        RRMS.loadChartJs().then(function (ChartCtor) {
+          if (typeof ChartCtor === 'function' && state.route === 'reports') buildReportCharts();
+        });
+      }
+      return;
+    }
     destroyCharts();
     var data = state.reportData;
     var p = reportChartPalette();

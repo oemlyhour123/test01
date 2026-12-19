@@ -143,7 +143,7 @@
 /* -------------------------------------------------------------------- cards */
 .mgmt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 16px;
 }
 
@@ -536,6 +536,8 @@ th[aria-sort="ascending"] .table-sort-icon {
   color: var(--text-muted);
   font-size: 12px;
 }
+
+.table-pager[hidden] { display: none; }
 
 .table-pager-info {
   color: var(--text-secondary);
@@ -1036,9 +1038,8 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 .settings-save-bar.is-dirty {
-  border-color: rgb(178 80 0 / 0.25);
   background: var(--ap-orange-fill);
-  box-shadow: 0 4px 16px rgb(178 80 0 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--ap-orange), var(--shadow-card);
 }
 
 .settings-save-status {
@@ -1814,7 +1815,7 @@ th[aria-sort="ascending"] .table-sort-icon {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   .utility-compare-grid,
   .utility-input-grid,
   .pdf-meta-grid,
@@ -2767,11 +2768,11 @@ th[aria-sort="ascending"] .table-sort-icon {
   border-radius: 12px;
   background: var(--bg-raised);
   box-shadow: var(--shadow-card);
-  border-left: 3px solid var(--ap-green, #248a3d);
+  border: 1px solid var(--border-subtle);
 }
 
 .period-status-bar.is-closed {
-  border-left-color: var(--ap-orange, #d9730d);
+  border-color: var(--ap-orange);
   background: var(--ap-orange-fill, rgba(217, 115, 13, 0.08));
 }
 
@@ -2863,29 +2864,42 @@ th[aria-sort="ascending"] .table-sort-icon {
 .reconcile-methods {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
   margin-top: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--pp-line);
+  border-bottom: 1px solid var(--pp-line);
 }
 
 .reconcile-method-box {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--surface-soft, var(--ap-fill-2));
+  padding: 4px 14px;
+  border-radius: 0;
+  background: transparent;
+  border-right: 1px solid var(--pp-line);
 }
+
+.reconcile-method-box:first-child { padding-left: 0; }
+.reconcile-method-box:last-child { border-right: 0; padding-right: 0; }
 
 .reconcile-method-box small { font-size: 12px; color: var(--text-muted); }
 .reconcile-method-box strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .reconcile-method-box span { font-size: 12px; color: var(--text-secondary); }
 
-.reconcile-daily-details,
+.reconcile-daily-details {
+  margin-top: 8px;
+  padding: 6px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .aging-detail-toggle {
   margin-top: 12px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-radius: 12px;
-  background: var(--surface-soft, var(--ap-fill-2));
+  background: var(--bg-raised);
 }
 
 .reconcile-daily-details summary,
@@ -2932,17 +2946,20 @@ th[aria-sort="ascending"] .table-sort-icon {
 }
 
 @media (max-width: 900px) {
-  .reconcile-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reconcile-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .reconcile-method-box { padding: 6px 0; border-right: 0; border-bottom: 1px solid var(--pp-line); }
+  .reconcile-method-box:last-child { border-bottom: 0; }
   .cashflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
   .batch-stepper,
   .payment-mode-tabs,
-  .reconcile-methods,
   .cashflow-grid {
     grid-template-columns: 1fr;
   }
+
+  .reconcile-methods { grid-template-columns: 1fr; gap: 4px; }
 }
 
 /* ------------------------------------------- R5 Operations & Governance UI */
