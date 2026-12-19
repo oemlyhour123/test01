@@ -16,7 +16,9 @@
     "test:db": "node tests/database/schema.test.js && node tests/database/demo.test.js && node tests/database/auth-rls.test.js",
     "audit:prelaunch": "node scripts/audit-prelaunch.js",
     "audit:live": "node scripts/audit-live-staging.js",
-    "test:all": "npm test && npm run test:phases && npm run test:foundation && npm run test:workflow && npm run test:security && npm run test:db && npm run audit:prelaunch"
+    "audit:ui": "node scripts/audit-ui.js",
+    "audit:ui:live": "node scripts/audit-ui.js --live",
+    "test:all": "npm test && npm run test:phases && npm run test:foundation && npm run test:workflow && npm run test:security && npm run test:db && npm run audit:prelaunch && npm run audit:ui"
   },
   "keywords": [
     "rental-management",

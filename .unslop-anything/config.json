@@ -1,0 +1,9 @@
+{
+  "ignorePaths": [
+    "tools/**",
+    "scripts/**",
+    "supabase/**",
+    "database/**",
+    "tests/**"
+  ]
+}

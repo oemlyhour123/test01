@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "waivers": [
+    {
+      "rule": "focus-removed",
+      "file": "css/management.css",
+      "maxCount": 2,
+      "reason": "header-menu-pop & row-menu-pop items replace browser outline with solid var(--ap-blue) full-row focus highlight."
+    },
+    {
+      "rule": "placeholder-label",
+      "file": "js/extensions.js",
+      "maxCount": 1,
+      "reason": "Input is wrapped inside an H.formField(...) <label> container."
+    },
+    {
+      "rule": "placeholder-label",
+      "file": "js/manager.js",
+      "maxCount": 1,
+      "reason": "textInput() helper is always passed into a formField() <label> wrapper."
+    },
+    {
+      "rule": "status-dot",
+      "file": "css/components.css",
+      "maxCount": 1,
+      "reason": ".notif-unread functional unread indicator inside notification popover."
+    },
+    {
+      "rule": "status-dot",
+      "file": "css/main.css",
+      "maxCount": 3,
+      "reason": ".demo-dot (demo-mode banner), .notif-dot (bell unread dot), and .popover-menu button.is-active::after (active language selection dot)."
+    },
+    {
+      "rule": "status-dot",
+      "file": "css/management.css",
+      "maxCount": 1,
+      "reason": ".settings-save-dot functional dirty/saved status indicator paired with text label."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "file": "css/management.css",
+      "maxCount": 1,
+      "reason": ".pdf-doc-label inside A4 print invoice layout."
+    },
+    {
+      "rule": "template-punctuation",
+      "file": "js/translations.js",
+      "maxCount": 1,
+      "reason": "reminders.overdueOneBody structured single-line reminder metadata."
+    },
+    {
+      "rule": "em-dash",
+      "file": "login.html",
+      "maxCount": 1,
+      "reason": "aria-label=\"Lotus Residence — RBMS\" brand separator."
+    },
+    {
+      "rule": "em-dash",
+      "file": "privacy.html",
+      "maxCount": 1,
+      "reason": "Legal page heading separator."
+    },
+    {
+      "rule": "em-dash",
+      "file": "terms.html",
+      "maxCount": 2,
+      "reason": "Legal page heading & brand parenthetical separator."
+    }
+  ]
+}
